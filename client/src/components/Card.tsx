@@ -39,6 +39,18 @@ export type CardFaceProps = {
 const FLIP_MS = 560;
 
 /**
+ * The red kings are printed rather than set in type: they are the two best
+ * cards in the deck at -1 apiece, and a face you recognise across the table
+ * is worth more than a letter and a pip. The artwork carries its own corner
+ * Ks, so it stands in for the whole front rather than sitting behind it.
+ */
+const RED_KING_ART = "/faces/king-kevin.jpg";
+
+function isRedKing(card: Card): boolean {
+  return card.rank === 13 && isRed(card.suit);
+}
+
+/**
  * One card, as an object with two sides.
  *
  * Face up or face down is a class on the frame; the two faces sit back to back
@@ -90,7 +102,9 @@ export function CardFace({
     <>
       <span className="card__inner">
         <span className="card__face card__face--front">
-          {face === null ? null : face.rank === "joker" ? (
+          {face === null ? null : isRedKing(face) ? (
+            <img className="card__portrait" src={RED_KING_ART} alt="" aria-hidden="true" />
+          ) : face.rank === "joker" ? (
             <span className="card__joker">JOKER</span>
           ) : (
             <>
