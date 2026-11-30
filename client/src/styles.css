@@ -708,23 +708,48 @@ kbd {
   margin-left: calc(var(--card-w, 52px) / -2);
   margin-top: calc(var(--card-h, 74px) / -2);
   will-change: transform;
-  animation: flight var(--fdur, 520ms) var(--ease-io) forwards;
+  animation: flight-travel var(--fdur, 520ms) var(--ease-io) forwards;
+}
+/*
+ * The trip itself: one curve from end to end.
+ *
+ * It has to stay a two-keyframe animation. A timing function is applied
+ * between each pair of keyframes rather than across the whole run, so a
+ * midpoint keyframe would ease the card to a halt in the middle of the table
+ * and start it again from rest - which reads as a stutter, not as a throw.
+ * That is why the lift below is a separate animation on a separate element
+ * instead of a scale on this one.
+ */
+@keyframes flight-travel {
+  from {
+    transform: translate(var(--fx0), var(--fy0));
+  }
+  to {
+    transform: translate(var(--fx1), var(--fy1));
+  }
 }
 /*
  * Lifted in the middle of the trip rather than slid flat across. A card being
  * moved on a real table comes up off it, travels, and is put down - and the
  * rise is also what keeps the card readable as it passes over the hands and
  * piles between its two ends.
+ *
+ * Here the pause at the midpoint is the point: it is the top of the arc, where
+ * a card being carried really does stop rising before it starts to come down.
  */
-@keyframes flight {
-  0% {
-    transform: translate(var(--fx0), var(--fy0)) scale(1);
+.flight__lift {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  animation: flight-lift var(--fdur, 520ms) var(--ease-io) forwards;
+}
+@keyframes flight-lift {
+  0%,
+  100% {
+    transform: scale(1);
   }
   50% {
-    transform: translate(calc((var(--fx0) + var(--fx1)) / 2), calc((var(--fy0) + var(--fy1)) / 2)) scale(1.22);
-  }
-  100% {
-    transform: translate(var(--fx1), var(--fy1)) scale(1);
+    transform: scale(1.22);
   }
 }
 .flight .card {

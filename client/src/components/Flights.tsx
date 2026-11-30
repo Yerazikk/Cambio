@@ -142,8 +142,21 @@ function FlightCard({
   } as React.CSSProperties;
 
   return (
-    <div className="flight" style={style} onAnimationEnd={() => onLanded(flight.id)}>
-      <CardFace card={face} />
+    <div
+      className="flight"
+      style={style}
+      /*
+       * The trip ending, not the lift. Animation events bubble, and the lift
+       * inside runs its own; landing on the first of the two to finish would
+       * take the card off the table a frame early.
+       */
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) onLanded(flight.id);
+      }}
+    >
+      <div className="flight__lift">
+        <CardFace card={face} />
+      </div>
     </div>
   );
 }
