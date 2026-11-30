@@ -7,6 +7,7 @@ import { Table } from "./screens/Table.js";
 import { RulesHelp } from "./components/RulesHelp.js";
 import { Toasts } from "./components/Toasts.js";
 import { useGame, type GameStore } from "./state/useGame.js";
+import { APP_VERSION } from "./version.js";
 
 export function App(): React.JSX.Element {
   const game = useGame();
@@ -93,6 +94,15 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
       )}
 
       <Toasts toasts={game.toasts} />
+
+      {/*
+        The build, beside the rule book's pip. Every screen carries it, lobby
+        included, because the screen somebody is on when something looks wrong
+        is the screen they will say it from.
+      */}
+      <span className="version" data-testid="app-version">
+        v{APP_VERSION}
+      </span>
 
       {/* The rule book sits in the corner of every screen, lobby included. */}
       <RulesHelp

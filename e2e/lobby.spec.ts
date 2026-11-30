@@ -229,6 +229,15 @@ test.describe("the lobby", () => {
     for (const player of players) await player.close();
   });
 
+  test("prints the build in the corner of every screen", async ({ browser }) => {
+    const host = await Player.open(browser, "Ana");
+    await expect(host.page.getByTestId("app-version")).toHaveText("v1.0.1");
+
+    await host.createTable();
+    await expect(host.page.getByTestId("app-version")).toHaveText("v1.0.1");
+    await host.close();
+  });
+
   test("starts the round for everyone at once", async ({ browser }) => {
     const { players } = await seatTable(browser, ["Ana", "Bo"]);
     await players[0]!.page.getByTestId("start-button").click();
