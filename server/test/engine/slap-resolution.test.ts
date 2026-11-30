@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SlapOutcome } from "@cambio/shared";
 import { reduce, type ReduceCtx } from "../../src/engine/reduce.js";
-import type { GameState } from "../../src/engine/state.js";
+import { slapOpen, topIsSealed, type GameState } from "../../src/engine/state.js";
 import { mulberry32 } from "../../src/rng.js";
 import { fixture } from "../helpers.js";
 
@@ -64,7 +64,7 @@ describe("slapping your own card", () => {
     expect(event.marginMs).toBe(15);
   });
 
-  it("ends the round immediately when it empties your hand", () => {
+  it("starts the round ending when it empties your hand, without settling it", () => {
     const state = fixture({
       hands: { ana: ["S5"], bo: ["C7", "C8"] },
       discard: ["H5"],
@@ -72,12 +72,74 @@ describe("slapping your own card", () => {
     });
     const result = resolve(state, "ana", "ana", 0);
 
-    expect(result.state.phase).toBe("finished");
+    /*
+     * Zero cards wins the round, but it does not stop the table dead. The
+     * five is face up on the pile and anyone else holding one has the length
+     * of last call to get rid of it too.
+     */
+    expect(result.state.phase).toBe("lastCall");
+    expect(result.state.scores).toBeNull();
     // A hand of nothing but holes is a hand of no cards.
     expect(result.state.seats[0]?.hand).toEqual([null]);
-    expect(result.state.scores?.get("ana")).toBe(0); // nothing left to score against
-    expect(result.state.winnerId).toBe("ana");
-    expect(result.out.some((o) => o.event.t === "game.over")).toBe(true);
+
+    const over = reduce(result.state, "ana", { a: "roundEnd" }, ctx);
+    if (!over.ok) throw new Error(over.message);
+    expect(over.state.phase).toBe("showdown");
+    expect(over.state.scores?.get("ana")).toBe(0); // nothing left to score against
+    expect(over.state.winnerId).toBe("ana");
+    expect(over.out.some((o) => o.event.t === "game.over")).toBe(true);
+  });
+
+  /**
+   * A slap during last call takes the phase for itself while the card it owes
+   * is handed over. Putting the table back to `awaitingAction` afterwards
+   * restarted a round that had already ended - and left the ending clock
+   * with nothing to fire against, so the round could never end at all.
+   */
+  it("goes back to last call after a slap debt is paid, not back to the game", () => {
+    const state = fixture({
+      hands: { ana: ["S5"], bo: ["C5", "C7"], cy: ["D5", "D7"] },
+      discard: ["H5"],
+      deck: ["S2", "S3"],
+      rules: { chainSlaps: true },
+    });
+    const ending = resolve(state, "ana", "ana", 0).state;
+    expect(ending.phase).toBe("lastCall");
+    const deadline = ending.endingAt;
+
+    // Bo slaps Cy's five inside the window and owes Cy a card for it.
+    const slapped = resolve(ending, "bo", "cy", 0).state;
+    expect(slapped.phase).toBe("slapGiveCard");
+    // The round is still on its way out, on its original deadline.
+    expect(slapped.endingAt).toBe(deadline);
+
+    const paid = reduce(slapped, "bo", { a: "slapGive", slot: 1 }, ctx);
+    if (!paid.ok) throw new Error(paid.message);
+    expect(paid.state.phase).toBe("lastCall");
+    expect(paid.state.endingAt).toBe(deadline);
+
+    // And the round can still actually end.
+    const over = reduce(paid.state, "ana", { a: "roundEnd" }, ctx);
+    if (!over.ok) throw new Error(over.message);
+    expect(over.state.phase).toBe("showdown");
+  });
+
+  it("keeps slapping open through last call, which is what it is for", () => {
+    const state = fixture({
+      hands: { ana: ["S5"], bo: ["C5", "C8"] },
+      discard: ["H5"],
+      deck: ["S2"],
+      // Chained on, so Ana's five does not seal the pile against Bo's.
+      rules: { chainSlaps: true },
+    });
+    const ending = resolve(state, "ana", "ana", 0).state;
+    expect(ending.phase).toBe("lastCall");
+    expect(slapOpen(ending)).toBe(true);
+
+    // Bo gets his five away inside the window, and is not scored for it.
+    const late = resolve(ending, "bo", "bo", 0);
+    expect(late.event.outcome).toBe("ownCardDiscarded");
+    expect(late.state.seats[1]?.hand).toEqual([null, "C8"]);
   });
 });
 
@@ -155,7 +217,51 @@ describe("slapping someone else's card", () => {
     if (!result.ok) throw new Error(result.message);
 
     expect(result.state.seats[0]?.hand).toEqual([null]);
-    expect(result.state.phase).toBe("finished");
+    expect(result.state.phase).toBe("lastCall");
+  });
+});
+
+describe("a card that was slapped down", () => {
+  it("seals the pile, so nobody can slap onto it", () => {
+    // Ana slaps her five onto the five. Bo is holding one too.
+    const after = resolve(table(), "ana", "ana", 0).state;
+
+    expect(after.discard).toEqual(["H5", "S5"]);
+    expect(after.slapSealedId).toBe("S5");
+    expect(topIsSealed(after)).toBe(true);
+    expect(slapOpen(after)).toBe(false);
+
+    const second = resolve(after, "bo", "bo", 0);
+    expect(second.event.outcome).toBe("sealedTop");
+    // Bo keeps his card and takes no penalty: the slap was never playable.
+    expect(second.state.seats[1]?.hand).toEqual(["C5", "C7", "C8"]);
+    expect(second.state.discard).toEqual(["H5", "S5"]);
+  });
+
+  it("unseals the moment a card is played over it", () => {
+    const after = resolve(table(), "ana", "ana", 0).state;
+    // Cy draws and throws it away, which puts an ordinary card on top.
+    const drawn = reduce({ ...after, turnIndex: 2 }, "cy", { a: "drawDeck" }, ctx);
+    if (!drawn.ok) throw new Error(drawn.message);
+    const played = reduce(drawn.state, "cy", { a: "discardDrawn" }, ctx);
+    if (!played.ok) throw new Error(played.message);
+
+    expect(topIsSealed(played.state)).toBe(false);
+    expect(slapOpen(played.state)).toBe(true);
+  });
+
+  it("is a live target again at a table that has chained slaps on", () => {
+    const chained = fixture({
+      hands: { ana: ["S5", "S2"], bo: ["C5", "C7"] },
+      discard: ["H5"],
+      deck: ["S13", "S12"],
+      rules: { chainSlaps: true },
+    });
+    const after = resolve(chained, "ana", "ana", 0).state;
+
+    expect(topIsSealed(after)).toBe(false);
+    expect(slapOpen(after)).toBe(true);
+    expect(resolve(after, "bo", "bo", 0).event.outcome).toBe("ownCardDiscarded");
   });
 });
 
@@ -166,6 +272,18 @@ describe("slapping the wrong card", () => {
     expect(event.outcome).toBe("wrongRankPenalty");
     expect(state.seats[0]?.hand).toEqual(["S5", "S2", "S3", "S12"]);
     expect(state.discard).toEqual(["H5"]); // nothing was discarded
+  });
+
+  it("still turns the card over for the whole table", () => {
+    const { event, out } = resolve(table(), "ana", "ana", 1); // S2 against a five
+
+    /*
+     * Slapping is a card being flipped in front of everybody, and a wrong
+     * slap is flipped just as publicly as a right one. The card goes back in
+     * the hand, but the table has read it - which is the real cost.
+     */
+    expect(event.card?.id).toBe("S2");
+    expect(out.every((o) => o.to === "all")).toBe(true);
   });
 
   it("gives you the penalty card face down, so you do not even know it", () => {

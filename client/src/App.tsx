@@ -58,6 +58,7 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
           onDecks={game.setDecks}
           onBack={game.setBack}
           onPowers={game.setPowers}
+          onChainSlaps={game.setChainSlaps}
           onStart={game.start}
           onLeave={game.leave}
           onNotify={game.notify}
@@ -81,6 +82,7 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
           slap={game.slap}
           claimSlap={game.claimSlap}
           setPick={game.setPick}
+          endGame={game.endGame}
           revealFor={game.revealFor}
           flashFor={game.flashFor}
           pileFlash={game.pileFlash}
@@ -91,7 +93,12 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
       <Toasts toasts={game.toasts} />
 
       {/* The rule book sits in the corner of every screen, lobby included. */}
-      <RulesHelp open={helpOpen} onOpenChange={setHelpOpen} optionalPowers={view?.optionalPowers ?? false} />
+      <RulesHelp
+        open={helpOpen}
+        onOpenChange={setHelpOpen}
+        optionalPowers={view?.optionalPowers ?? false}
+        chainSlaps={view?.chainSlaps ?? false}
+      />
     </div>
   );
 }

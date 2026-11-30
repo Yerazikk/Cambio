@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { callCambio, currentPlayer, playSafeTurn, seatTable, startRound } from "./fixtures.js";
+import {
+  callCambio,
+  currentPlayer,
+  endRound,
+  playSafeTurn,
+  playUntilRoundEnds,
+  seatTable,
+  startRound,
+} from "./fixtures.js";
 
 test.describe("playing by clicking", () => {
   test("draws a card and swaps it into a chosen slot", async ({ browser }) => {
@@ -104,17 +112,36 @@ test.describe("playing by clicking", () => {
     for (const player of players) await player.close();
   });
 
-  test("flips a studied card up and then back down again", async ({ browser }) => {
+  test("holds the studied cards up until the whole table is ready", async ({ browser }) => {
     const { players } = await seatTable(browser, ["Ana", "Bo"]);
-    const [ana] = players;
+    const [ana, bo] = players;
     await ana!.page.getByTestId("start-button").click();
-    await expect(ana!.page.getByTestId("ready-button")).toBeVisible();
+    for (const player of players) {
+      await expect(player.page.getByTestId("ready-button")).toBeVisible();
+    }
 
     await ana!.slot(1).click();
-    // The peek is shown to this player...
+    await ana!.slot(3).click();
+    // Both stay up while she reads them: these are the hand she plays the
+    // round from, and they used to expire under whoever was slowest to look.
     await expect(ana!.slot(1)).toHaveClass(/card--up/);
-    // ...and then taken away again, because remembering it is the game.
-    await expect(ana!.slot(1)).not.toHaveClass(/card--up/, { timeout: 15_000 });
+    await expect(ana!.slot(3)).toHaveClass(/card--up/);
+
+    await ana!.page.getByTestId("ready-button").click();
+    // Still up - the table is waiting on Bo, and until he is done nothing
+    // about the round has actually started.
+    await ana!.page.waitForTimeout(6_000);
+    await expect(ana!.slot(1)).toHaveClass(/card--up/);
+
+    await bo!.slot(1).click();
+    await bo!.slot(3).click();
+    await bo!.page.getByTestId("ready-button").click();
+
+    // Everyone is ready, so every studied card goes down at once - and from
+    // here remembering them is the player's job, which is the game.
+    await expect(ana!.slot(1)).not.toHaveClass(/card--up/, { timeout: 10_000 });
+    await expect(ana!.slot(3)).not.toHaveClass(/card--up/);
+    await expect(bo!.slot(1)).not.toHaveClass(/card--up/);
 
     for (const player of players) await player.close();
   });
@@ -129,12 +156,19 @@ test.describe("calling Cambio", () => {
 
     await callCambio(players);
 
-    // Everyone else gets one last turn, then the round settles.
-    for (let turn = 0; turn < 3; turn++) {
-      const over = await players[0]!.page.getByTestId("game-over").count();
-      if (over > 0) break;
-      await playSafeTurn(players);
+    // Everyone else gets one last turn, then the table goes to last call.
+    await playUntilRoundEnds(players);
+
+    /*
+     * The showdown: every hand face up on the table itself, scores already
+     * settled, waiting on the host. This is the look at the cards that the
+     * round used to take away the instant it ended.
+     */
+    for (const player of players) {
+      await expect(player.page.getByTestId("seat-Ana").locator(".card--up")).toHaveCount(4);
+      await expect(player.page.getByTestId("seat-Bo").locator(".card--up")).toHaveCount(4);
     }
+    await endRound(players);
 
     for (const player of players) {
       await expect(player.page.getByTestId("game-over")).toBeVisible();
@@ -170,10 +204,8 @@ test.describe("calling Cambio", () => {
     await startRound(players);
 
     await callCambio(players);
-    for (let turn = 0; turn < 3; turn++) {
-      if ((await ana!.page.getByTestId("game-over").count()) > 0) break;
-      await playSafeTurn(players);
-    }
+    await playUntilRoundEnds(players);
+    await endRound(players);
 
     // Anyone may play again - the round is over, so there is nothing left to
     // disrupt, and a table whose host has gone should not be stuck here.
@@ -204,10 +236,8 @@ test.describe("calling Cambio", () => {
     await startRound(players);
 
     await callCambio(players);
-    for (let turn = 0; turn < 3; turn++) {
-      if ((await players[0]!.page.getByTestId("game-over").count()) > 0) break;
-      await playSafeTurn(players);
-    }
+    await playUntilRoundEnds(players);
+    await endRound(players);
 
     await players[0]!.page.getByTestId("over-leave").click();
     await expect(players[0]!.page.getByTestId("name-input")).toBeVisible();

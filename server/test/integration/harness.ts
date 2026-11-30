@@ -192,7 +192,10 @@ export async function harness(options: StartOptions = {}): Promise<Harness> {
     pingIntervalMs: null,
     reapIntervalMs: null,
     // The turn clock would otherwise auto-play while a test is mid-assertion.
-    rules: { turnMs: 0, ...options.rules },
+    // Last call is kept real but short: the ending is still a two-step one -
+    // the round stops, the table gets its window, then the cards go over -
+    // without every end-of-round test sitting through four seconds of it.
+    rules: { turnMs: 0, endGraceMs: 60, ...options.rules },
     ...options,
   });
 

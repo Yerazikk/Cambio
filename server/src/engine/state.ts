@@ -110,6 +110,23 @@ export type GameState = {
   slapLock: SlapLock | null;
   cambioCallerId: PlayerId | null;
   finalTurnsRemaining: number | null;
+  /**
+   * The card a slap put on the discard pile, while it is still the top of it.
+   *
+   * A slapped card is not a target for the next slap: the slap answered the
+   * card underneath, and what it puts down closes the matter rather than
+   * opening another race on the same spot. Kept as the card's own id and
+   * checked against the current top, so it stops mattering the moment
+   * anything is played over it - no bookkeeping needed to clear it.
+   *
+   * Null at a table whose host has turned chain slaps on.
+   */
+  slapSealedId: CardId | null;
+  /**
+   * When last call runs out and the round is settled, or null when the round
+   * is not ending. See `beginEnding`.
+   */
+  endingAt: number | null;
   winnerId: PlayerId | null;
   scores: Map<PlayerId, number> | null;
 };
@@ -184,16 +201,32 @@ export function isLocked(state: GameState): boolean {
 }
 
 /**
+ * Whether the top of the discard pile is a card a slap put there, at a table
+ * that does not allow slapping onto one.
+ *
+ * Checked against the current top rather than cleared by hand, so a card
+ * played over the sealed one unseals the pile on its own.
+ */
+export function topIsSealed(state: GameState): boolean {
+  if (state.rules.chainSlaps) return false;
+  if (state.slapSealedId === null) return false;
+  return discardTopId(state) === state.slapSealedId;
+}
+
+/**
  * Slapping is legal whenever there is a discard top to match against.
  *
  * It stays legal while another player holds the lock: slapping then does not
  * jump the queue, it joins it - which is the whole of the rule that a slap is
- * never thrown away for being second.
+ * never thrown away for being second. It stays legal through last call too:
+ * those few seconds exist for exactly this.
  */
 export function slapOpen(state: GameState): boolean {
-  if (state.phase === "lobby" || state.phase === "study" || state.phase === "finished") return false;
+  if (state.phase === "lobby" || state.phase === "study") return false;
+  if (state.phase === "showdown" || state.phase === "finished") return false;
   if (state.slapGiveFor !== null) return false;
   if (state.cambioCallerId !== null && !state.rules.slapAfterCambio) return false;
+  if (topIsSealed(state)) return false;
   return discardTopId(state) !== undefined;
 }
 
@@ -205,7 +238,9 @@ export function slapOpen(state: GameState): boolean {
  * hand leak the old broadcast-everything server would have had.
  */
 export function viewFor(state: GameState, viewerId: PlayerId): GameView {
-  const revealAll = state.phase === "finished";
+  // The showdown is where the hands actually go over, in front of everyone,
+  // and they stay over for the scoreboard behind it.
+  const revealAll = state.phase === "showdown" || state.phase === "finished";
 
   const players: PlayerView[] = state.seats.map((seat) => ({
     id: seat.id,
@@ -248,6 +283,7 @@ export function viewFor(state: GameState, viewerId: PlayerId): GameView {
     turnEndsAt: state.turnEndsAt,
     decks: state.rules.decks,
     optionalPowers: state.rules.optionalPowers,
+    chainSlaps: state.rules.chainSlaps,
     back: state.back,
     deckCount: state.deck.length,
     discardTop: discardTopCard(state),
@@ -261,6 +297,7 @@ export function viewFor(state: GameState, viewerId: PlayerId): GameView {
     kingPicks: state.kingPicks.map((pick) => ({ ownerId: pick.ownerId, slot: pick.slot })),
     slapDebt: state.slapGiveFor,
     finalTurnsRemaining: state.finalTurnsRemaining,
+    endsAt: state.endingAt,
     slapOpen: slapOpen(state),
     slapLock: lockView(state),
     winnerId: state.winnerId,
@@ -298,4 +335,5 @@ export const PHASES_IN_ROUND: readonly Phase[] = [
   "powerFreeSwap",
   "powerKing",
   "slapGiveCard",
+  "lastCall",
 ];

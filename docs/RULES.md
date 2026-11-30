@@ -41,8 +41,17 @@ opening is the same deal for everyone.
 
 You cannot hit **Ready** until you have looked at both. They are not an
 optional extra, they are the hand you play from, and a player who skipped them
-had thrown the round away before the first turn. Play begins once the whole
-table is ready.
+had thrown the round away before the first turn.
+
+Both cards **stay face up until the whole table has hit Ready**. There is no
+timer on them: they are what you play the round from, and a clock there only
+punished whoever was slowest to find the table. The moment the last player is
+ready they all go down at once, and from then on remembering them is your job.
+
+**Who opens is drawn at the deal**, not handed to whoever made the table.
+Opening is worth something — you act on a table nobody has touched, and you can
+call Cambio before anyone has improved a hand — so it goes to a random seat
+each round.
 
 ## A turn
 
@@ -119,7 +128,23 @@ can slap it. Suit does not matter; a joker matches only a joker.
   the hole you just made in their hand.
 - Slap the **wrong rank** and you take a penalty card off the deck, face down,
   on the end of your hand. You do not get to see what you were given.
-- Empty your hand and the round ends on the spot. Nothing beats zero cards.
+- Empty your hand and you have won the round. Nothing beats zero cards — but
+  the round does not stop there; see [Last call](#last-call).
+
+**Every slap turns its card face up for the whole table**, right or wrong. A
+slap is a card being flipped in front of everybody, so everybody reads it. A
+wrong slap puts the card back in the hand it came from, but it cannot put the
+secret back — which is usually a steeper price than the penalty card.
+
+### A slapped card closes the pile
+
+A card that reached the discard pile by being *slapped* is not itself a slap
+target. The slap answered the card underneath it, and what it puts down settles
+the matter: two players cannot pile onto the same spot one after the other.
+Play any card over it and the pile is live again at once.
+
+The host can turn this off in the lobby (**Slapping: Chained**), and then a ten
+slapped onto a ten can be slapped onto in turn.
 
 ### A hand never closes up
 
@@ -190,6 +215,22 @@ the top, which is the other reason the queue stops there.
 
 One slap per player per queue: a double-tap counts once, so a slip of the
 finger costs one card, not two.
+
+## Last call
+
+**No round ends on the move that ended it.** Whether it was a hand emptied, the
+last turn after a Cambio call, or a deck that could not be refilled, the move is
+played out in full and then the table stops with the cards still down.
+
+For a few seconds after that, the only legal move is a slap. That window exists
+because the move that ends a round is the one most worth slapping — the rank
+that just landed on the pile is still sitting there, and settling in the same
+breath took it away from everyone. Slap in it and it counts, debts and all.
+
+Then every hand goes face up **on the table** and stays there until the host
+ends the game. The scoreboard comes after that, not instead of it: the one look
+at the hands everybody spent the round guessing at is worth more than getting to
+the numbers half a second sooner.
 
 ### How the order is decided
 

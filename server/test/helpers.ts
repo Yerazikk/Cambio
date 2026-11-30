@@ -91,6 +91,8 @@ export function fixture(spec: Fixture): GameState {
     slapLock: null,
     cambioCallerId: null,
     finalTurnsRemaining: null,
+    slapSealedId: null,
+    endingAt: null,
     winnerId: null,
     scores: null,
   };

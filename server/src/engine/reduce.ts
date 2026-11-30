@@ -23,6 +23,7 @@ import {
   isLocked,
   learn,
   seatOf,
+  topIsSealed,
   turnSeat,
   type GameState,
   type Seat,
@@ -82,6 +83,17 @@ function applyAction(
     endTurn(state, out, ctx);
     return { ok: true, state, out };
   }
+  /*
+   * Last call is over. Sent by the ending clock, and only ever once: a slap
+   * that is still being settled when it fires keeps the table a moment longer
+   * rather than having the cards turned over out from under it.
+   */
+  if (action.a === "roundEnd") {
+    if (state.phase !== "lastCall") return fail("illegalAction", "the round is not ending");
+    if (isLocked(state)) return fail("illegalAction", "a slap is still being settled");
+    settleRound(state, out);
+    return { ok: true, state, out };
+  }
 
   const actor = seatOf(state, actorId);
   if (!actor) return fail("sessionInvalid", "you are not seated at this table");
@@ -116,7 +128,15 @@ function applyAction(
       }
 
       actor.initialPeeked.push(action.slot);
-      reveal(state, out, actorId, actorId, action.slot, cardId);
+      /*
+       * No clock on this one. The opening two cards are the hand you play
+       * the round from, and putting the same four seconds on them as on a
+       * seven's peek meant the first card you looked at could flip back
+       * while you were still choosing the second - and punished whoever was
+       * slowest to find the table. They stay up until everyone is ready,
+       * which is the moment the round actually starts.
+       */
+      reveal(state, out, actorId, actorId, action.slot, cardId, true, 0);
       return { ok: true, state, out };
     }
 
@@ -134,7 +154,9 @@ function applyAction(
       actor.ready = true;
       if (state.seats.every((s) => s.ready)) {
         state.phase = "awaitingAction";
-        state.turnIndex = 0;
+        // Who opens was drawn when the round was dealt. Starting from seat
+        // zero here would have thrown that away and handed every opening
+        // back to the host.
         state.turnEndsAt = turnDeadline(state, ctx);
       }
       return { ok: true, state, out };
@@ -146,7 +168,7 @@ function applyAction(
       const guard = requireTurn(state, actorId, "awaitingAction");
       if (guard) return guard;
       if (!refillDeckIfEmpty(state, ctx)) {
-        finishRound(state, out);
+        beginEnding(state, out, ctx);
         return { ok: true, state, out };
       }
       const cardId = state.deck.pop();
@@ -407,7 +429,9 @@ function applyAction(
       // The slap interrupted a turn in progress; put the table back where it was.
       state.phase = phaseAfterSlapGive(state);
 
-      if (handIsEmpty(actor)) finishRound(state, out);
+      // Handing over your last card ends the round - but not this instant.
+      // The table gets its few seconds first. See `beginEnding`.
+      if (handIsEmpty(actor)) beginEnding(state, out, ctx);
       return { ok: true, state, out };
     }
 
@@ -456,13 +480,14 @@ function reveal(
   slot: number,
   cardId: CardId,
   tell = true,
+  ttlMs: number = state.rules.peekMs,
 ): void {
   learn(state, cardId, viewerId);
   const card = state.cards.get(cardId);
   if (card) {
     out.push({
       to: viewerId,
-      event: { t: "card.revealed", ownerId, slot, card, ttlMs: state.rules.peekMs },
+      event: { t: "card.revealed", ownerId, slot, card, ttlMs },
     });
   }
   // What you saw stays yours to remember, and `PlayerView.peeked` still keeps
@@ -520,10 +545,13 @@ function resolveSlap(
 ): ReduceResult {
   const { slapperId, targetId, slot, marginMs } = action;
   /*
-   * `card` goes to the whole table, not just the slapper. The card was turned
-   * face up in front of everyone and put on the pile, so there is nothing left
-   * to hide about it - and watching someone else's slap land is most of the
-   * fun of not having made it yourself.
+   * `card` goes to the whole table, not just the slapper.
+   *
+   * Slapping is a card being turned face up in front of everybody, so the
+   * whole table reads it - and that holds whether the slap was right or
+   * wrong. A wrong slap puts the card back in the hand it came from, but it
+   * does not put the secret back: everyone has seen it now, which is a good
+   * deal more of a penalty than the extra card is.
    */
   const resolved = (outcome: SlapOutcome, card: Card | null = null): Outbound => ({
     to: "all",
@@ -541,12 +569,23 @@ function resolveSlap(
     return { ok: true, state, out };
   }
 
+  /*
+   * A card a slap put on the pile is not a target for the next one. The slap
+   * that put it there answered the card underneath it, and this table does
+   * not let a second player pile onto the same spot - see `topIsSealed`.
+   */
+  if (topIsSealed(state)) {
+    out.push(resolved("sealedTop"));
+    return { ok: true, state, out };
+  }
+
   if (card.rank !== top.rank) {
     // A wrong slap costs you a card off the deck, face down - you do not even
     // get to see what you were given - and hands the slap on to whoever is
-    // next in the queue.
+    // next in the queue. The card you turned over stays yours, now that
+    // everyone has read it.
     dealPenalty(state, out, ctx, slapper);
-    out.push(resolved("wrongRankPenalty"));
+    out.push(resolved("wrongRankPenalty", card));
     return { ok: true, state, out };
   }
 
@@ -554,11 +593,19 @@ function resolveSlap(
   target.hand[slot] = null;
   state.discard.push(cardId);
   forgetCard(state, cardId);
+  // And it seals the pile behind it, so the next slap has to wait for a card
+  // played off a turn.
+  state.slapSealedId = cardId;
 
   if (targetId === slapperId) {
     out.push(resolved("ownCardDiscarded", card));
-    // Emptying your hand ends the round on the spot - nothing beats zero cards.
-    if (handIsEmpty(slapper)) finishRound(state, out);
+    /*
+     * Emptying your hand wins the round - nothing beats zero cards - but it
+     * does not stop the table dead. Slapping your last card away is the most
+     * slappable moment there is: the rank is face up on the pile and anyone
+     * else holding one has those few seconds to get rid of it too.
+     */
+    if (handIsEmpty(slapper)) beginEnding(state, out, ctx);
     return { ok: true, state, out };
   }
 
@@ -680,6 +727,15 @@ function extendTurn(state: GameState, ctx: ReduceCtx): void {
 
 /** Where the table returns to once a slapper has paid their card. */
 function phaseAfterSlapGive(state: GameState): Phase {
+  /*
+   * Back to last call, not back to the game.
+   *
+   * A slap during last call takes the phase for itself while the card is
+   * handed over, and the round has to be put back where it was afterwards -
+   * otherwise paying the debt restarts a round that had already ended, and
+   * the ending clock has nothing left to fire against.
+   */
+  if (state.endingAt !== null) return "lastCall";
   if (state.held !== null) return "holdingCard";
   if (state.pendingPower === null) return "awaitingAction";
   // A king that had already named both cards goes back to its choice, not to
@@ -716,7 +772,7 @@ function endTurn(state: GameState, out: Outbound[], ctx: ReduceCtx): void {
   if (state.finalTurnsRemaining !== null) {
     state.finalTurnsRemaining -= 1;
     if (state.finalTurnsRemaining <= 0) {
-      finishRound(state, out);
+      beginEnding(state, out, ctx);
       return;
     }
   }
@@ -736,14 +792,52 @@ function nextSeatIndex(state: GameState): number {
   return state.turnIndex;
 }
 
-function finishRound(state: GameState, out: Outbound[]): void {
-  state.phase = "finished";
+/**
+ * Start the round ending, rather than ending it.
+ *
+ * Every way a round finishes - a hand emptied, the last turn after a Cambio
+ * call, a deck that cannot be refilled - comes through here, and none of them
+ * settles anything yet. The table stops taking turns and gets `endGraceMs` to
+ * slap, because the move that ended the round is the one most worth slapping
+ * and settling in the same breath took it away from everybody.
+ *
+ * Idempotent: a second ending condition inside last call - the likely case,
+ * since slapping is exactly what last call is for - leaves the first deadline
+ * alone rather than extending the round every time somebody lands one.
+ */
+function beginEnding(state: GameState, out: Outbound[], ctx: ReduceCtx): void {
+  if (state.phase === "showdown" || state.phase === "finished") return;
+  // Already ending - including mid-slap, where the phase is the slap's but
+  // the round is still on its way out. The deadline belongs to the round, so
+  // a second ending condition inside the window must not push it back.
+  if (state.endingAt !== null) return;
+
+  // A grace of zero is "settle at once", which is what the engine tests and
+  // any table that wants the old behaviour ask for.
+  if (state.rules.endGraceMs <= 0) {
+    settleRound(state, out);
+    return;
+  }
+
+  state.phase = "lastCall";
+  state.held = null;
+  state.pendingPower = null;
+  state.kingPicks = [];
+  state.turnEndsAt = null;
+  state.endingAt = ctx.now + state.rules.endGraceMs;
+  announce(out, "lastCall", state.seats[state.turnIndex]?.id ?? state.hostId);
+}
+
+/** Turn every hand over and settle the scores. The table stays on screen. */
+function settleRound(state: GameState, out: Outbound[]): void {
+  state.phase = "showdown";
   state.held = null;
   state.pendingPower = null;
   state.kingPicks = [];
   state.slapGiveFor = null;
   state.slapLock = null;
   state.turnEndsAt = null;
+  state.endingAt = null;
 
   const result = settle(state);
   state.scores = result.scores;

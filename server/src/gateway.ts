@@ -211,6 +211,36 @@ export function createGateway<S>(opts: GatewayOptions<S>): Gateway<S> {
         return;
       }
 
+      case "lobby.chainSlaps": {
+        const binding = bySocket.get(socket);
+        if (!binding) {
+          fail(socket, "sessionInvalid", "join a table first");
+          return;
+        }
+        const result = manager.setChainSlaps(binding.code, binding.playerId, msg.allow);
+        if (!result.ok) {
+          fail(socket, result.code, result.message);
+          return;
+        }
+        broadcastState(binding.code);
+        return;
+      }
+
+      case "lobby.endGame": {
+        const binding = bySocket.get(socket);
+        if (!binding) {
+          fail(socket, "sessionInvalid", "join a table first");
+          return;
+        }
+        const result = manager.endGame(binding.code, binding.playerId);
+        if (!result.ok) {
+          fail(socket, result.code, result.message);
+          return;
+        }
+        deliver(binding.code, result.out);
+        return;
+      }
+
       case "lobby.start": {
         const binding = bySocket.get(socket);
         if (!binding) {

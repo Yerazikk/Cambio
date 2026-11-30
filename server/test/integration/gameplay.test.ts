@@ -4,6 +4,28 @@ import { harness, settled, settledAfter, startGame, type Harness, type TestClien
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Phases in which there are no turns left to take. A round no longer snaps to
+ * `finished`: it stops at `lastCall` for a few seconds of slapping, turns the
+ * cards over into `showdown`, and reaches `finished` only when the host says
+ * so - so a driver that plays "until the round is over" has to stop at any of
+ * the three.
+ */
+const OVER = new Set(["lastCall", "showdown", "finished"]);
+const isOver = (view: GameView): boolean => OVER.has(view.phase);
+
+/**
+ * Wait for the cards to go over, then have the host put the scores up.
+ *
+ * Two steps because the game has two: the showdown is the hands face up on
+ * the table, and `finished` is the scoreboard the host moves on to.
+ */
+async function endGame(clients: TestClient[]): Promise<GameView> {
+  await Promise.all(clients.map((c) => c.waitForState((v) => v.phase === "showdown", 4_000)));
+  clients[0]!.send({ t: "lobby.endGame" });
+  return clients[0]!.waitForState((v) => v.phase === "finished", 3_000);
+}
+
 let h: Harness;
 afterEach(async () => {
   await h?.close();
@@ -13,15 +35,15 @@ afterEach(async () => {
 async function takeSafeTurn(clients: TestClient[]): Promise<void> {
   // Always decide from a converged view: a stale one names the wrong player.
   const view = await settled(clients);
-  if (view.phase === "finished") return;
+  if (isOver(view)) return;
   if (view.turnPlayerId === null) throw new Error("no turn in progress");
 
   const actor = clients.find((c) => c.playerId === view.turnPlayerId);
   if (!actor) throw new Error("the current player has no client");
 
   actor.act({ a: "drawDeck" });
-  const holding = await actor.waitForState((v) => v.phase === "holdingCard" || v.phase === "finished");
-  if (holding.phase === "finished") return;
+  const holding = await actor.waitForState((v) => v.phase === "holdingCard" || isOver(v));
+  if (isOver(holding)) return;
 
   actor.act({ a: "discardDrawn" });
   const after = await actor.waitForState((v) => v.phase !== "holdingCard");
@@ -240,7 +262,8 @@ describe("hidden information", () => {
    */
   function assertNothingLeaked(client: TestClient, states: GameView[]): void {
     for (const view of states) {
-      if (view.phase === "finished") continue; // everything is revealed at the end
+      // Everything is revealed from the showdown on, by design.
+      if (view.phase === "showdown" || view.phase === "finished") continue;
       for (const player of view.players) {
         for (const slot of player.slots) {
           expect(
@@ -268,7 +291,7 @@ describe("hidden information", () => {
 
     for (let turn = 0; turn < 6; turn++) {
       const current = await settled(clients);
-      if (current.phase === "finished") break;
+      if (isOver(current)) break;
       await takeSafeTurn(clients);
     }
 
@@ -328,11 +351,20 @@ describe("hidden information", () => {
     await settledAfter(clients, before);
     await takeSafeTurn(clients);
 
-    const view = await clients[0]!.waitForState((v) => v.phase === "finished", 3_000);
+    /*
+     * The showdown, not the scoreboard: the hands go face up on the table
+     * itself and stay there until the host moves the table on, so this is
+     * where the reveal has to be true.
+     */
+    const view = await clients[0]!.waitForState((v) => v.phase === "showdown", 4_000);
     for (const player of view.players) {
       expect(player.slots.every((s) => s.kind === "up")).toBe(true);
       expect(player.score).not.toBeNull();
     }
+
+    // And they stay up once the host ends it.
+    const scored = await endGame(clients);
+    expect(scored.players.every((p) => p.slots.every((s) => s.kind === "up"))).toBe(true);
   });
 });
 
@@ -353,7 +385,7 @@ describe("playing a round through to the end", () => {
     // Everyone else takes their final turn.
     for (let turn = 0; turn < 3; turn++) {
       const current = await settled(clients);
-      if (current.phase === "finished") break;
+      if (isOver(current)) break;
       await takeSafeTurn(clients);
     }
 
@@ -361,13 +393,15 @@ describe("playing a round through to the end", () => {
     expect(over.scores).toHaveLength(3);
     expect(over.winnerId).toBeTruthy();
 
-    // Every client must agree on the result.
+    // Every client must agree on the result, at the showdown and after it.
     for (const client of clients) {
-      const final = await client.waitForState((v) => v.phase === "finished", 3_000);
-      expect(final.winnerId).toBe(over.winnerId);
-      const scores = final.players.map((p) => p.score);
-      expect(scores.every((s) => s !== null)).toBe(true);
+      const shown = await client.waitForState((v) => v.phase === "showdown", 4_000);
+      expect(shown.winnerId).toBe(over.winnerId);
+      expect(shown.players.every((p) => p.score !== null)).toBe(true);
     }
+
+    const final = await endGame(clients);
+    expect(final.winnerId).toBe(over.winnerId);
   });
 
   /**
@@ -385,7 +419,7 @@ describe("playing a round through to the end", () => {
     clients[0]!.act({ a: "callCambio" });
     await settledAfter(clients, before);
     await takeSafeTurn(clients);
-    await clients[0]!.waitForState((v) => v.phase === "finished", 3_000);
+    await endGame(clients);
 
     clients[0]!.send({ t: "lobby.restart" });
 
@@ -420,6 +454,7 @@ describe("playing a round through to the end", () => {
     clients[0]!.act({ a: "callCambio" });
     await settledAfter(clients, before);
     await takeSafeTurn(clients);
+    await endGame(clients);
     await clients[1]!.waitForState((v) => v.phase === "finished", 3_000);
 
     clients[1]!.send({ t: "lobby.restart" });

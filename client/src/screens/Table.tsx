@@ -31,6 +31,8 @@ export type TableProps = {
   /** Press SLAP: claims a place in the queue and stops the table. */
   claimSlap: () => void;
   setPick: (pick: PickOne) => void;
+  /** Host only, showdown only: put the scores up and leave the table. */
+  endGame: () => void;
   revealFor: (ownerId: PlayerId, slot: number) => Card | null;
   flashFor: (ownerId: PlayerId, slot: number) => Flash | null;
   pileFlash: (pile: "deck" | "discard") => boolean;
@@ -41,7 +43,16 @@ type SlotState = "idle" | "targetable" | "selected" | "slap";
 
 export function Table(props: TableProps): React.JSX.Element {
   const { view, me, slapArmed, slapPending, slapPulse, keysHeld, dealing, pick, log, act, slap, claimSlap, setPick } = props;
-  const { revealFor, flashFor, pileFlash, flights, landed, onLeave } = props;
+  const { revealFor, flashFor, pileFlash, flights, landed, onLeave, endGame } = props;
+
+  /*
+   * The two phases where the round is over bar the shouting. In last call
+   * nothing is legal but a slap; in the showdown not even that - the hands
+   * are face up and the table is waiting on the host.
+   */
+  const lastCall = view.phase === "lastCall";
+  const showdown = view.phase === "showdown";
+  const amHost = view.players.find((p) => p.id === me)?.isHost === true;
 
   const myTurn = view.turnPlayerId === me;
   const mySeat = view.players.find((p) => p.id === me);
@@ -97,6 +108,9 @@ export function Table(props: TableProps): React.JSX.Element {
   /** What clicking a given slot would mean right now. */
   const slotState = (ownerId: PlayerId, slot: number): SlotState => {
     if (slapping && view.slapOpen) return "slap";
+    // The hands are face up and the round is settled; there is nothing left
+    // to do to a card.
+    if (showdown) return "idle";
     // Nothing on a stopped table is clickable except the slap it is stopped on.
     if (lock !== null) return "idle";
     const mine = ownerId === me;
@@ -224,7 +238,11 @@ export function Table(props: TableProps): React.JSX.Element {
           {prompt(view, me, pick, iOweACard, iHoldTheLock, iAmQueued)}
         </span>
         <span className="table__right">
-          <TurnClock endsAt={view.turnEndsAt} />
+          {/*
+            In last call this is the round's own clock rather than a turn's:
+            the seconds everyone has left to slap before the cards go over.
+          */}
+          <TurnClock endsAt={lastCall ? view.endsAt : view.turnEndsAt} />
           <button type="button" className="button button--ghost button--small" onClick={onLeave}>
             Leave
           </button>
@@ -304,6 +322,23 @@ export function Table(props: TableProps): React.JSX.Element {
         />
 
         <div className="table__buttons">
+          {/*
+            The showdown waits here. Every hand is face up and the scores are
+            already settled - this only moves the table on to the scoreboard,
+            and it is the host's call so that nobody else can whip the cards
+            away while the rest are still reading them.
+          */}
+          {showdown && amHost && (
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={endGame}
+              data-testid="end-game"
+            >
+              End game
+            </button>
+          )}
+
           {view.phase === "study" && mySeat?.ready !== true && (
             <button
               type="button"
@@ -410,6 +445,19 @@ function prompt(
   if (view.phase === "finished") {
     const winner = view.players.find((p) => p.id === view.winnerId)?.name ?? "nobody";
     return `Round over - ${winner} wins`;
+  }
+  /*
+   * Last call says what to do, not what happened: the round is ending and
+   * there are a few seconds left to slap in. The clock in the corner is
+   * counting the same window down.
+   */
+  if (view.phase === "lastCall") return "Last call - slap now, or the cards go over";
+  if (view.phase === "showdown") {
+    const winner = view.players.find((p) => p.id === view.winnerId)?.name ?? "nobody";
+    const host = view.players.find((p) => p.isHost);
+    return host?.id === me
+      ? `${winner === "nobody" ? "Nobody" : winner} wins - end the game when everyone has looked`
+      : `${winner} wins - waiting for ${host?.name ?? "the host"} to end the game`;
   }
   if (view.phase === "study") {
     if (mySeat?.ready === true) return "Waiting for the others to finish studying...";

@@ -44,8 +44,20 @@ export type Room = {
   turnHandle: unknown;
   /** Runs while a slapper holds the table and has not yet named a card. */
   lockHandle: unknown;
+  /** Runs through last call, and turns the cards over when it fires. */
+  endHandle: unknown;
   lastActivityAt: number;
 };
+
+/**
+ * Phases with no turn running: nobody is on the clock and nothing auto-plays.
+ *
+ * Last call and the showdown are in here with the lobby and the scoreboard.
+ * The round's moves are over in all four - last call is only still accepting
+ * slaps - so a turn clock armed in any of them would be counting down a turn
+ * that does not exist.
+ */
+const OFF_TURN_PHASES: ReadonlySet<string> = new Set(["lobby", "lastCall", "showdown", "finished"]);
 
 export type Ok<T> = { ok: true } & T;
 export type Err = { ok: false; code: ErrorCode; message: string };
@@ -174,6 +186,7 @@ export class RoomManager {
       graceHandles: new Map(),
       turnHandle: null,
       lockHandle: null,
+      endHandle: null,
       lastActivityAt: this.opts.now(),
     };
     this.rooms.set(code, room);
@@ -446,6 +459,26 @@ export class RoomManager {
   }
 
   /**
+   * Whether a card a slap put on the pile may itself be slapped on.
+   *
+   * Lobby-only and host-only, like the deck count: it changes what is a legal
+   * move, and a table that had it change under them mid-round would have
+   * players slapping at a pile that was live a second ago.
+   */
+  setChainSlaps(code: RoomCode, byPlayerId: PlayerId, allow: boolean): Result<{ chainSlaps: boolean }> {
+    const room = this.rooms.get(code);
+    if (!room) return err("roomNotFound", "that room no longer exists");
+    if (room.state.hostId !== byPlayerId) return err("notHost", "only the host can change the rules");
+    if (room.state.phase !== "lobby") return err("gameAlreadyStarted", "that game is already under way");
+    if (typeof allow !== "boolean") return err("malformed", "slaps either chain or they do not");
+
+    room.state.rules = { ...room.state.rules, chainSlaps: allow };
+    room.state.version += 1;
+    room.lastActivityAt = this.opts.now();
+    return { ok: true, chainSlaps: allow };
+  }
+
+  /**
    * Choose the table's card back. Allowed at any point, unlike the deck count:
    * it changes nothing but how the cards look, so there is no round it could
    * unsettle.
@@ -496,6 +529,7 @@ export class RoomManager {
 
     room.arbiter.cancel();
     this.clearLockClock(room);
+    this.clearEndClock(room);
     this.margins.delete(room.code);
     room.state = returnToLobby(room.state);
     // A seat held open through the round is only held for that round. Back in
@@ -528,7 +562,7 @@ export class RoomManager {
 
     room.state = result.state;
     room.lastActivityAt = this.opts.now();
-    this.armTurnClock(room);
+    this.armClocks(room);
     return { ok: true, out: result.out };
   }
 
@@ -631,7 +665,7 @@ export class RoomManager {
     room.state.slapLock = { queue, endsAt: null, turnRemainingMs: remaining };
     room.state.turnEndsAt = null;
     room.state.version += 1;
-    this.armTurnClock(room);
+    this.armClocks(room);
     this.margins.set(room.code, race);
   }
 
@@ -748,12 +782,13 @@ export class RoomManager {
 
     // Give the interrupted turn back the clock it was holding when the slap
     // stopped the table.
-    const alive = room.state.phase !== "finished" && room.state.phase !== "lobby";
+    // A round that is ending or over has no turn to give the clock back to.
+    const alive = !OFF_TURN_PHASES.has(room.state.phase);
     if (alive && lock.turnRemainingMs !== null && room.state.turnEndsAt === null) {
       room.state.turnEndsAt = this.opts.now() + lock.turnRemainingMs;
     }
     room.state.version += 1;
-    this.armTurnClock(room);
+    this.armClocks(room);
   }
 
   private clearLockClock(room: Room): void {
@@ -813,6 +848,104 @@ export class RoomManager {
     return room ? room.rtt.issuePing(playerId) : null;
   }
 
+  /* ------------------------------------------------------- round ending */
+
+  /**
+   * Re-arm whichever clock the state now calls for.
+   *
+   * Called wherever a reduce result is applied, because any move at all can
+   * be the one that starts the round ending - a hand emptied by a slap, the
+   * last turn after a Cambio call, a deck that could not be refilled - and
+   * the clock that turns the cards over has to start from the same place the
+   * turn clock does.
+   */
+  private armClocks(room: Room): void {
+    this.armTurnClock(room);
+    this.armEndClock(room);
+  }
+
+  /**
+   * Last call's clock: when it fires, the hands go over.
+   *
+   * Left alone if it is already running, so a slap landing inside the window
+   * does not keep pushing the end of the round back - the deadline belongs to
+   * the round, not to the last thing that happened in it.
+   */
+  private armEndClock(room: Room): void {
+    const endsAt = room.state.endingAt;
+    if (endsAt === null) {
+      this.clearEndClock(room);
+      return;
+    }
+    if (room.endHandle !== null) return;
+
+    const delay = Math.max(0, endsAt - this.opts.now());
+    room.endHandle = this.scheduler.setTimeout(() => this.playRoundEnd(room.code), delay);
+  }
+
+  private clearEndClock(room: Room): void {
+    if (room.endHandle !== null) {
+      this.scheduler.clearTimeout(room.endHandle);
+      room.endHandle = null;
+    }
+  }
+
+  /**
+   * Turn the cards over, unless a slap is still being settled.
+   *
+   * A slap that landed in the last moment of the window is still worth
+   * playing out - it is exactly what the window is for - so the end waits on
+   * the queue rather than cutting it off, and `releaseLock` re-arms this.
+   */
+  private playRoundEnd(code: RoomCode): void {
+    const room = this.rooms.get(code);
+    if (!room) return;
+    room.endHandle = null;
+
+    // Settled already, by some other path. Nothing to do.
+    if (room.state.endingAt === null) return;
+
+    /*
+     * Not ready yet. Either a slap is still being played out, or one landed
+     * inside the window and the table is waiting on the card it owes - both
+     * are exactly what last call is for, so the end waits on them rather
+     * than cutting them off. The retry handle is taken here so that nothing
+     * downstream re-arms this at zero delay and spins.
+     */
+    if (isLocked(room.state) || room.state.phase !== "lastCall") {
+      room.endHandle = this.scheduler.setTimeout(() => this.playRoundEnd(code), 150);
+      return;
+    }
+
+    const out: Outbound[] = [];
+    const result = reduce(room.state, room.state.hostId, { a: "roundEnd" }, this.ctx());
+    if (result.ok) {
+      room.state = result.state;
+      out.push(...result.out);
+    }
+    this.armClocks(room);
+    this.emitAsync(code, out);
+  }
+
+  /**
+   * Leave the showdown and put the scores up.
+   *
+   * The host's call, and nobody else's: the cards are face up and the whole
+   * point of the showdown is that it lasts as long as the table needs to read
+   * them. A clock here would take back exactly what it was added to give.
+   */
+  endGame(code: RoomCode, byPlayerId: PlayerId): Result<{ out: Outbound[] }> {
+    const room = this.rooms.get(code);
+    if (!room) return err("roomNotFound", "that room no longer exists");
+    if (room.state.hostId !== byPlayerId) return err("notHost", "only the host can end the game");
+    if (room.state.phase !== "showdown") return err("illegalAction", "the round is not over yet");
+
+    room.state.phase = "finished";
+    room.state.version += 1;
+    room.lastActivityAt = this.opts.now();
+    return { ok: true, out: [] };
+  }
+
   /* -------------------------------------------------------- turn clock */
 
   /**
@@ -826,7 +959,7 @@ export class RoomManager {
       room.turnHandle = null;
     }
     const endsAt = room.state.turnEndsAt;
-    if (endsAt === null || room.state.phase === "finished" || room.state.phase === "lobby") return;
+    if (endsAt === null || OFF_TURN_PHASES.has(room.state.phase)) return;
     // A stopped table has no turn clock; it is handed back when the slap queue
     // empties, with exactly what was left on it.
     if (isLocked(room.state)) return;
@@ -850,10 +983,10 @@ export class RoomManager {
       if (!result.ok) break;
       room.state = result.state;
       out.push(...result.out);
-      if (room.state.turnIndex !== before || room.state.phase === "finished") break;
+      if (room.state.turnIndex !== before || OFF_TURN_PHASES.has(room.state.phase)) break;
     }
 
-    this.armTurnClock(room);
+    this.armClocks(room);
     this.emitAsync(code, out);
   }
 
@@ -880,6 +1013,7 @@ export class RoomManager {
     room.arbiter.cancel();
     if (room.turnHandle !== null) this.scheduler.clearTimeout(room.turnHandle);
     if (room.lockHandle !== null) this.scheduler.clearTimeout(room.lockHandle);
+    if (room.endHandle !== null) this.scheduler.clearTimeout(room.endHandle);
     for (const handle of room.graceHandles.values()) this.scheduler.clearTimeout(handle);
 
     for (const seat of room.state.seats) this.revokeSessionsFor(seat.id);

@@ -14,6 +14,15 @@ function ok(state: GameState, actor: PlayerId, action: EngineAction): GameState 
   return result.state;
 }
 
+/**
+ * Run last call out, the way the server's ending clock does. A round no
+ * longer settles on the move that ended it - it stops, gives the table a few
+ * seconds to slap, and only then turns the cards over.
+ */
+function runOutLastCall(state: GameState): GameState {
+  return ok(state, "ana", { a: "roundEnd" });
+}
+
 /** Apply an action and insist it was rejected, returning the error code. */
 function rejected(state: GameState, actor: PlayerId, action: EngineAction): string {
   const result = reduce(state, actor, action, ctx);
@@ -77,6 +86,43 @@ describe("the study phase", () => {
       expect(event.slots).toEqual([{ ownerId: "ana", slot: 1 }]);
       expect(JSON.stringify(event)).not.toContain("S3");
     }
+  });
+
+  it("puts no clock on a studied card, so it holds until everyone is ready", () => {
+    const state = studying();
+    state.seats.forEach((s) => (s.ready = false));
+
+    const result = reduce(state, "ana", { a: "initialPeek", slot: 1 }, ctx);
+    if (!result.ok) throw new Error(result.message);
+
+    /*
+     * A ttl of zero is "no clock on this one". The opening cards are the
+     * hand you play the round from, and on the ordinary peek timer the first
+     * one could flip back while you were still choosing the second.
+     */
+    const event = result.out.find((o) => o.event.t === "card.revealed")?.event;
+    if (event?.t !== "card.revealed") throw new Error("no reveal");
+    expect(event.ttlMs).toBe(0);
+    // An ordinary peek still has one, so this is the study phase's own rule.
+    expect(state.rules.peekMs).toBeGreaterThan(0);
+  });
+
+  it("keeps the seat the deal drew to open, rather than restarting at seat zero", () => {
+    const state = studying();
+    state.seats.forEach((s) => (s.ready = false));
+    // The deal drew Bo to open; readying up must not hand that back to Ana.
+    state.turnIndex = 1;
+
+    let after = ok(state, "ana", { a: "initialPeek", slot: 1 });
+    after = ok(after, "ana", { a: "initialPeek", slot: 3 });
+    after = ok(after, "ana", { a: "readyUp" });
+    after = ok(after, "bo", { a: "initialPeek", slot: 1 });
+    after = ok(after, "bo", { a: "initialPeek", slot: 3 });
+    after = ok(after, "bo", { a: "readyUp" });
+
+    expect(after.phase).toBe("awaitingAction");
+    expect(after.turnIndex).toBe(1);
+    expect(rejected(after, "ana", { a: "drawDeck" })).toBe("notYourTurn");
   });
 
   it("allows exactly the configured number of initial peeks", () => {
@@ -695,9 +741,17 @@ describe("calling Cambio", () => {
     const final = reduce(last.state, "cy", { a: "swapWithSlot", slot: 0 }, ctx);
     if (!final.ok) throw new Error(final.message);
 
-    expect(final.state.phase).toBe("finished");
-    expect(final.state.scores).not.toBeNull();
-    expect(final.out.some((o) => o.event.t === "game.over")).toBe(true);
+    // The last final turn does not settle anything on its own: the table
+    // gets its few seconds to slap first.
+    expect(final.state.phase).toBe("lastCall");
+    expect(final.state.endingAt).toBe(ctx.now + final.state.rules.endGraceMs);
+    expect(final.state.scores).toBeNull();
+
+    const over = reduce(final.state, "ana", { a: "roundEnd" }, ctx);
+    if (!over.ok) throw new Error(over.message);
+    expect(over.state.phase).toBe("showdown");
+    expect(over.state.scores).not.toBeNull();
+    expect(over.out.some((o) => o.event.t === "game.over")).toBe(true);
   });
 
   it("cannot be called twice", () => {
@@ -723,8 +777,10 @@ describe("calling Cambio", () => {
     const final = reduce(result.state, "cy", { a: "discardDrawn" }, ctx);
     if (!final.ok) throw new Error(final.message);
 
-    expect(final.state.phase).toBe("finished");
-    expect(final.state.winnerId).toBe("ana");
+    expect(final.state.phase).toBe("lastCall");
+    const over = runOutLastCall(final.state);
+    expect(over.phase).toBe("showdown");
+    expect(over.winnerId).toBe("ana");
   });
 });
 
@@ -754,7 +810,8 @@ describe("running out of deck", () => {
 
     const result = reduce(state, "ana", { a: "drawDeck" }, ctx);
     if (!result.ok) throw new Error(result.message);
-    expect(result.state.phase).toBe("finished");
+    expect(result.state.phase).toBe("lastCall");
+    expect(runOutLastCall(result.state).phase).toBe("showdown");
   });
 });
 

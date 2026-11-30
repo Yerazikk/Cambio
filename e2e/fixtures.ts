@@ -143,6 +143,47 @@ export async function callCambio(players: Player[]): Promise<Player> {
 }
 
 /**
+ * Play on until the table stops taking turns.
+ *
+ * A round no longer snaps to a result the moment its last move lands: it
+ * stops at last call for a few seconds of slapping, and only then do the
+ * cards go over. So a driver cannot simply play N turns and look for the
+ * scoreboard - it has to notice the table has stopped asking for turns.
+ */
+export async function playUntilRoundEnds(players: Player[], maxTurns = 8): Promise<void> {
+  const host = players[0];
+  if (!host) throw new Error("no host");
+
+  for (let turn = 0; turn < maxTurns; turn++) {
+    if ((await host.page.getByTestId("end-game").count()) > 0) return;
+    if ((await host.page.getByTestId("game-over").count()) > 0) return;
+    // Last call is the window before the cards go over; nothing to play.
+    if (/last call/i.test(await host.prompt())) return;
+    await playSafeTurn(players);
+  }
+}
+
+/**
+ * Sit through last call, then have the host put the scores up.
+ *
+ * Two steps, because the end of a round is two things now: the showdown,
+ * where every hand is face up on the table for as long as the table wants,
+ * and the scoreboard the host moves on to.
+ */
+export async function endRound(players: Player[]): Promise<void> {
+  const host = players[0];
+  if (!host) throw new Error("no host");
+
+  // The ending clock turns the cards over on its own, a few seconds after
+  // the last move - so this waits rather than clicking anything.
+  await expect(host.page.getByTestId("end-game")).toBeVisible({ timeout: 20_000 });
+  await host.page.getByTestId("end-game").click();
+  for (const player of players) {
+    await expect(player.page.getByTestId("game-over")).toBeVisible();
+  }
+}
+
+/**
  * Play one turn by drawing and swapping into slot 0.
  *
  * Swapping always ends the turn cleanly, where discarding can trigger a power

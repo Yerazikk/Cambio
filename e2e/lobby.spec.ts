@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { Player, seatTable, startRound } from "./fixtures.js";
+import { Player, currentPlayer, seatTable, startRound } from "./fixtures.js";
 
 test.describe("the lobby", () => {
   test("creates a table and shows a shareable code", async ({ browser }) => {
@@ -234,8 +234,17 @@ test.describe("the lobby", () => {
     await bo!.slot(3).click();
     await bo!.page.getByTestId("ready-button").click();
 
-    await expect(ana!.page.getByTestId("table")).toHaveAttribute("data-my-turn", "");
-    await expect(bo!.page.getByTestId("prompt")).toContainText(/ana's turn/i);
+    /*
+     * Play begins - with whichever seat the deal drew to open, which is not
+     * the host every time. What this test is about is that it begins at all,
+     * and only once the last player is ready.
+     */
+    const opener = await currentPlayer(players);
+    const waiting = players.find((p) => p !== opener)!;
+    await expect(opener.page.getByTestId("table")).toHaveAttribute("data-my-turn", "");
+    await expect(waiting.page.getByTestId("prompt")).toContainText(
+      new RegExp(`${opener.name}'s turn`, "i"),
+    );
 
     for (const player of players) await player.close();
   });
@@ -261,6 +270,9 @@ test.describe("refreshing the page", () => {
     await startRound(players);
 
     const before = await bo!.page.getByTestId("deck-count").innerText();
+    // Who opens is drawn at the deal rather than being the host every time,
+    // so the turn this refresh has to survive is whoever actually has it.
+    const actor = await currentPlayer(players);
 
     await bo!.page.reload();
 
@@ -268,7 +280,13 @@ test.describe("refreshing the page", () => {
     await expect(bo!.page.getByTestId("deck")).toBeVisible();
     await expect(bo!.page.getByTestId("deck-count")).toHaveText(before);
     await expect(bo!.page.getByTestId("seat-Bo")).toBeVisible();
-    await expect(bo!.page.getByTestId("prompt")).toContainText(/ana's turn/i);
+    if (actor === bo) {
+      // Your own turn starting says nothing in the prompt - the piles light
+      // up instead - so the table carries it as an attribute.
+      await expect(bo!.page.getByTestId("table")).toHaveAttribute("data-my-turn", "");
+    } else {
+      await expect(bo!.page.getByTestId("prompt")).toContainText(new RegExp(`${actor.name}'s turn`, "i"));
+    }
 
     // And still cannot see anyone's cards.
     await expect(bo!.page.locator(".card--up")).toHaveCount(1); // the discard top only

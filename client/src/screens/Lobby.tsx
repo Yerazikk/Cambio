@@ -16,6 +16,7 @@ export type LobbyProps = {
   onDecks: (decks: number) => void;
   onBack: (back: string) => void;
   onPowers: (optional: boolean) => void;
+  onChainSlaps: (allow: boolean) => void;
   onStart: () => void;
   onLeave: () => void;
   /** Says the code has been copied, in the place every other notice appears. */
@@ -29,6 +30,7 @@ export function Lobby({
   onDecks,
   onBack,
   onPowers,
+  onChainSlaps,
   onStart,
   onLeave,
   onNotify,
@@ -143,6 +145,42 @@ export function Lobby({
           {view.optionalPowers
             ? "A power you trigger may be waved away"
             : "Discard from the deck and you use what the card does"}
+        </p>
+      </section>
+
+      {/*
+        Whether a card a slap puts on the pile is itself a live target. Off
+        is the plainer game: one slap settles one card, and the next one has
+        to wait for a card played off somebody's turn.
+      */}
+      <section className="setting setting--said" aria-label="Slapping">
+        <span className="setting__label">Slapping</span>
+        <div className="decks__choices" role="group">
+          <button
+            type="button"
+            className={`decks__choice decks__choice--wide${view.chainSlaps ? "" : " decks__choice--on"}`}
+            aria-pressed={!view.chainSlaps}
+            disabled={!amHost}
+            onClick={() => onChainSlaps(false)}
+            data-testid="slaps-sealed"
+          >
+            One at a time
+          </button>
+          <button
+            type="button"
+            className={`decks__choice decks__choice--wide${view.chainSlaps ? " decks__choice--on" : ""}`}
+            aria-pressed={view.chainSlaps}
+            disabled={!amHost}
+            onClick={() => onChainSlaps(true)}
+            data-testid="slaps-chain"
+          >
+            Chained
+          </button>
+        </div>
+        <p className="setting__hint" data-testid="slaps-hint">
+          {view.chainSlaps
+            ? "A slapped card can be slapped on in turn"
+            : "A slapped card closes the pile until someone plays over it"}
         </p>
       </section>
 

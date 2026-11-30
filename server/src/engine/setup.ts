@@ -28,6 +28,8 @@ export function emptyState(code: RoomCode, hostId: PlayerId, rules: RuleConfig =
     slapLock: null,
     cambioCallerId: null,
     finalTurnsRemaining: null,
+    slapSealedId: null,
+    endingAt: null,
     winnerId: null,
     scores: null,
   };
@@ -80,7 +82,16 @@ export function startRound(state: GameState, rng: Rng): GameState {
     discard: [discardSeed],
     publicIds: mintPublicIds(ids, rng),
     knownBy: new Map(),
-    turnIndex: 0,
+    /*
+     * Drawn, not seat zero.
+     *
+     * Seat zero is whoever made the table, and the player who opens has a
+     * real edge - they act on a table nobody has touched, and they are the
+     * one who can call Cambio before anyone has improved a hand. Handing
+     * that to the host every round because they clicked Create is not a
+     * rule, it is an accident of how the room was built.
+     */
+    turnIndex: seats.length === 0 ? 0 : Math.floor(rng() * seats.length) % seats.length,
     turnEndsAt: null,
     held: null,
     pendingPower: null,
@@ -89,6 +100,8 @@ export function startRound(state: GameState, rng: Rng): GameState {
     slapLock: null,
     cambioCallerId: null,
     finalTurnsRemaining: null,
+    slapSealedId: null,
+    endingAt: null,
     winnerId: null,
     scores: null,
   };
@@ -127,6 +140,8 @@ export function returnToLobby(state: GameState): GameState {
     slapLock: null,
     cambioCallerId: null,
     finalTurnsRemaining: null,
+    slapSealedId: null,
+    endingAt: null,
     winnerId: null,
     scores: null,
   };

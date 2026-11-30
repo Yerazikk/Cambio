@@ -82,6 +82,12 @@ export type ResolvedAction =
    */
   | { a: "slapForfeit"; slapperId: PlayerId }
   /**
+   * Last call is over: turn the cards over and settle the scores. Emitted by
+   * the ending clock, never by a client - the round ends when the table has
+   * had its few seconds to slap, not when somebody says so.
+   */
+  | { a: "roundEnd" }
+  /**
    * A power ran out of clock. Emitted by the turn timer only, because at a
    * table where powers are compulsory no player may walk away from one - and
    * something still has to unstick a seat nobody is sitting in.
@@ -104,7 +110,15 @@ export type ClientMsg =
   | { t: "lobby.back"; back: string }
   /** Host only, lobby only: whether a power may be declined. */
   | { t: "lobby.powers"; optional: boolean }
+  /** Host only, lobby only: whether a slapped card may itself be slapped on. */
+  | { t: "lobby.chainSlaps"; allow: boolean }
   | { t: "lobby.start" }
+  /**
+   * Host only: leave the showdown and put the scores up. The cards stay face
+   * up on the table until the host does this, so everyone can read the hands
+   * they spent the round guessing at.
+   */
+  | { t: "lobby.endGame" }
   /** Deal another round to the same table, once one has finished. */
   | { t: "lobby.restart" }
   | { t: "act"; action: Action }
@@ -126,6 +140,17 @@ export type Phase =
   /** A king that has shown its two cards and is waiting on swap-or-keep. */
   | "powerKingChoice"
   | "slapGiveCard"
+  /**
+   * The round's last move has been played and the table has a few seconds to
+   * slap before the cards go over. No turns, no powers - only slapping.
+   */
+  | "lastCall"
+  /**
+   * Every hand face up, scores settled, and the table still on screen. It
+   * waits here until the host calls it, so nobody loses the one look at the
+   * cards they spent the round guessing at.
+   */
+  | "showdown"
   | "finished";
 
 /**
@@ -196,6 +221,12 @@ export type GameView = {
    * card from the deck and you use what it does.
    */
   optionalPowers: boolean;
+  /**
+   * Whether a card that arrived on the discard pile by being slapped may
+   * itself be slapped on. Off by default, so two players cannot pile onto the
+   * same card one after the other.
+   */
+  chainSlaps: boolean;
   /** The card back every face-down card wears. Cosmetic, and the host's choice. */
   back: string;
   /** Cards left face down to draw from. */
@@ -232,6 +263,11 @@ export type GameView = {
   slapDebt: { slapperId: PlayerId; targetId: PlayerId; slot: number } | null;
   /** Non-null once someone calls Cambio: how many final turns remain. */
   finalTurnsRemaining: number | null;
+  /**
+   * When last call runs out and the cards go over, or null when the round is
+   * not ending. Slapping is live for the whole of it.
+   */
+  endsAt: number | null;
   /** Whether a slap is legal right now. */
   slapOpen: boolean;
   /**
@@ -276,7 +312,9 @@ export type TableEventKind =
   /** A card was dealt into a hand as a penalty for a wrong slap. */
   | "penalty"
   /** Cambio was called. */
-  | "cambio";
+  | "cambio"
+  /** The round's last move is played; the table has a few seconds to slap. */
+  | "lastCall";
 
 export type SlapOutcome =
   /** The slap was right, and the card was the slapper's own. */
@@ -287,6 +325,12 @@ export type SlapOutcome =
   | "wrongRankPenalty"
   /** The slapper held the table and never named a card. Same cost as a wrong one. */
   | "noPickPenalty"
+  /**
+   * The top of the pile was itself put there by a slap, and this table does
+   * not allow slapping onto one. Costs nothing: the slap was never playable,
+   * so it is waved away rather than punished.
+   */
+  | "sealedTop"
   /** An earlier slap in the queue was right, so this one never had to be played. */
   | "lostRace"
   /** The card or the discard top was gone by the time the queue reached it. */
@@ -315,6 +359,12 @@ export type ServerEvent =
    * is configured to forget peeks this is the only time that face is ever sent,
    * which is what keeps Cambio a memory game.
    */
+  /**
+   * `ttlMs` of 0 means the card has no clock on it and stays up until the
+   * phase that showed it is over. That is how the opening study works: the
+   * two cards you are dealt to learn stay readable until the whole table has
+   * hit Ready, rather than expiring under whoever was slowest to look.
+   */
   | { t: "card.revealed"; ownerId: PlayerId; slot: number; card: Card; ttlMs: number }
   /**
    * One slap, settled. A contested race produces several of these, in queue
@@ -328,11 +378,13 @@ export type ServerEvent =
       slot: number;
       outcome: SlapOutcome;
       /**
-       * The card that was turned over, for a slap that landed.
+       * The card that was turned over, for any slap that actually flipped one.
        *
-       * Everyone sees it, not just the slapper: it went face up onto the pile
-       * in front of the whole table, so there is nothing left to hide, and
-       * watching it happen is most of the fun of someone else slapping.
+       * Everyone sees it, not just the slapper. Slapping is a card being
+       * turned face up on the table, so the whole table reads it - and that
+       * holds whether the slap was right or wrong. A wrong slap costs the
+       * slapper a penalty card *and* the secret: the card goes back into the
+       * hand it came from, but everyone has seen it now.
        */
       card: Card | null;
       /** On `lostRace`, whose correct slap ended the queue. Null otherwise. */

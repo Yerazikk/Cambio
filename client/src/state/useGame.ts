@@ -15,7 +15,13 @@ import type { Flash } from "../components/Card.js";
 import type { Flight } from "../components/Flights.js";
 import { clearToken, connect, readToken, type ConnectionStatus, type Connection } from "../net/socket.js";
 
-/** A card currently face up on this player's screen, and when it flips back. */
+/**
+ * A card currently face up on this player's screen, and when it flips back.
+ *
+ * `expiresAt` of Infinity is a card with no clock on it: the opening study
+ * cards, which stay up until the whole table is ready rather than expiring
+ * under whoever was slowest to look. See the `study` handling in `game.state`.
+ */
 export type Reveal = { ownerId: PlayerId; slot: number; card: Card; expiresAt: number };
 
 export type Toast = { id: number; kind: "info" | "good" | "bad"; text: string };
@@ -71,7 +77,11 @@ export type GameStore = {
   setBack: (back: string) => void;
   /** Host only, lobby only: whether a triggered power may be declined. */
   setPowers: (optional: boolean) => void;
+  /** Host only, lobby only: whether a slapped card may itself be slapped on. */
+  setChainSlaps: (allow: boolean) => void;
   start: () => void;
+  /** Host only: leave the showdown and put the scores up. */
+  endGame: () => void;
   restart: () => void;
   act: (action: Action) => void;
   /** Say something in passing, in the same place every other notice appears. */
@@ -240,6 +250,15 @@ export function useGame(): GameStore {
             // A new hand is on its way out to the seats.
             setDealing(true);
           }
+          /*
+           * Study is over, so the cards it held up go down - all at once, on
+           * every screen, the moment the last player hits Ready. That is what
+           * the opening peek is: everybody looking until everybody is done,
+           * rather than each player racing their own four-second timer.
+           */
+          if (phaseRef.current === "study" && event.view.phase !== "study") {
+            setReveals((current) => current.filter((r) => Number.isFinite(r.expiresAt)));
+          }
           phaseRef.current = event.view.phase;
 
           setView((previous) => {
@@ -255,10 +274,13 @@ export function useGame(): GameStore {
 
         case "card.revealed": {
           // Peeks are transient by design: this is the only time the server
-          // sends this face, so remembering it is the player's job.
+          // sends this face, so remembering it is the player's job. A ttl of
+          // zero is the exception - a card with no clock, held until the
+          // phase that showed it is over.
+          const expiresAt = event.ttlMs <= 0 ? Number.POSITIVE_INFINITY : Date.now() + event.ttlMs;
           setReveals((current) => [
             ...current.filter((r) => !(r.ownerId === event.ownerId && r.slot === event.slot)),
-            { ownerId: event.ownerId, slot: event.slot, card: event.card, expiresAt: Date.now() + event.ttlMs },
+            { ownerId: event.ownerId, slot: event.slot, card: event.card, expiresAt },
           ]);
           return;
         }
@@ -289,22 +311,25 @@ export function useGame(): GameStore {
             if (event.outcome !== "wrongRankPenalty") markPile("discard");
           }
           /*
-           * A slap that landed turns its card face up for everybody, in the
-           * place it was slapped out of, before the hole it left settles.
-           * The server sends the face to the whole table for exactly this:
-           * the card is on the discard pile now, so it is nobody's secret,
-           * and watching it turn over is the point of someone else slapping.
+           * Every slap turns its card face up for everybody, in the place it
+           * was slapped out of. Slapping is a card being flipped on the table
+           * in front of the whole room, so the whole room reads it - and that
+           * holds for a wrong slap too, which puts the card back but cannot
+           * put the secret back.
            */
           if (event.card !== null) {
             const card = event.card;
-            // And it crosses the table to the pile it is now on top of.
-            fly([
-              {
-                from: [`slot:${event.targetId}:${event.slot}`, `seat:${event.targetId}`],
-                to: ["discard"],
-                face: card,
-              },
-            ]);
+            // Only a slap that landed crosses the table: a wrong one leaves
+            // the card where it was, so nothing travels to the pile.
+            if (event.outcome !== "wrongRankPenalty") {
+              fly([
+                {
+                  from: [`slot:${event.targetId}:${event.slot}`, `seat:${event.targetId}`],
+                  to: ["discard"],
+                  face: card,
+                },
+              ]);
+            }
             setReveals((current) => [
               ...current.filter((r) => !(r.ownerId === event.targetId && r.slot === event.slot)),
               { ownerId: event.targetId, slot: event.slot, card, expiresAt: Date.now() + SLAP_REVEAL_MS },
@@ -363,8 +388,11 @@ export function useGame(): GameStore {
 
   /** Drop reveals whose time is up, which is what flips the card back over. */
   useEffect(() => {
-    if (reveals.length === 0) return;
-    const soonest = Math.min(...reveals.map((r) => r.expiresAt));
+    // A card with no clock on it is not waiting for anything; it goes down
+    // when its phase ends, not when a timer says so.
+    const timed = reveals.filter((r) => Number.isFinite(r.expiresAt));
+    if (timed.length === 0) return;
+    const soonest = Math.min(...timed.map((r) => r.expiresAt));
     const timer = setTimeout(
       () => setReveals((current) => current.filter((r) => r.expiresAt > Date.now())),
       Math.max(50, soonest - Date.now()),
@@ -493,7 +521,9 @@ export function useGame(): GameStore {
       setDecks: (decks) => send({ t: "lobby.decks", decks }),
       setBack: (back) => send({ t: "lobby.back", back }),
       setPowers: (optional) => send({ t: "lobby.powers", optional }),
+      setChainSlaps: (allow) => send({ t: "lobby.chainSlaps", allow }),
       start: () => send({ t: "lobby.start" }),
+      endGame: () => send({ t: "lobby.endGame" }),
       restart: () => send({ t: "lobby.restart" }),
       act,
       notify: (text) => pushToast("info", text),
@@ -582,6 +612,7 @@ function tripsFor(kind: TableEventKind, byId: PlayerId, slots: readonly SlotRef[
       return a === undefined ? [] : [{ from: ["deck"], to: at(a), face: "down" }];
     case "peek":
     case "cambio":
+    case "lastCall":
       return [];
     default:
       return [];
@@ -599,6 +630,7 @@ const FLASH_FOR: Record<TableEventKind, Flash | null> = {
   give: "give",
   penalty: "penalty",
   cambio: null,
+  lastCall: null,
 };
 
 /** The pile each move makes move, so it pulses at the same time. */
@@ -612,6 +644,7 @@ const PILE_FOR: Record<TableEventKind, PileFlash["pile"] | null> = {
   give: null,
   penalty: "deck",
   cambio: null,
+  lastCall: null,
 };
 
 /**
@@ -662,6 +695,10 @@ function describeTableEvent(
       return `${who} ${verb("take", "takes")} a penalty card`;
     case "cambio":
       return `${who} ${verb("call", "calls")} Cambio`;
+    // Said without a name: the round ending is the table's business, not the
+    // business of whoever happened to make the last move.
+    case "lastCall":
+      return "Last call - slap now or the cards go over";
     default:
       return "";
   }
@@ -695,6 +732,10 @@ function describeSlap(
       return event.endedById === null
         ? ["info", "Your slap was too late"]
         : ["info", `${nameOf(event.endedById)} got there first - your slap was not played`];
+    case "sealedTop":
+      // Not a wrong slap - an impossible one. It costs nothing, so it is
+      // worth saying why rather than leaving the player to guess.
+      return ["info", "That card was slapped down - play over it first"];
     case "noLongerValid":
       return ["info", "That slap was no longer valid"];
     default:

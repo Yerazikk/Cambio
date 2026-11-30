@@ -180,6 +180,38 @@ describe("knowledge follows the card, not the slot", () => {
   });
 });
 
+describe("who opens the round", () => {
+  /**
+   * Not the host, every time.
+   *
+   * Seat zero is whoever made the table, and opening is worth something: you
+   * act on a table nobody has touched, and you can call Cambio before anyone
+   * has improved a hand. Handing that to the host every round because they
+   * clicked Create is an accident of how the room was built, not a rule.
+   */
+  it("draws a starting seat instead of always starting at the host", () => {
+    const seen = new Set<number>();
+    for (let seed = 0; seed < 40; seed++) {
+      let state = emptyState("TEST", "ana");
+      for (const id of ["ana", "bo", "cy", "di"]) state = addSeat(state, { id, name: id });
+      state = startRound(state, mulberry32(seed));
+      seen.add(state.turnIndex);
+    }
+
+    // Every seat gets a go across the seeds, and the host's is only one of them.
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  it("always draws a seat that exists", () => {
+    for (let seed = 0; seed < 40; seed++) {
+      let state = emptyState("TEST", "ana");
+      for (const id of ["ana", "bo", "cy"]) state = addSeat(state, { id, name: id });
+      state = startRound(state, mulberry32(seed));
+      expect(state.seats[state.turnIndex]).toBeDefined();
+    }
+  });
+});
+
 describe("slap availability", () => {
   it("is open during play while a discard top exists", () => {
     const state = fixture({ hands: { ana: ["S7"], bo: ["C3"] }, discard: ["S2"] });
@@ -192,11 +224,17 @@ describe("slap availability", () => {
     expect(slapOpen(state)).toBe(false);
   });
 
-  it("is closed in the lobby, the study phase, and after the round ends", () => {
-    for (const phase of ["lobby", "study", "finished"] as const) {
+  it("is closed in the lobby, the study phase, and once the cards are over", () => {
+    for (const phase of ["lobby", "study", "showdown", "finished"] as const) {
       const state = fixture({ hands: { ana: ["S7"], bo: ["C3"] }, discard: ["S2"], phase });
       expect(slapOpen(state), phase).toBe(false);
     }
+  });
+
+  it("stays open through last call, which is the whole point of it", () => {
+    const state = fixture({ hands: { ana: ["S7"], bo: ["C3"] }, discard: ["S2"], phase: "lastCall" });
+    expect(slapOpen(state)).toBe(true);
+    expect(viewFor(state, "ana").slapOpen).toBe(true);
   });
 
   it("is closed while a slapper still owes a card", () => {

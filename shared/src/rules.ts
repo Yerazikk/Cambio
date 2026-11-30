@@ -143,6 +143,34 @@ export const CAMBIO_PENALTY = 10;
 export const SLAP_AFTER_CAMBIO = true;
 
 /**
+ * Whether a card that reached the discard pile by being slapped may itself be
+ * slapped on.
+ *
+ * false — the default. A slap answers the card that was lying there, and the
+ *         card it puts down closes the matter: the next ten to appear has to
+ *         come off a turn, not off another slap. Two players cannot pile onto
+ *         the same card one after the other.
+ * true   — a landed slap leaves a live target, so a table that wants the
+ *          scramble can have a ten slapped onto a ten slapped onto a ten.
+ *
+ * Only the slapped card is sealed, and only while it is still the top: play a
+ * card over it and the pile is live again at once.
+ */
+export const CHAIN_SLAPS = false;
+
+/**
+ * How long the table stays open after the round's last move, before the cards
+ * are turned over.
+ *
+ * Reaching zero cards, or playing out the last turn after a Cambio call, used
+ * to settle the round in the same breath as the move that caused it - which
+ * took the round away from everyone still looking at the card that had just
+ * landed on the pile. The move finishes, and then the table gets this long to
+ * slap, exactly as it could a moment earlier.
+ */
+export const END_GRACE_MS = 4_000;
+
+/**
  * false  — a peek is shown once and then forgotten by the server, so remembering
  *          your cards is the player's job. Refreshing costs you your memory,
  *          which is self-penalising and therefore not exploitable.
@@ -201,6 +229,8 @@ export type RuleConfig = {
   cambioPenalty: number;
   optionalPowers: boolean;
   slapAfterCambio: boolean;
+  chainSlaps: boolean;
+  endGraceMs: number;
   serverRemembersPeeks: boolean;
 };
 
@@ -216,5 +246,7 @@ export const DEFAULT_RULES: RuleConfig = {
   cambioPenalty: CAMBIO_PENALTY,
   optionalPowers: OPTIONAL_POWERS,
   slapAfterCambio: SLAP_AFTER_CAMBIO,
+  chainSlaps: CHAIN_SLAPS,
+  endGraceMs: END_GRACE_MS,
   serverRemembersPeeks: SERVER_REMEMBERS_PEEKS,
 };

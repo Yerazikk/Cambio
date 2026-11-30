@@ -28,9 +28,15 @@ export type RulesHelpProps = {
    * actually being played rather than describing a default.
    */
   optionalPowers: boolean;
+  /**
+   * Whether a card a slap put on the pile may itself be slapped on. Also the
+   * host's choice, and it decides whether a second player can pile onto the
+   * card the first one just slapped down.
+   */
+  chainSlaps: boolean;
 };
 
-export function RulesHelp({ open, onOpenChange, optionalPowers }: RulesHelpProps): React.JSX.Element {
+export function RulesHelp({ open, onOpenChange, optionalPowers, chainSlaps }: RulesHelpProps): React.JSX.Element {
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 
   useEffect(() => {
@@ -62,7 +68,7 @@ export function RulesHelp({ open, onOpenChange, optionalPowers }: RulesHelpProps
             </header>
 
             <div className="help__body">
-              <Rules optionalPowers={optionalPowers} />
+              <Rules optionalPowers={optionalPowers} chainSlaps={chainSlaps} />
             </div>
           </section>
         )}
@@ -83,7 +89,13 @@ export function RulesHelp({ open, onOpenChange, optionalPowers }: RulesHelpProps
   );
 }
 
-function Rules({ optionalPowers }: { optionalPowers: boolean }): React.JSX.Element {
+function Rules({
+  optionalPowers,
+  chainSlaps,
+}: {
+  optionalPowers: boolean;
+  chainSlaps: boolean;
+}): React.JSX.Element {
   return (
     <>
       <h3 className="help__h">Powers</h3>
@@ -151,8 +163,17 @@ function Rules({ optionalPowers }: { optionalPowers: boolean }): React.JSX.Eleme
         <li>
           <strong>There is no clock on picking.</strong> The table waits for you.
         </li>
-        <li>Wrong, and you take a card.</li>
-        <li>Empty your hand and the round ends on the spot.</li>
+        <li>
+          <strong>Every slap turns its card face up for the whole table</strong> &mdash; right or wrong. A wrong one
+          goes back in your hand, but everyone has read it now.
+        </li>
+        <li>Wrong, and you take a card as well.</li>
+        <li>
+          {chainSlaps
+            ? "A card that was slapped down can be slapped on in turn, so a rank can run round the table."
+            : "A card that was slapped down closes the pile: the next slap has to wait for a card played off a turn."}
+        </li>
+        <li>Empty your hand and you have won the round &mdash; but see Last call.</li>
       </ul>
 
       <h3 className="help__h">Slapping at the same moment</h3>
@@ -168,8 +189,21 @@ function Rules({ optionalPowers }: { optionalPowers: boolean }): React.JSX.Eleme
       <h3 className="help__h">Calling Cambio</h3>
       <ul className="help__list">
         <li>Call it instead of drawing. It is your whole turn.</li>
-        <li>Everyone else gets one more turn, then every hand is turned face up.</li>
+        <li>Everyone else gets one more turn, and then the round ends.</li>
         <li>Lowest total wins, and you win ties. Call without the lowest and it costs you ten.</li>
+      </ul>
+
+      <h3 className="help__h">Last call</h3>
+      <ul className="help__list">
+        <li>
+          <strong>No round ends on the move that ended it.</strong> The last turn is played out, and then the table
+          has a few seconds in which the only legal move is a slap.
+        </li>
+        <li>That is your last chance to get rid of a card &mdash; and the rank that just landed is still sitting there.</li>
+        <li>
+          Then every hand goes face up and stays up, on the table, until the host ends the game. Read them before
+          you lose them.
+        </li>
       </ul>
 
       <h3 className="help__h">Keys</h3>
