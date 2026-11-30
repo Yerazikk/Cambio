@@ -202,6 +202,20 @@ function Rules({
         </li>
       </ul>
 
+      <h3 className="help__h">Extra cards</h3>
+      <ul className="help__list">
+        <li>
+          Ask for more than four in the lobby &mdash; up to four extra, and you ask for your own. Everyone can see who
+          took how many.
+        </li>
+        <li>
+          It is a handicap, not a perk. More points to shed, more to remember, and{" "}
+          <strong>you still only study two</strong> &mdash; so eight cards opens as six unknowns where four opens as
+          two.
+        </li>
+        <li>They come off the same deck everyone draws from, so extras shorten the round for the whole table.</li>
+      </ul>
+
       <h3 className="help__h">Teams</h3>
       <ul className="help__list">
         <li>

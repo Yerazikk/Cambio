@@ -2024,6 +2024,35 @@ kbd {
   font-weight: 600;
 }
 /*
+ * A stepper's two ends: one glyph each, so they are square rather than capsule
+ * shaped, and they never carry the ink of a chosen stop - there is nothing
+ * chosen about a nudge, and the count between them is what the control says.
+ */
+.decks__choice--step {
+  min-width: 32px;
+  padding: 0;
+  font-size: 15px;
+  font-variant-numeric: normal;
+}
+/*
+ * The count a stepper is nudging. It sits on the quiet track between the two
+ * buttons rather than outside it, because the number is the control's value
+ * and reading it somewhere else would break the line the eye follows.
+ */
+.setting__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  height: 32px;
+  padding: 0 10px;
+  color: var(--ink);
+  font: 500 13px/16px var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/*
  * Hover darkens an unchosen stop towards ink. It must exclude the chosen one:
  * `:not(:disabled):hover` outweighs `.decks__choice--on` on specificity, so
  * without this the stop you just clicked keeps its hover colour - ink on an
@@ -2041,6 +2070,15 @@ kbd {
 /* Everyone sees the table setting; only the host can move it. */
 .decks__choice:disabled {
   cursor: default;
+}
+/*
+ * A stepper end that has nothing left to do is dimmed, unlike a table setting
+ * a non-host simply cannot move. The difference is worth drawing: one is a
+ * control that is not yours, the other is a control at the end of its range,
+ * and only the second has anything to say by going quiet.
+ */
+.decks__choice--step:disabled {
+  color: var(--faint);
 }
 .decks__choice--on {
   background: var(--ink);

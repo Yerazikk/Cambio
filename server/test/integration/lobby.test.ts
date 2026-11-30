@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CARDS_PER_DECK, CARD_BACKS, DEFAULT_BACK, HAND_SIZE, MAX_PLAYERS } from "@cambio/shared";
+import { CARDS_PER_DECK, CARD_BACKS, DEFAULT_BACK, HAND_SIZE, MAX_EXTRA_CARDS, MAX_PLAYERS } from "@cambio/shared";
 import { harness, startGame, type Harness } from "./harness.js";
 
 let h: Harness;
@@ -601,6 +601,141 @@ describe("picking teams", () => {
     await startGame(clients);
     const view = await clients[0]!.waitForState((v) => v.phase !== "lobby");
     expect(view.players.every((p) => p.team === "A")).toBe(true);
+  });
+});
+
+/*
+ * Extra cards are a handicap a player sets for themselves, so they behave like
+ * a team and not like a table rule: anybody may change their own, nobody may
+ * change anybody else's, and the number is spent at the deal.
+ */
+describe("asking for extra cards", () => {
+  it("starts everyone on none", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    const view = await clients[0]!.waitForState((v) => v.players.length === 2);
+
+    expect(view.players.map((p) => p.extraCards)).toEqual([0, 0]);
+  });
+
+  it("shows the whole table who took how many", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.extraCards", extra: 2 });
+
+    const view = await clients[0]!.waitForState((v) => v.players[1]?.extraCards === 2);
+    expect(view.players.map((p) => p.extraCards)).toEqual([0, 2]);
+  });
+
+  it("does not need the host: every player sets their own", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.extraCards", extra: 1 });
+    const view = await clients[1]!.waitForState((v) => v.players[1]?.extraCards === 1);
+    expect(view.players[1]?.isHost).toBe(false);
+  });
+
+  it("lets a player give them back", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.extraCards", extra: 3 });
+    await clients[1]!.waitForState((v) => v.players[1]?.extraCards === 3);
+    clients[1]!.send({ t: "lobby.extraCards", extra: 0 });
+
+    const view = await clients[1]!.waitForState((v) => v.players[1]?.extraCards === 0);
+    expect(view.players[1]?.extraCards).toBe(0);
+  });
+
+  it("refuses more than the cap", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.extraCards", extra: MAX_EXTRA_CARDS + 1 });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("malformed");
+  });
+
+  it("refuses a count that is not a whole number of cards", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.extraCards", extra: -1 });
+    expect((await clients[0]!.next("error")).code).toBe("malformed");
+    clients[0]!.send({ t: "lobby.extraCards", extra: 1.5 });
+    expect((await clients[0]!.next("error")).code).toBe("malformed");
+  });
+
+  it("refuses to change once the hands are dealt", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await startGame(clients);
+
+    clients[0]!.send({ t: "lobby.extraCards", extra: 1 });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("illegalAction");
+  });
+
+  it("deals the hands it was asked for", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.extraCards", extra: 3 });
+    await clients[0]!.waitForState((v) => v.players[1]?.extraCards === 3);
+    await startGame(clients);
+
+    const view = await clients[0]!.waitForState((v) => v.phase !== "lobby");
+    expect(view.players[0]?.slots).toHaveLength(HAND_SIZE);
+    expect(view.players[1]?.slots).toHaveLength(HAND_SIZE + 3);
+  });
+
+  it("keeps the count for the next round", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.extraCards", extra: 2 });
+    await clients[0]!.waitForState((v) => v.players[0]?.extraCards === 2);
+
+    await startGame(clients);
+    const view = await clients[0]!.waitForState((v) => v.phase !== "lobby");
+    expect(view.players[0]?.extraCards).toBe(2);
+  });
+
+  /*
+   * The extras come off the same deck everybody draws from, so a table can ask
+   * for more cards than the packs hold. The player who asks for the one too
+   * many is told so, and the deal is never left to run the deck out halfway
+   * through dealing.
+   */
+  it("refuses extras the deck cannot cover", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo", "Cy", "Di", "Ed", "Fi", "Gi", "Hal"]);
+    await clients[0]!.waitForState((v) => v.players.length === 8);
+
+    // Eight hands of four is 32 of 54, plus the card that seeds the pile and a
+    // turn each left over. Four extras apiece does not fit in one pack.
+    for (const client of clients) client.send({ t: "lobby.extraCards", extra: MAX_EXTRA_CARDS });
+
+    const error = await clients[7]!.next("error");
+    expect(error.code).toBe("illegalAction");
+    expect(error.message).toMatch(/not enough cards/i);
+  });
+
+  it("lets a bigger table have its extras once the host adds a deck", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo", "Cy", "Di", "Ed", "Fi", "Gi", "Hal"]);
+    await clients[0]!.waitForState((v) => v.players.length === 8);
+
+    clients[0]!.send({ t: "lobby.decks", decks: 2 });
+    await clients[0]!.waitForState((v) => v.decks === 2);
+    for (const client of clients) client.send({ t: "lobby.extraCards", extra: MAX_EXTRA_CARDS });
+
+    const view = await clients[0]!.waitForState((v) =>
+      v.players.every((p) => p.extraCards === MAX_EXTRA_CARDS),
+    );
+    expect(view.players).toHaveLength(8);
   });
 });
 

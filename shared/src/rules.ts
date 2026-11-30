@@ -2,6 +2,18 @@
 
 /** Cards dealt to each player at the start of a round. */
 export const HAND_SIZE = 4;
+/**
+ * Extra cards a player may take on before the deal, over and above
+ * `HAND_SIZE`, and the most any one of them may take.
+ *
+ * A handicap each player sets for themselves rather than a table setting the
+ * host imposes. More cards is strictly worse: more points to shed, more places
+ * to remember, and the study before the first turn does not grow with them -
+ * `INITIAL_PEEKS` stays where it is, so an eight-card hand starts as six
+ * unknowns rather than two. It is here so a table of uneven players can even
+ * itself up without house-ruling the scoring.
+ */
+export const MAX_EXTRA_CARDS = 4;
 /** How many of your own cards you may study before the first turn. */
 export const INITIAL_PEEKS = 2;
 
@@ -47,6 +59,31 @@ export const MAX_DECKS = 4;
 
 /** The deck counts a host may choose between, for a picker to render. */
 export const DECK_CHOICES: readonly number[] = [1, 2, 3, 4];
+
+/**
+ * How a deck divides up for a deal: what the hands take off it, and what is
+ * left to play the round out of.
+ *
+ * `handSizes` is every seat's hand, which is no longer one number for the
+ * whole table - each player chooses their own extra cards. The spare card is
+ * the one turned face up to seed the discard pile, so a slap is legal from the
+ * first move.
+ */
+export function dealBudget(handSizes: readonly number[], decks: number): { dealt: number; left: number } {
+  const dealt = handSizes.reduce((total, size) => total + size, 0) + 1;
+  return { dealt, left: decks * CARDS_PER_DECK - dealt };
+}
+
+/**
+ * Whether a deal leaves enough deck behind to be worth playing.
+ *
+ * A round ends when somebody reaches for a card and the deck is spent, so a
+ * deal that leaves nothing behind would end the round on its first turn. One
+ * card a seat is a turn each, which is the least that is a round at all.
+ */
+export function dealFits(handSizes: readonly number[], decks: number): boolean {
+  return dealBudget(handSizes, decks).left >= handSizes.length;
+}
 
 /**
  * The card backs on offer. Purely cosmetic - the back is the same for every

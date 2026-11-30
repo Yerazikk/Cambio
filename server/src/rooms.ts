@@ -10,6 +10,8 @@ import {
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
   ROOM_REAP_IDLE_MS,
+  MAX_EXTRA_CARDS,
+  dealFits,
   isTeamId,
   type Action,
   type EngineAction,
@@ -504,6 +506,41 @@ export class RoomManager {
   }
 
   /**
+   * Ask to be dealt extra cards, or give them back.
+   *
+   * Each player sets their own, like a team and for the same reason: this is
+   * how hard your own hand is, and nobody else gets a say in it. Lobby only -
+   * the number is spent at the deal, and a hand already laid out cannot grow
+   * because somebody pressed a button.
+   */
+  setExtraCards(code: RoomCode, byPlayerId: PlayerId, extra: number): Result<{ extraCards: number }> {
+    const room = this.rooms.get(code);
+    if (!room) return err("roomNotFound", "that room no longer exists");
+    if (room.state.phase !== "lobby") return err("illegalAction", "extra cards are asked for before the deal");
+    if (!Number.isInteger(extra) || extra < 0 || extra > MAX_EXTRA_CARDS) {
+      return err("malformed", `extra cards run from 0 to ${MAX_EXTRA_CARDS}`);
+    }
+
+    const seat = seatOf(room.state, byPlayerId);
+    if (!seat) return err("sessionInvalid", "you are not seated at this table");
+
+    /*
+     * Checked here rather than left for the deal, so the player who asked for
+     * one card too many is told at the moment they ask. Checked again in
+     * `start`, because a seat joining later can spend the same cards.
+     */
+    const hands = room.state.seats.map((s) => room.state.rules.handSize + (s.id === seat.id ? extra : s.extraCards));
+    if (extra > seat.extraCards && !dealFits(hands, room.state.rules.decks)) {
+      return err("illegalAction", "there are not enough cards in the deck for that - add a deck");
+    }
+
+    seat.extraCards = extra;
+    room.state.version += 1;
+    room.lastActivityAt = this.opts.now();
+    return { ok: true, extraCards: extra };
+  }
+
+  /**
    * Choose the table's card back. Allowed at any point, unlike the deck count:
    * it changes nothing but how the cards look, so there is no round it could
    * unsettle.
@@ -527,6 +564,16 @@ export class RoomManager {
     if (room.state.phase !== "lobby") return err("gameAlreadyStarted", "that game is already under way");
     if (room.state.seats.length < MIN_PLAYERS) {
       return err("notEnoughPlayers", `you need at least ${MIN_PLAYERS} players`);
+    }
+    /*
+     * The deal has to leave a deck behind it. Extra cards and a late joiner
+     * can between them ask for more than the packs hold, and a deal that ran
+     * the deck out would end the round on its first turn - or, before this
+     * check existed, throw halfway through dealing.
+     */
+    const hands = room.state.seats.map((seat) => room.state.rules.handSize + seat.extraCards);
+    if (!dealFits(hands, room.state.rules.decks)) {
+      return err("illegalAction", "there are not enough cards for those hands - add a deck or drop some extras");
     }
 
     room.state = startRound(room.state, this.opts.rng);

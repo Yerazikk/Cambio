@@ -54,8 +54,13 @@ function mintPublicIds(ids: readonly CardId[], rng: Rng): Map<CardId, string> {
 }
 
 /**
- * Deal a fresh round. Each player gets `handSize` cards and one card is turned
- * up to seed the discard pile, so a slap is legal from the first move.
+ * Deal a fresh round. Each player gets `handSize` cards plus whatever extra
+ * they asked for in the lobby, and one card is turned up to seed the discard
+ * pile, so a slap is legal from the first move.
+ *
+ * Hands are therefore not all the same size. Only the deal differs - every
+ * rule after it already reads the hand it is given rather than assuming four,
+ * because penalties have been growing hands since the first slap.
  */
 export function startRound(state: GameState, rng: Rng): GameState {
   const deck = genCambioDeck(rng, state.rules.decks);
@@ -65,7 +70,7 @@ export function startRound(state: GameState, rng: Rng): GameState {
   let cursor = 0;
   const seats: Seat[] = state.seats.map((seat) => ({
     ...seat,
-    hand: ids.slice(cursor, (cursor += state.rules.handSize)),
+    hand: ids.slice(cursor, (cursor += state.rules.handSize + seat.extraCards)),
     initialPeeked: [],
     ready: false,
     calledCambio: false,
@@ -163,6 +168,7 @@ export function addSeat(state: GameState, spec: SeatSpec): GameState {
     ready: false,
     calledCambio: false,
     team: null,
+    extraCards: 0,
   };
   return { ...state, version: state.version + 1, seats: [...state.seats, seat] };
 }

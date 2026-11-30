@@ -54,6 +54,9 @@ and the bottom row — **2 and 4**, the two nearest you — is the row you may
 study before the first turn. The same two positions for every player, so the
 opening is the same deal for everyone.
 
+Four cards each, unless somebody asked for more: see
+[Extra cards](#extra-cards).
+
 You cannot hit **Ready** until you have looked at both. They are not an
 optional extra, they are the hand you play from, and a player who skipped them
 had thrown the round away before the first turn.
@@ -331,6 +334,30 @@ hand is revealed and scored.
   price of having been wrong about it.
 
 Slapping stays live through the final turns.
+
+## Extra cards
+
+**Each player may ask to be dealt more than four**, up to four extra, and they
+ask for themselves in the lobby — not the host on their behalf. Everyone can
+see who took how many before the deal; the lobby prints it beside the name and
+the hand is plainly wider on the felt.
+
+It is a handicap and nothing else. More cards is strictly worse:
+
+- More points to shed, and more places to remember them in.
+- **The study does not grow with them.** You still look at two cards before the
+  first turn — the same bottom two, in the same positions — so an eight-card
+  hand opens as six unknowns where a four-card hand opens as two.
+- The extras come off the same deck everybody draws from, so asking for them
+  shortens the round for the whole table.
+
+That last one has a floor: the deal has to leave a turn each behind it, so a
+table cannot ask for more cards than the packs hold. Ask for one too many and
+you are told at the moment you ask; the host can add a deck instead.
+
+It is there so a table of uneven players can even itself up without
+house-ruling the scoring — the stronger player takes six and the round is
+still the ordinary round.
 
 ## Teams
 

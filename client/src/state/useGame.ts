@@ -82,6 +82,8 @@ export type GameStore = {
   setChainSlaps: (allow: boolean) => void;
   /** Lobby only, anyone: the side you play for, or null to play for yourself. */
   setTeam: (team: TeamId | null) => void;
+  /** Lobby only, anyone: how many cards over the usual four to deal you. */
+  setExtraCards: (extra: number) => void;
   start: () => void;
   /** Host only: leave the showdown and put the scores up. */
   endGame: () => void;
@@ -544,6 +546,7 @@ export function useGame(): GameStore {
       setPowers: (optional) => send({ t: "lobby.powers", optional }),
       setChainSlaps: (allow) => send({ t: "lobby.chainSlaps", allow }),
       setTeam: (team) => send({ t: "lobby.team", team }),
+      setExtraCards: (extra) => send({ t: "lobby.extraCards", extra }),
       start: () => send({ t: "lobby.start" }),
       endGame: () => send({ t: "lobby.endGame" }),
       restart: () => send({ t: "lobby.restart" }),

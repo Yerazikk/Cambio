@@ -193,6 +193,44 @@ describe("the study phase", () => {
   });
 });
 
+/*
+ * A bigger hand is not a better-known hand. Extra cards are a handicap, and
+ * the handicap is exactly this: the study does not grow with them, so a hand
+ * of eight starts as six unknowns where a hand of four starts as two.
+ */
+describe("studying a hand that took extra cards", () => {
+  const bigHand = () =>
+    fixture({
+      hands: { ana: ["S2", "S3", "S4", "S5", "S6", "S7"], bo: ["C2", "C3", "C4", "C5"] },
+      discard: ["D2"],
+      phase: "study",
+      extraCards: { ana: 2 },
+    });
+
+  it("still only opens the two bottom cards nearest the player", () => {
+    const state = bigHand();
+    state.seats.forEach((seat) => (seat.ready = false));
+
+    // The bottom row is the odd slots, and only the leftmost two of it.
+    expect(rejected(state, "ana", { a: "initialPeek", slot: 5 })).toBe("badSlot");
+    let after = ok(state, "ana", { a: "initialPeek", slot: 1 });
+    after = ok(after, "ana", { a: "initialPeek", slot: 3 });
+    expect(rejected(after, "ana", { a: "initialPeek", slot: 5 })).toBe("illegalAction");
+  });
+
+  it("calls the player ready on the same two looks as everybody else", () => {
+    let state = bigHand();
+    state.seats.forEach((seat) => (seat.ready = false));
+
+    state = ok(state, "ana", { a: "initialPeek", slot: 1 });
+    state = ok(state, "ana", { a: "initialPeek", slot: 3 });
+    state = ok(state, "ana", { a: "readyUp" });
+
+    expect(state.seats[0]?.ready).toBe(true);
+    expect(state.seats[0]?.hand).toHaveLength(6);
+  });
+});
+
 describe("drawing", () => {
   it("takes the top of the deck and shows it only to the drawer", () => {
     const state = ok(twoHanded(), "ana", { a: "drawDeck" });

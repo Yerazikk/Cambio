@@ -2,8 +2,13 @@ import {
   CARDS_PER_DECK,
   CARD_BACKS,
   DECK_CHOICES,
+  HAND_SIZE,
+  INITIAL_PEEKS,
+  MAX_EXTRA_CARDS,
   MIN_PLAYERS,
   TEAMS,
+  dealBudget,
+  dealFits,
   teamsInPlay,
   type GameView,
   type PlayerId,
@@ -22,6 +27,8 @@ export type LobbyProps = {
   onChainSlaps: (allow: boolean) => void;
   /** Anyone, not just the host: the side you play for. */
   onTeam: (team: TeamId | null) => void;
+  /** Anyone, not just the host: how many cards over the usual four to be dealt. */
+  onExtraCards: (extra: number) => void;
   onStart: () => void;
   onLeave: () => void;
   /** Says the code has been copied, in the place every other notice appears. */
@@ -37,6 +44,7 @@ export function Lobby({
   onPowers,
   onChainSlaps,
   onTeam,
+  onExtraCards,
   onStart,
   onLeave,
   onNotify,
@@ -50,6 +58,22 @@ export function Lobby({
    * hint under the picker reads as the invitation it is until then.
    */
   const teamed = teamsInPlay(view.players);
+
+  /*
+   * Extra cards, and whether the deck can stand any more of them.
+   *
+   * `left` is what the deal would leave to play the round out of, which is
+   * worth printing: extra cards come off the same deck everybody draws from,
+   * so a table that loads up on them is also shortening the round.
+   */
+  const myExtra = view.players.find((p) => p.id === me)?.extraCards ?? 0;
+  const hands = view.players.map((p) => HAND_SIZE + p.extraCards);
+  const { left } = dealBudget(hands, view.decks);
+  const roomForMore = dealFits(
+    view.players.map((p) => HAND_SIZE + p.extraCards + (p.id === me ? 1 : 0)),
+    view.decks,
+  );
+  const dealFitsNow = dealFits(hands, view.decks);
 
   /**
    * The capsule is a button and the code is all that is printed in it, so
@@ -93,6 +117,16 @@ export function Lobby({
                   data-testid={`team-of-${player.name}`}
                 >
                   {player.team}
+                </span>
+              )}
+              {/*
+                How many cards over the usual four they asked for. Shown here
+                because it is a handicap, and a handicap nobody can see is
+                just a player quietly losing.
+              */}
+              {player.extraCards > 0 && (
+                <span className="chip chip--quiet" data-testid={`extra-of-${player.name}`}>
+                  +{player.extraCards}
                 </span>
               )}
               {player.id === me && <span className="chip chip--quiet">you</span>}
@@ -149,6 +183,47 @@ export function Lobby({
           {teamed
             ? "Scores are totalled per team at the end of the round"
             : "Pick the letter a partner is on and your scores are totalled together"}
+        </p>
+      </section>
+
+      {/*
+        Your own handicap. A stepper rather than a row of stops: it is a count
+        you nudge up until the hand feels hard enough, and the two buttons say
+        which way without needing to read a number off a track first.
+      */}
+      <section className="setting setting--said" aria-label="Your extra cards">
+        <span className="setting__label">Extras</span>
+        <div className="decks__choices" role="group">
+          <button
+            type="button"
+            className="decks__choice decks__choice--step"
+            disabled={myExtra <= 0}
+            onClick={() => onExtraCards(myExtra - 1)}
+            aria-label="one fewer extra card"
+            data-testid="extra-fewer"
+          >
+            &minus;
+          </button>
+          <span className="setting__count" data-testid="extra-count">
+            {HAND_SIZE + myExtra} cards
+          </span>
+          <button
+            type="button"
+            className="decks__choice decks__choice--step"
+            disabled={myExtra >= MAX_EXTRA_CARDS || !roomForMore}
+            onClick={() => onExtraCards(myExtra + 1)}
+            aria-label="one more extra card"
+            data-testid="extra-more"
+          >
+            +
+          </button>
+        </div>
+        <p className="setting__hint" data-testid="extra-hint">
+          {!dealFitsNow
+            ? "Not enough cards in the deck for these hands - add a deck, or give some back"
+            : myExtra === 0
+              ? `Deal yourself more than four and you still only study ${INITIAL_PEEKS} of them`
+              : `${HAND_SIZE + myExtra} to remember, still ${INITIAL_PEEKS} to study — ${left} left in the deck`}
         </p>
       </section>
 
@@ -278,11 +353,15 @@ export function Lobby({
           <button
             type="button"
             className="button button--primary"
-            disabled={!enough}
+            disabled={!enough || !dealFitsNow}
             onClick={onStart}
             data-testid="start-button"
           >
-            {enough ? "Start the round" : `Waiting for ${MIN_PLAYERS - view.players.length} more`}
+            {!enough
+              ? `Waiting for ${MIN_PLAYERS - view.players.length} more`
+              : dealFitsNow
+                ? "Start the round"
+                : "Too many cards for the deck"}
           </button>
         ) : (
           <p className="lobby__waiting" data-testid="waiting-for-host">

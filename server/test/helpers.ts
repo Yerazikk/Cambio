@@ -30,6 +30,8 @@ export type Fixture = {
   hands: Record<PlayerId, (CardId | null)[]>;
   /** Who plays for which side, for the team-scoring tests. Everyone is solo by default. */
   teams?: Record<PlayerId, TeamId>;
+  /** Extra cards each seat asked for in the lobby. Nobody asks, by default. */
+  extraCards?: Record<PlayerId, number>;
   /** Top of the discard pile is the LAST element. */
   discard?: CardId[];
   /** Next card drawn is the LAST element, so `pop()` takes it. */
@@ -59,6 +61,7 @@ export function fixture(spec: Fixture): GameState {
     ready: true,
     calledCambio: false,
     team: spec.teams?.[id] ?? null,
+    extraCards: spec.extraCards?.[id] ?? 0,
   }));
 
   const used = [

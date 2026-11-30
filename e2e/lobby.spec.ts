@@ -191,6 +191,44 @@ test.describe("the lobby", () => {
     for (const player of players) await player.close();
   });
 
+  test("lets each player deal themselves extra cards, and shows the table who did", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    // Everyone starts on four, and nothing is spent until the deal.
+    for (const player of players) {
+      await expect(player.page.getByTestId("extra-count")).toHaveText("4 cards");
+      await expect(player.page.getByTestId("extra-fewer")).toBeDisabled();
+      await expect(player.page.getByTestId("extra-more")).toBeEnabled();
+    }
+
+    await bo!.page.getByTestId("extra-more").click();
+    await bo!.page.getByTestId("extra-more").click();
+    await expect(bo!.page.getByTestId("extra-count")).toHaveText("6 cards");
+
+    // Ana can read Bo's handicap off their row without asking.
+    for (const player of players) {
+      await expect(player.page.getByTestId("extra-of-Bo")).toHaveText("+2");
+      await expect(player.page.getByTestId("extra-of-Ana")).toHaveCount(0);
+    }
+    // It is a handicap, and the hint says the part that makes it one.
+    await expect(bo!.page.getByTestId("extra-hint")).toContainText("still 2 to study");
+
+    // Given back, and the row stops saying so.
+    await bo!.page.getByTestId("extra-fewer").click();
+    await expect(ana!.page.getByTestId("extra-of-Bo")).toHaveText("+1");
+
+    // And the deal is the hand that was asked for.
+    await ana!.page.getByTestId("start-button").click();
+    for (const player of players) {
+      await expect(player.page.getByTestId("ready-button")).toBeVisible();
+      await expect(player.page.locator('[data-testid^="slot-Bo-"]')).toHaveCount(5);
+      await expect(player.page.locator('[data-testid^="slot-Ana-"]')).toHaveCount(4);
+    }
+
+    for (const player of players) await player.close();
+  });
+
   test("starts the round for everyone at once", async ({ browser }) => {
     const { players } = await seatTable(browser, ["Ana", "Bo"]);
     await players[0]!.page.getByTestId("start-button").click();

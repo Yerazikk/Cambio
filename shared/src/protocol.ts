@@ -121,6 +121,14 @@ export type ClientMsg =
    * somebody is picking the letter they already hold.
    */
   | { t: "lobby.team"; team: TeamId | null }
+  /**
+   * Lobby only: how many cards over the usual four I want dealt to me.
+   *
+   * Each player sets their own, like a team. It is a handicap rather than a
+   * table rule, and one a player takes on themselves - nobody else gets to
+   * decide how hard your hand is.
+   */
+  | { t: "lobby.extraCards"; extra: number }
   | { t: "lobby.start" }
   /**
    * Host only: leave the showdown and put the scores up. The cards stay face
@@ -203,6 +211,15 @@ export type PlayerView = {
   penalty: number;
   /** Which side they are playing for, or null for themselves. Chosen in the lobby. */
   team: TeamId | null;
+  /**
+   * Cards this player asked to be dealt over the usual four, chosen by them in
+   * the lobby. Zero for everyone who did not ask.
+   *
+   * Public, and public in the lobby too: a hand that starts wider is plain to
+   * see on the felt, and the table should be able to read who took the
+   * handicap before the deal rather than working it out from the cards.
+   */
+  extraCards: number;
   /** True for the player who called Cambio. */
   calledCambio: boolean;
   /** Set during the study phase: whether they have finished their initial peeks. */
