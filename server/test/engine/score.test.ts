@@ -43,7 +43,7 @@ describe("settling a round", () => {
 
     const result = settle(state);
     expect(result.winnerId).toBe("ana");
-    expect(result.callerPenalised).toBe(false);
+    expect(result.callerMissed).toBe(false);
     expect(result.scores.get("ana")).toBe(-1);
     expect(result.scores.get("bo")).toBe(5);
   });
@@ -54,18 +54,23 @@ describe("settling a round", () => {
 
     const result = settle(state);
     expect(result.winnerId).toBe("ana");
-    expect(result.callerPenalised).toBe(false);
+    expect(result.callerMissed).toBe(false);
     expect(result.scores.get("ana")).toBe(5);
   });
 
-  it("penalises a caller who was not lowest, and hands the win elsewhere", () => {
+  /*
+   * Calling costs nothing. A caller who was not lowest is answered by the
+   * round itself - they ended it holding a hand that loses - and charging
+   * them on top of that was punishing the only move that makes the game end.
+   */
+  it("charges a caller who was not lowest nothing, and hands the win elsewhere", () => {
     const state = fixture({ hands: { ana: ["S5"], bo: ["S1"] }, phase: "finished" });
     state.cambioCallerId = "ana";
 
     const result = settle(state);
     expect(result.winnerId).toBe("bo");
-    expect(result.callerPenalised).toBe(true);
-    expect(result.scores.get("ana")).toBe(15); // 5 + the 10-point penalty
+    expect(result.callerMissed).toBe(true);
+    expect(result.scores.get("ana")).toBe(5); // the hand, and nothing added to it
     expect(result.scores.get("bo")).toBe(1);
   });
 
@@ -77,19 +82,8 @@ describe("settling a round", () => {
     state.cambioCallerId = "ana";
 
     const result = settle(state);
-    expect(result.scores.get("ana")).toBe(20); // a black king's 10, and 10 more
+    expect(result.scores.get("ana")).toBe(10); // a black king, and nothing more
     expect(result.winnerId).toBe("bo"); // bo seats before cy
-  });
-
-  it("honours a reconfigured penalty", () => {
-    const state = fixture({
-      hands: { ana: ["S5"], bo: ["S1"] },
-      phase: "finished",
-      rules: { cambioPenalty: 25 },
-    });
-    state.cambioCallerId = "ana";
-
-    expect(settle(state).scores.get("ana")).toBe(30);
   });
 
   it("leaves no winning team at a table where nobody picked one", () => {
@@ -97,13 +91,15 @@ describe("settling a round", () => {
     expect(settle(state).winningTeam).toBeNull();
   });
 
-  it("reports raw scores without any penalty applied", () => {
+  it("scores a hand as what is in it, caller or not", () => {
     const state = fixture({ hands: { ana: ["S5"], bo: ["S1"] }, phase: "finished" });
     state.cambioCallerId = "ana";
 
     const raw = rawScores(state);
     expect(raw.get("ana")).toBe(5);
     expect(raw.get("bo")).toBe(1);
+    // And the settled scores say the same: nothing is added anywhere.
+    expect(settle(state).scores.get("ana")).toBe(5);
   });
 });
 
@@ -168,23 +164,44 @@ describe("settling a round played as teams", () => {
     state.cambioCallerId = "cy";
 
     const result = settle(state);
-    expect(result.callerPenalised).toBe(false);
+    expect(result.callerMissed).toBe(false);
     expect(result.winningTeam).toBe("B");
   });
 
-  it("penalises a caller who was not lowest even when their side still wins", () => {
-    const state = fixture({
-      hands: { ana: ["S4"], bo: ["S1"], cy: ["S9"], dee: ["H9"] },
-      teams: { ana: "A", bo: "A", cy: "B", dee: "B" },
+  /*
+   * Calling is still a bet on your own hand - a partner's ace does not make
+   * the caller lowest - but what the bet costs is the tiebreak, not points.
+   */
+  it("costs a caller who was not lowest their side's tiebreak, and nothing else", () => {
+    /*
+     * Both sides total eight either way, so the tiebreak is the only thing
+     * left to settle it - and the caller's side is seated second, so winning
+     * the tie can only be the tiebreak and never seat order.
+     */
+    const landed = fixture({
+      hands: { cy: ["C4"], dee: ["D4"], ana: ["S3"], bo: ["H5"] },
+      teams: { cy: "B", dee: "B", ana: "A", bo: "A" },
       phase: "finished",
     });
-    state.cambioCallerId = "ana";
+    landed.cambioCallerId = "ana"; // lowest at the table on a three
 
-    const result = settle(state);
-    // Calling Cambio is a bet on your own hand, so bo's ace does not cover it.
-    expect(result.callerPenalised).toBe(true);
-    expect(result.scores.get("ana")).toBe(14);
-    expect(result.winningTeam).toBe("A"); // 15 against 18, even so
-    expect(result.winnerId).toBe("bo");
+    expect(settle(landed).callerMissed).toBe(false);
+    expect(settle(landed).winningTeam).toBe("A");
+
+    // The same eight apiece, with the call missed: bo's three is lower than
+    // the caller's five, so the tiebreak is forfeit and seat order takes it.
+    const missed = fixture({
+      hands: { cy: ["C4"], dee: ["D4"], ana: ["S5"], bo: ["H3"] },
+      teams: { cy: "B", dee: "B", ana: "A", bo: "A" },
+      phase: "finished",
+    });
+    missed.cambioCallerId = "ana";
+
+    const result = settle(missed);
+    expect(result.callerMissed).toBe(true);
+    // A partner's lower hand does not make the call right, and the caller is
+    // still scored on exactly what they are holding.
+    expect(result.scores.get("ana")).toBe(5);
+    expect(result.winningTeam).toBe("B");
   });
 });

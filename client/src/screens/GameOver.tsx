@@ -116,23 +116,16 @@ export function GameOver({ view, me, onRestart, onLeave }: GameOverProps): React
 }
 
 /**
- * One player on the scoreboard: their name, what the round charged them, and
- * the hand it was charged on.
+ * One player on the scoreboard: their name and the hand they finished on.
  *
- * The penalty is printed rather than only folded into the number. A caller who
- * went out on a single ten and finished on twenty was reading a sum with half
- * of it missing, and the missing half is the price of the call.
+ * The number beside it is the hand and nothing but the hand - calling Cambio
+ * costs no points - so there is no sum here to break down.
  */
 function Hand({ player }: { player: PlayerView }): React.JSX.Element {
   return (
     <span className="over__name">
       {player.name}
       {player.calledCambio && <span className="chip chip--red">Cambié</span>}
-      {player.penalty > 0 && (
-        <span className="chip chip--quiet" data-testid={`penalty-${player.name}`}>
-          +{player.penalty} for calling
-        </span>
-      )}
       <span className="over__cards">
         {player.slots
           .map((slot) => (slot.kind === "up" ? labelOf(slot.card.rank) : slot.kind === "gap" ? "-" : "?"))

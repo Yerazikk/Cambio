@@ -174,8 +174,6 @@ export const TURN_BONUS_MS = 15_000;
  */
 export const OPTIONAL_POWERS = false;
 
-/** Added to the caller's score when they call Cambio without the lowest hand. */
-export const CAMBIO_PENALTY = 10;
 /** Whether slapping stays live during the final turns after a Cambio call. */
 export const SLAP_AFTER_CAMBIO = true;
 
@@ -263,7 +261,6 @@ export type RuleConfig = {
   peekMs: number;
   turnMs: number;
   turnBonusMs: number;
-  cambioPenalty: number;
   optionalPowers: boolean;
   slapAfterCambio: boolean;
   chainSlaps: boolean;
@@ -280,7 +277,6 @@ export const DEFAULT_RULES: RuleConfig = {
   peekMs: PEEK_MS,
   turnMs: TURN_MS,
   turnBonusMs: TURN_BONUS_MS,
-  cambioPenalty: CAMBIO_PENALTY,
   optionalPowers: OPTIONAL_POWERS,
   slapAfterCambio: SLAP_AFTER_CAMBIO,
   chainSlaps: CHAIN_SLAPS,

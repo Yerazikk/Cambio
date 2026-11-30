@@ -22,6 +22,7 @@ import {
   handIsEmpty,
   isLocked,
   learn,
+  sameSide,
   seatOf,
   topIsSealed,
   turnSeat,
@@ -587,6 +588,22 @@ function resolveSlap(
     return { ok: true, state, out };
   }
 
+  /*
+   * You cannot slap your own partner with nothing in your hand.
+   *
+   * Slapping another player's card costs you one of yours, and an empty hand
+   * pays that debt off the deck instead - which against an opponent is a
+   * real price, since they get a card they did not have. Against a partner it
+   * is not a price at all: the two of you are totalled as one side, so it
+   * would be a way to shed your own side's points for nothing. The slap is
+   * waved away rather than punished - it was never playable, and a card that
+   * was never turned over gives nothing away.
+   */
+  if (handIsEmpty(slapper) && targetId !== slapperId && sameSide(slapper, target)) {
+    out.push(resolved("cannotPayPartner"));
+    return { ok: true, state, out };
+  }
+
   if (card.rank !== top.rank) {
     // A wrong slap costs you a card off the deck, face down - you do not even
     // get to see what you were given - and hands the slap on to whoever is
@@ -620,14 +637,29 @@ function resolveSlap(
 
   /*
    * Slapping someone else's card means handing one of yours over in its
-   * place, and it goes into the hole this slap just made - unless you have
-   * nothing to hand over. An empty-handed player is still in the round and
-   * still gets to slap, and a debt they cannot pay has to go uncollected:
-   * stopping the table on a payment that can never come would hold the round
-   * open for the rest of its length.
+   * place, and it goes into the hole this slap just made - but an empty hand
+   * has nothing in it to hand over. The top of the deck pays instead, face
+   * down into that same hole.
+   *
+   * It keeps the slap honest. A player with no cards is the one player a debt
+   * could not touch, and letting them strip an opponent for free made zero
+   * cards the best place in the round to slap from. Off the deck the target
+   * still gets a card they did not have, and neither of them knows what it
+   * is. Nobody has to pick it, so the table is never stopped for a payment
+   * that was not a choice.
+   *
+   * A deck with nothing left in it pays nothing. The round is on its way out
+   * by then, and there is nowhere else to take a card from.
    */
   if (handIsEmpty(slapper)) {
     out.push(resolved("otherCardDiscarded", card));
+    const paid = state.deck.pop();
+    if (paid !== undefined) {
+      target.hand[slot] = paid;
+      // Announced after the slap resolves, so the card leaves the hole on
+      // screen before the one that replaces it arrives in it.
+      announce(out, "penalty", targetId, [{ ownerId: targetId, slot }]);
+    }
     return { ok: true, state, out };
   }
 
@@ -872,12 +904,6 @@ function settleRound(state: GameState, out: Outbound[]): void {
   state.scores = result.scores;
   state.winnerId = result.winnerId;
   state.winningTeam = result.winningTeam;
-  // Kept beside the scores so the scoreboard can print the sum: a caller who
-  // finished on twenty off a single ten should be able to see the other ten.
-  state.penalty =
-    result.callerPenalised && state.cambioCallerId !== null
-      ? { playerId: state.cambioCallerId, points: state.rules.cambioPenalty }
-      : null;
 
   out.push({
     to: "all",

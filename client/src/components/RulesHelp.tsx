@@ -180,6 +180,10 @@ function Rules({
           stop. Your turn still comes round: draw and discard, and play whatever power that fires. You can still
           slap, and a wrong one deals you a card back.
         </li>
+        <li>
+          Slapping someone else&rsquo;s card with <strong>nothing in your hand</strong> pays them off the top of the
+          deck instead, face down. Not your own partner, though &mdash; with an empty hand that one is waved away.
+        </li>
       </ul>
 
       <h3 className="help__h">Slapping at the same moment</h3>
@@ -197,8 +201,12 @@ function Rules({
         <li>Call it instead of drawing. It is your whole turn.</li>
         <li>Everyone else gets one more turn, and then the round ends.</li>
         <li>
-          Lowest hand wins, and you win ties. <strong>Call without the lowest and it costs you ten</strong> &mdash;
-          so a caller sitting on a single ten finishes the round on twenty.
+          Lowest hand wins, and you win ties. <strong>Calling costs you nothing</strong> &mdash; your score is the
+          hand you are holding, called or not.
+        </li>
+        <li>
+          Call without the lowest hand and you forfeit the tiebreak, which is the whole of what the call is worth.
+          Being wrong is its own answer: you ended the round on a hand that loses.
         </li>
       </ul>
 
@@ -224,7 +232,8 @@ function Rules({
         </li>
         <li>
           At the end your hands are <strong>added together</strong>, and the lowest total takes the round. Calling
-          Cambio is still a bet on your own hand, so a partner&rsquo;s good hand does not cover a bad call.
+          Cambio is still a bet on your own hand: miss it and your whole side forfeits the tiebreak, however good
+          your partner&rsquo;s hand was.
         </li>
       </ul>
 

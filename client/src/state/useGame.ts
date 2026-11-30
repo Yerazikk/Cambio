@@ -320,7 +320,11 @@ export function useGame(): GameStore {
             setSlapPending(false);
             setSlapArmed(false);
           }
-          if (event.outcome !== "noLongerValid" && event.outcome !== "lostRace") {
+          if (
+            event.outcome !== "noLongerValid" &&
+            event.outcome !== "lostRace" &&
+            event.outcome !== "cannotPayPartner"
+          ) {
             markFlash("slap", [{ ownerId: event.targetId, slot: event.slot }]);
             if (event.outcome !== "wrongRankPenalty") markPile("discard");
           }
@@ -744,6 +748,15 @@ function describeSlap(
       return [mine ? "good" : "info", `${slapper} slapped${by}`];
     case "otherCardDiscarded":
       return [mine ? "good" : "info", `${slapper} slapped someone else's card${by}`];
+    case "cannotPayPartner":
+      // Not a wrong slap - an impossible one, and the reason is worth saying:
+      // the player is holding nothing, which is exactly why they tried it.
+      return [
+        "info",
+        mine
+          ? "Nothing in your hand to hand your partner - slap an opponent"
+          : `${slapper} had nothing to hand their partner`,
+      ];
     case "wrongRankPenalty":
       return [mine ? "bad" : "info", `${slapper} slapped wrong and took a card`];
     case "noPickPenalty":

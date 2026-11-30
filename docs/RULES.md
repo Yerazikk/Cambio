@@ -199,9 +199,20 @@ Your turn comes round as normal:
 
 And you can still slap — the whole reason to be in the round. Slap a wrong rank
 and the penalty card lands on the end of your hand, which puts you back in with
-one card to lose again. Slap someone else's card correctly and theirs goes on
-the pile, but the card you owe them cannot be collected from a hand with none
-in it, so that debt goes unpaid.
+one card to lose again.
+
+Slap **someone else's** card correctly and theirs goes on the pile as usual,
+but you have nothing to hand them in its place — so **the top of the deck pays
+instead**, face down into the hole the slap just made. Neither of you sees what
+it is. That keeps the slap honest: a player with no cards is the one player a
+debt could not touch, and without it an empty hand would be the best place in
+the round to slap from.
+
+**Your own partner is the exception.** With nothing in your hand you cannot
+slap a player you are totalled with — the two of you are one side, so it would
+be a way to shed your own side's points for nothing. The slap is waved away
+and costs nothing, the same as slapping at a sealed pile, and the card is not
+turned over. Pick up a card and you may slap them like anybody else.
 
 ### The slap stops the table
 
@@ -328,10 +339,16 @@ Instead of drawing, call Cambio. Everyone else takes one final turn, then every
 hand is revealed and scored.
 
 - Lowest total wins.
-- The caller wins ties — taking the risk earns the tiebreak.
-- Call without the lowest hand and you take a **10-point penalty**. So a caller
-  holding nothing but a ten finishes the round on twenty: the hand, and the
-  price of having been wrong about it.
+- **Calling costs you nothing.** Your score is the hand you are holding and
+  nothing else, whether the call came off or not — a caller sitting on a ten
+  finishes the round on ten.
+- What the call is worth is the **tiebreak**: the caller wins ties, because
+  taking the risk is what earns it. Call without the lowest hand and you
+  forfeit that, and a tie settles by seat order like anybody else's.
+
+Being wrong is its own answer. A caller who was not lowest has ended the round
+holding a hand that loses, which is the price of calling badly — charging them
+on top of it only punished the one move that makes a round end.
 
 Slapping stays live through the final turns.
 
@@ -378,8 +395,8 @@ end:
   as that player does alone.
 - Ties go to the caller's side, exactly as they go to a caller playing alone.
 - **Calling Cambio is still a bet on your own hand.** A caller who was not
-  lowest at the table takes the penalty whether or not their partner's hand
-  saves the side.
+  lowest at the table forfeits the tiebreak for their whole side, whether or
+  not their partner's hand saved it.
 
 The sides are kept between rounds, so a table that picked partners can play
 another hand as them without picking again.

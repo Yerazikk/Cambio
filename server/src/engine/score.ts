@@ -23,44 +23,44 @@ export type Settlement = {
   winnerId: PlayerId;
   /** The side that took the round, or null when the table was not playing teams. */
   winningTeam: TeamId | null;
-  /** True when the Cambio caller failed to hold the lowest hand and was penalised. */
-  callerPenalised: boolean;
+  /**
+   * True when the Cambio caller did not hold the lowest hand at the table.
+   *
+   * It costs them no points - calling is free - but it does cost them the
+   * tiebreak, which is the whole of what the call is worth when it comes off.
+   */
+  callerMissed: boolean;
 };
 
 /**
  * Settle a finished round.
  *
- * Two steps, in this order. First the hands are scored and the Cambio caller
- * is answered for individually: calling it is a bet on *your own* hand being
- * the lowest at the table, so a caller who was not lowest takes
- * `cambioPenalty` whether or not their partner saved the side.
+ * A hand is worth what is in it and nothing else. Calling Cambio adds nothing
+ * to the caller's score - the call is free, and being wrong about it is its
+ * own answer, since a caller who was not lowest has simply ended the round on
+ * a hand that loses.
  *
- * Then the round is won by a side rather than by a hand. At a table nobody has
+ * The round is won by a side rather than by a hand. At a table nobody has
  * picked partners at, every player is their own side and this is the plain
  * game: lowest hand wins. Where two players share a letter their hands are
  * added, and the lowest total takes it.
  *
- * The caller's side wins ties - taking the risk is what earns the tiebreak -
- * but only if the risk came off: a penalised caller's side settles ties by
- * seat order like anyone else's, so the outcome never depends on map
- * iteration order.
+ * What the call *is* worth is the tiebreak, and only if the bet came off:
+ * calling is a bet on your own hand being the lowest at the table, so a
+ * caller who missed settles ties by seat order like anyone else - whether or
+ * not a partner's hand saved the side. That keeps the outcome off map
+ * iteration order too.
  */
 export function settle(state: GameState): Settlement {
   const scores = rawScores(state);
   const caller = state.cambioCallerId;
   const lowest = Math.min(...scores.values());
 
-  let callerPenalised = false;
-  if (caller !== null) {
-    const callerScore = scores.get(caller);
-    if (callerScore !== undefined && callerScore > lowest) {
-      scores.set(caller, callerScore + state.rules.cambioPenalty);
-      callerPenalised = true;
-    }
-  }
+  const callerScore = caller === null ? undefined : scores.get(caller);
+  const callerMissed = callerScore !== undefined && callerScore > lowest;
 
   // A tiebreak the caller has not forfeited by being wrong about their hand.
-  const favoured = callerPenalised ? null : caller;
+  const favoured = callerMissed ? null : caller;
 
   const totals = sidesOf(state.seats).map((side) => ({
     side,
@@ -80,7 +80,7 @@ export function settle(state: GameState): Settlement {
     scores,
     winnerId: bestHandIn(best.side.members, scores, favoured).id,
     winningTeam: best.side.team,
-    callerPenalised,
+    callerMissed,
   };
 }
 

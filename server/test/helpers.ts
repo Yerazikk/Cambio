@@ -103,7 +103,6 @@ export function fixture(spec: Fixture): GameState {
     winnerId: null,
     winningTeam: null,
     scores: null,
-    penalty: null,
   };
 }
 

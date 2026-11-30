@@ -147,13 +147,6 @@ export type GameState = {
   /** The side that won, or null when the table was not playing teams. */
   winningTeam: TeamId | null;
   scores: Map<PlayerId, number> | null;
-  /**
-   * The Cambio penalty a settled round charged, and who it was charged to.
-   *
-   * Already inside `scores`; kept separately only so the scoreboard can show
-   * the sum rather than leaving a caller to wonder where the ten came from.
-   */
-  penalty: { playerId: PlayerId; points: number } | null;
 };
 
 /* ---------------------------------------------------------------- knowledge */
@@ -199,6 +192,17 @@ export function handCards(seat: Seat): CardId[] {
  */
 export function handIsEmpty(seat: Seat): boolean {
   return seat.hand.every((id) => id === null);
+}
+
+/**
+ * Whether two seats are totalled as one side at the end of the round.
+ *
+ * A letter only one player holds is not a team - it scores exactly as that
+ * player does alone - and this answers that for free: two seats can only
+ * share a letter if two seats hold it.
+ */
+export function sameSide(a: Seat, b: Seat): boolean {
+  return a.team !== null && a.team === b.team;
 }
 
 /** The card in a slot, or null for a hole and undefined for no such slot. */
@@ -281,7 +285,6 @@ export function viewFor(state: GameState, viewerId: PlayerId): GameView {
     peeked: seat.id === viewerId ? [...seat.initialPeeked] : [],
     calledCambio: seat.calledCambio,
     score: state.scores?.get(seat.id) ?? null,
-    penalty: state.penalty?.playerId === seat.id ? state.penalty.points : 0,
     team: seat.team,
     extraCards: seat.extraCards,
     slots: seat.hand.map((cardId): SlotView => {

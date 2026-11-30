@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SlapOutcome } from "@cambio/shared";
-import { reduce, type ReduceCtx } from "../../src/engine/reduce.js";
+import { reduce, slapLanded, type ReduceCtx } from "../../src/engine/reduce.js";
 import { slapOpen, topIsSealed, type GameState } from "../../src/engine/state.js";
 import { mulberry32 } from "../../src/rng.js";
 import { fixture } from "../helpers.js";
@@ -227,11 +227,11 @@ describe("slapping someone else's card", () => {
 
   /*
    * An empty-handed player is still in the round and still gets to slap -
-   * that is most of what is left to them - and the card they owe cannot be
-   * taken out of a hand with none in it. Stopping the table on a payment that
-   * could never come would hold the round open for the rest of its length.
+   * that is most of what is left to them - but the card they owe cannot come
+   * out of a hand with none in it. The deck pays it, so a player with nothing
+   * to lose cannot strip an opponent for free.
    */
-  it("collects no debt from a slapper who has no cards left", () => {
+  it("pays the debt off the deck when the slapper has no cards left", () => {
     const state = fixture({
       hands: { ana: [null, null], bo: ["C5", "C7"] },
       discard: ["H5"],
@@ -240,11 +240,108 @@ describe("slapping someone else's card", () => {
     const { state: after, event } = resolve(state, "ana", "bo", 0);
 
     expect(event.outcome).toBe("otherCardDiscarded");
-    // Bo's five went on the pile and left a hole, and Ana owes nothing.
-    expect(after.seats[1]?.hand).toEqual([null, "C7"]);
+    // Bo's five went on the pile, and the top of the deck went into the hole
+    // it left - face down, with nobody any the wiser about what it is.
     expect(after.discard).toEqual(["H5", "C5"]);
+    expect(after.seats[1]?.hand).toEqual(["S3", "C7"]);
+    expect(after.deck).toEqual([]);
+    expect(after.seats[0]?.hand).toEqual([null, null]);
+    // Nothing to pick, so the table is never stopped for the payment.
     expect(after.slapGiveFor).toBeNull();
     expect(after.phase).toBe("awaitingAction");
+  });
+
+  it("tells the table a card came off the deck, and whose hand it landed in", () => {
+    const state = fixture({
+      hands: { ana: [null, null], bo: ["C5", "C7"] },
+      discard: ["H5"],
+      deck: ["S3"],
+    });
+    const { out } = resolve(state, "ana", "bo", 0);
+
+    const dealt = out.map((o) => o.event).filter((e) => e.t === "table.event" && e.kind === "penalty");
+    expect(dealt).toHaveLength(1);
+    const event = dealt[0];
+    if (event?.t !== "table.event") throw new Error("no penalty event");
+    expect(event.byId).toBe("bo");
+    expect(event.slots).toEqual([{ ownerId: "bo", slot: 0 }]);
+  });
+
+  it("pays nothing once the deck is spent, rather than failing", () => {
+    const state = fixture({
+      hands: { ana: [null, null], bo: ["C5", "C7"] },
+      discard: ["H5"],
+      deck: [],
+    });
+    const { state: after, event } = resolve(state, "ana", "bo", 0);
+
+    expect(event.outcome).toBe("otherCardDiscarded");
+    expect(after.seats[1]?.hand).toEqual([null, "C7"]);
+  });
+
+  /*
+   * Against a partner it is not a price at all. Two players on a letter are
+   * totalled as one side, so an empty hand slapping its own partner would be
+   * shedding the side's points for nothing - which is why the slap is not
+   * playable rather than merely expensive.
+   */
+  it("will not let an empty hand slap its own partner", () => {
+    const state = fixture({
+      hands: { ana: [null, null], bo: ["C5", "C7"] },
+      teams: { ana: "A", bo: "A" },
+      discard: ["H5"],
+      deck: ["S3"],
+    });
+    const { state: after, event } = resolve(state, "ana", "bo", 0);
+
+    expect(event.outcome).toBe("cannotPayPartner");
+    // Nothing moved, nothing was turned over, and nothing was paid.
+    expect(after.seats[1]?.hand).toEqual(["C5", "C7"]);
+    expect(after.discard).toEqual(["H5"]);
+    expect(after.deck).toEqual(["S3"]);
+    expect(event.card).toBeNull();
+    // Not a landed slap, so the queue carries on to whoever is behind them.
+    expect(slapLanded(event.outcome)).toBe(false);
+  });
+
+  it("still lets an empty hand slap a player on another letter", () => {
+    const state = fixture({
+      hands: { ana: [null, null], bo: ["C5", "C7"] },
+      teams: { ana: "A", bo: "B" },
+      discard: ["H5"],
+      deck: ["S3"],
+    });
+    const { event } = resolve(state, "ana", "bo", 0);
+    expect(event.outcome).toBe("otherCardDiscarded");
+  });
+
+  /*
+   * A letter one player holds is not a team - it scores exactly as that
+   * player does alone - so it cannot shelter anybody from a slap either.
+   */
+  it("does not treat a letter nobody shares as a partnership", () => {
+    const state = fixture({
+      hands: { ana: [null, null], bo: ["C5", "C7"], cy: ["D2"] },
+      teams: { ana: "A" },
+      discard: ["H5"],
+      deck: ["S3"],
+    });
+    const { event } = resolve(state, "ana", "bo", 0);
+    expect(event.outcome).toBe("otherCardDiscarded");
+  });
+
+  it("still makes a partner pay when the slapper has a card to pay with", () => {
+    const state = fixture({
+      hands: { ana: ["S2", "S4"], bo: ["C5", "C7"] },
+      teams: { ana: "A", bo: "A" },
+      discard: ["H5"],
+      deck: ["S3"],
+    });
+    const { state: after, event } = resolve(state, "ana", "bo", 0);
+
+    expect(event.outcome).toBe("otherCardDiscarded");
+    expect(after.phase).toBe("slapGiveCard");
+    expect(after.slapGiveFor).toEqual({ slapperId: "ana", targetId: "bo", slot: 0 });
   });
 });
 

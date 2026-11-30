@@ -201,14 +201,6 @@ export type PlayerView = {
   slots: SlotView[];
   /** Populated only once the round is over. */
   score: number | null;
-  /**
-   * The Cambio penalty already folded into `score`, or 0 for everyone else.
-   *
-   * Sent so the scoreboard can show the sum rather than just its answer: a
-   * player who called on a ten and finished on twenty should be able to read
-   * where the other ten came from.
-   */
-  penalty: number;
   /** Which side they are playing for, or null for themselves. Chosen in the lobby. */
   team: TeamId | null;
   /**
@@ -373,6 +365,15 @@ export type SlapOutcome =
    * so it is waved away rather than punished.
    */
   | "sealedTop"
+  /**
+   * The slapper had no cards left and the card was their own partner's.
+   *
+   * There is nothing in an empty hand to hand over, and a side cannot shed
+   * its own points for free, so the slap is not playable at all. Costs
+   * nothing and reveals nothing - like a sealed top, it is waved away rather
+   * than punished.
+   */
+  | "cannotPayPartner"
   /** An earlier slap in the queue was right, so this one never had to be played. */
   | "lostRace"
   /** The card or the discard top was gone by the time the queue reached it. */

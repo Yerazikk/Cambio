@@ -33,7 +33,6 @@ export function emptyState(code: RoomCode, hostId: PlayerId, rules: RuleConfig =
     winnerId: null,
     winningTeam: null,
     scores: null,
-    penalty: null,
   };
 }
 
@@ -112,7 +111,6 @@ export function startRound(state: GameState, rng: Rng): GameState {
     winnerId: null,
     winningTeam: null,
     scores: null,
-    penalty: null,
   };
 }
 
@@ -154,7 +152,6 @@ export function returnToLobby(state: GameState): GameState {
     winnerId: null,
     winningTeam: null,
     scores: null,
-    penalty: null,
   };
 }
 
