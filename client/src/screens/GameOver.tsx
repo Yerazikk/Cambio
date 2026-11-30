@@ -17,7 +17,7 @@ export function GameOver({ view, me, onRestart, onLeave }: GameOverProps): React
       <h2 className="over__title">{view.winnerId === me ? "You win" : `${winner?.name ?? "Nobody"} wins`}</h2>
       <p className="over__sub">
         {caller === undefined
-          ? "The round ended on an empty hand."
+          ? "The deck ran out, so the round ended where it stood."
           : `${caller.id === me ? "You" : caller.name} called Cambio. Lowest hand wins, and the caller takes ties.`}
       </p>
 

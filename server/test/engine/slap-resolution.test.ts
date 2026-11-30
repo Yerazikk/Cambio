@@ -64,30 +64,30 @@ describe("slapping your own card", () => {
     expect(event.marginMs).toBe(15);
   });
 
-  it("starts the round ending when it empties your hand, without settling it", () => {
+  it("does not end the round when it empties your hand", () => {
     const state = fixture({
       hands: { ana: ["S5"], bo: ["C7", "C8"] },
       discard: ["H5"],
-      deck: ["S2"],
+      deck: ["S2", "S3"],
     });
     const result = resolve(state, "ana", "ana", 0);
 
     /*
-     * Zero cards wins the round, but it does not stop the table dead. The
-     * five is face up on the pile and anyone else holding one has the length
-     * of last call to get rid of it too.
+     * Zero cards is the best hand at the table - there is nothing left in it
+     * to score - but it is not the end of the round. The round runs until
+     * Cambio is called or the deck gives out, and the player with nothing
+     * keeps their seat in the order the whole way.
      */
-    expect(result.state.phase).toBe("lastCall");
-    expect(result.state.scores).toBeNull();
     // A hand of nothing but holes is a hand of no cards.
     expect(result.state.seats[0]?.hand).toEqual([null]);
+    expect(result.state.phase).toBe("awaitingAction");
+    expect(result.state.endingAt).toBeNull();
+    expect(result.state.scores).toBeNull();
 
-    const over = reduce(result.state, "ana", { a: "roundEnd" }, ctx);
-    if (!over.ok) throw new Error(over.message);
-    expect(over.state.phase).toBe("showdown");
-    expect(over.state.scores?.get("ana")).toBe(0); // nothing left to score against
-    expect(over.state.winnerId).toBe("ana");
-    expect(over.out.some((o) => o.event.t === "game.over")).toBe(true);
+    // And the turn she is in the middle of is still hers to play.
+    const drawn = reduce(result.state, "ana", { a: "drawDeck" }, ctx);
+    if (!drawn.ok) throw new Error(drawn.message);
+    expect(drawn.state.phase).toBe("holdingCard");
   });
 
   /**
@@ -100,10 +100,14 @@ describe("slapping your own card", () => {
     const state = fixture({
       hands: { ana: ["S5"], bo: ["C5", "C7"], cy: ["D5", "D7"] },
       discard: ["H5"],
-      deck: ["S2", "S3"],
+      deck: [],
       rules: { chainSlaps: true },
     });
-    const ending = resolve(state, "ana", "ana", 0).state;
+    // Ana reaches for a card that is not there, which is what ends a round
+    // nobody called Cambio in.
+    const started = reduce(state, "ana", { a: "drawDeck" }, ctx);
+    if (!started.ok) throw new Error(started.message);
+    const ending = started.state;
     expect(ending.phase).toBe("lastCall");
     const deadline = ending.endingAt;
 
@@ -128,11 +132,11 @@ describe("slapping your own card", () => {
     const state = fixture({
       hands: { ana: ["S5"], bo: ["C5", "C8"] },
       discard: ["H5"],
-      deck: ["S2"],
-      // Chained on, so Ana's five does not seal the pile against Bo's.
-      rules: { chainSlaps: true },
+      deck: [],
     });
-    const ending = resolve(state, "ana", "ana", 0).state;
+    const started = reduce(state, "ana", { a: "drawDeck" }, ctx);
+    if (!started.ok) throw new Error(started.message);
+    const ending = started.state;
     expect(ending.phase).toBe("lastCall");
     expect(slapOpen(ending)).toBe(true);
 
@@ -206,7 +210,7 @@ describe("slapping someone else's card", () => {
     expect(paid.state.held).not.toBeNull();
   });
 
-  it("ends the round when paying the debt empties your hand", () => {
+  it("does not end the round when paying the debt empties your hand", () => {
     const state = fixture({
       hands: { ana: ["S2"], bo: ["C5", "C7"] },
       discard: ["H5"],
@@ -217,7 +221,30 @@ describe("slapping someone else's card", () => {
     if (!result.ok) throw new Error(result.message);
 
     expect(result.state.seats[0]?.hand).toEqual([null]);
-    expect(result.state.phase).toBe("lastCall");
+    expect(result.state.phase).toBe("awaitingAction");
+    expect(result.state.endingAt).toBeNull();
+  });
+
+  /*
+   * An empty-handed player is still in the round and still gets to slap -
+   * that is most of what is left to them - and the card they owe cannot be
+   * taken out of a hand with none in it. Stopping the table on a payment that
+   * could never come would hold the round open for the rest of its length.
+   */
+  it("collects no debt from a slapper who has no cards left", () => {
+    const state = fixture({
+      hands: { ana: [null, null], bo: ["C5", "C7"] },
+      discard: ["H5"],
+      deck: ["S3"],
+    });
+    const { state: after, event } = resolve(state, "ana", "bo", 0);
+
+    expect(event.outcome).toBe("otherCardDiscarded");
+    // Bo's five went on the pile and left a hole, and Ana owes nothing.
+    expect(after.seats[1]?.hand).toEqual([null, "C7"]);
+    expect(after.discard).toEqual(["H5", "C5"]);
+    expect(after.slapGiveFor).toBeNull();
+    expect(after.phase).toBe("awaitingAction");
   });
 });
 

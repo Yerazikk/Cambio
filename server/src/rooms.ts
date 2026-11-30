@@ -854,10 +854,10 @@ export class RoomManager {
    * Re-arm whichever clock the state now calls for.
    *
    * Called wherever a reduce result is applied, because any move at all can
-   * be the one that starts the round ending - a hand emptied by a slap, the
-   * last turn after a Cambio call, a deck that could not be refilled - and
-   * the clock that turns the cards over has to start from the same place the
-   * turn clock does.
+   * be the one that starts the round ending - the last turn after a Cambio
+   * call, a draw against a deck with nothing left in it - and the clock that
+   * turns the cards over has to start from the same place the turn clock
+   * does.
    */
   private armClocks(room: Room): void {
     this.armTurnClock(room);

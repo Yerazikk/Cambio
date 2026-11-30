@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { INITIAL_PEEKS, isInitialPeekSlot, type Action, type Card, type GameView, type PlayerId } from "@cambio/shared";
+import { INITIAL_PEEKS, isInitialPeekSlot, type Action, type Card, type GameView, type PlayerId, type PlayerView } from "@cambio/shared";
 import { CardFace, type Flash } from "../components/Card.js";
 import { Flights, type Flight } from "../components/Flights.js";
 import { Piles } from "../components/Piles.js";
@@ -57,6 +57,12 @@ export function Table(props: TableProps): React.JSX.Element {
   const myTurn = view.turnPlayerId === me;
   const mySeat = view.players.find((p) => p.id === me);
   const ownSlots = mySeat?.slots.length ?? 0;
+  /*
+   * Running out of cards no longer ends the round, so an empty hand is an
+   * ordinary state to be playing from - and a few moves stop making sense in
+   * it. Holes count as no card: a hand of four holes is a hand of nothing.
+   */
+  const myHandEmpty = handIsEmpty(mySeat);
   const iOweACard = view.slapDebt?.slapperId === me;
   /** You cannot call yourself ready before you know what you are holding. */
   const studied = (mySeat?.peeked.length ?? 0) >= INITIAL_PEEKS;
@@ -258,7 +264,14 @@ export function Table(props: TableProps): React.JSX.Element {
             discardTop={view.discardTop}
             discardCount={view.discardCount}
             canDrawDeck={myTurn && view.phase === "awaitingAction" && lock === null}
-            canDrawDiscard={myTurn && view.phase === "awaitingAction" && view.discardTop !== null && lock === null}
+            /*
+              A card off the pile has to go into the hand, so with nothing in
+              the hand to displace there is nowhere to put it. The deck is
+              still open - that is the turn an empty-handed player takes.
+            */
+            canDrawDiscard={
+              myTurn && view.phase === "awaitingAction" && view.discardTop !== null && lock === null && !myHandEmpty
+            }
             canDiscardDrawn={canDiscardDrawn && lock === null}
             slapArmed={slapping}
             deckMoved={pileFlash("deck")}
@@ -418,6 +431,11 @@ export function Table(props: TableProps): React.JSX.Element {
   );
 }
 
+/** Whether a hand has no cards left in it. Holes do not count. */
+function handIsEmpty(seat: PlayerView | undefined): boolean {
+  return seat !== undefined && seat.slots.every((slot) => slot.kind === "gap");
+}
+
 /**
  * One line telling the player what the table is waiting for - and nothing when
  * it is waiting for the obvious. Your own turn starting needs no caption: the
@@ -480,9 +498,10 @@ function prompt(
     case "awaitingAction":
       return "";
     case "holdingCard":
-      return view.heldFromDiscard
-        ? "Taken from the pile - it must go into your hand"
-        : "Swap it into your hand, or discard it";
+      if (view.heldFromDiscard) return "Taken from the pile - it must go into your hand";
+      // With no cards left there is nothing to swap it against, so the only
+      // move is to throw it away - and whatever power that fires.
+      return handIsEmpty(mySeat) ? "Nothing to swap it into - discard it" : "Swap it into your hand, or discard it";
     case "powerPeekOwn":
       return "Seven or eight - look at one of your own cards";
     case "powerPeekOther":

@@ -13,12 +13,12 @@ import {
   type SlotRef,
   type TableEventKind,
 } from "@cambio/shared";
-import { shuffle } from "../deck.js";
 import type { Rng } from "../rng.js";
 import { settle } from "./score.js";
 import {
   discardTopCard,
   forgetCard,
+  handCards,
   handIsEmpty,
   isLocked,
   learn,
@@ -71,8 +71,8 @@ function applyAction(
   // The arbiter speaks for the system rather than for a player, and names the
   // slapper in the payload, so this is settled before any actor check. A
   // slapper who has since left the table is voided inside resolveSlap.
-  if (action.a === "slapResolve") return resolveSlap(state, out, ctx, action);
-  if (action.a === "slapForfeit") return forfeitSlap(state, out, ctx, action);
+  if (action.a === "slapResolve") return resolveSlap(state, out, action);
+  if (action.a === "slapForfeit") return forfeitSlap(state, out, action);
   /*
    * Only the turn clock sends this, and it is the one thing that may walk away
    * from a power the rules say is compulsory. A seat nobody is sitting in
@@ -167,12 +167,17 @@ function applyAction(
     case "drawDeck": {
       const guard = requireTurn(state, actorId, "awaitingAction");
       if (guard) return guard;
-      if (!refillDeckIfEmpty(state, ctx)) {
+      /*
+       * The deck is dealt once and never comes back. Reaching for a card that
+       * is not there is what ends a round nobody called Cambio in - and what
+       * ends is the round, not just the turn, so it goes through
+       * `beginEnding` and the table gets its few seconds to slap.
+       */
+      const cardId = state.deck.pop();
+      if (cardId === undefined) {
         beginEnding(state, out, ctx);
         return { ok: true, state, out };
       }
-      const cardId = state.deck.pop();
-      if (cardId === undefined) return fail("illegalAction", "the deck is empty");
 
       state.held = { cardId, fromDiscard: false };
       state.phase = "holdingCard";
@@ -186,6 +191,14 @@ function applyAction(
     case "drawDiscard": {
       const guard = requireTurn(state, actorId, "awaitingAction");
       if (guard) return guard;
+      /*
+       * A card off the pile has to be swapped into the hand, so an empty hand
+       * has nowhere to put one - taking it would strand the turn holding a
+       * card it had no legal move for. The deck is still open to them.
+       */
+      if (handIsEmpty(actor)) {
+        return fail("illegalAction", "you have no cards to swap a taken card into");
+      }
       const cardId = state.discard.pop();
       if (cardId === undefined) return fail("illegalAction", "the discard pile is empty");
 
@@ -250,7 +263,7 @@ function applyAction(
 
       const card = state.cards.get(held.cardId);
       const power = card ? powerFor(card.rank) : null;
-      if (power === null) {
+      if (power === null || !powerHasTarget(state, actor, power)) {
         endTurn(state, out, ctx);
         return { ok: true, state, out };
       }
@@ -428,10 +441,6 @@ function applyAction(
       state.slapGiveFor = null;
       // The slap interrupted a turn in progress; put the table back where it was.
       state.phase = phaseAfterSlapGive(state);
-
-      // Handing over your last card ends the round - but not this instant.
-      // The table gets its few seconds first. See `beginEnding`.
-      if (handIsEmpty(actor)) beginEnding(state, out, ctx);
       return { ok: true, state, out };
     }
 
@@ -540,7 +549,6 @@ function applySwap(
 function resolveSlap(
   state: GameState,
   out: Outbound[],
-  ctx: ReduceCtx,
   action: Extract<EngineAction, { a: "slapResolve" }>,
 ): ReduceResult {
   const { slapperId, targetId, slot, marginMs } = action;
@@ -584,7 +592,7 @@ function resolveSlap(
     // get to see what you were given - and hands the slap on to whoever is
     // next in the queue. The card you turned over stays yours, now that
     // everyone has read it.
-    dealPenalty(state, out, ctx, slapper);
+    dealPenalty(state, out, slapper);
     out.push(resolved("wrongRankPenalty", card));
     return { ok: true, state, out };
   }
@@ -600,17 +608,29 @@ function resolveSlap(
   if (targetId === slapperId) {
     out.push(resolved("ownCardDiscarded", card));
     /*
-     * Emptying your hand wins the round - nothing beats zero cards - but it
-     * does not stop the table dead. Slapping your last card away is the most
-     * slappable moment there is: the rank is face up on the pile and anyone
-     * else holding one has those few seconds to get rid of it too.
+     * Emptying your hand does not end the round. Zero cards is the best hand
+     * at the table - there is nothing left in it to score against you - but
+     * the round runs until Cambio is called or the deck gives out, and an
+     * empty-handed player keeps their seat in the order the whole way: they
+     * draw, they discard, they play whatever power they turn up, and a slap
+     * of theirs that misses puts a card straight back in their hand.
      */
-    if (handIsEmpty(slapper)) beginEnding(state, out, ctx);
     return { ok: true, state, out };
   }
 
-  // Slapping someone else's card means handing one of yours over in its place,
-  // and it goes into the hole this slap just made.
+  /*
+   * Slapping someone else's card means handing one of yours over in its
+   * place, and it goes into the hole this slap just made - unless you have
+   * nothing to hand over. An empty-handed player is still in the round and
+   * still gets to slap, and a debt they cannot pay has to go uncollected:
+   * stopping the table on a payment that can never come would hold the round
+   * open for the rest of its length.
+   */
+  if (handIsEmpty(slapper)) {
+    out.push(resolved("otherCardDiscarded", card));
+    return { ok: true, state, out };
+  }
+
   state.slapGiveFor = { slapperId, targetId, slot };
   state.phase = "slapGiveCard";
   out.push(resolved("otherCardDiscarded", card));
@@ -626,7 +646,6 @@ function resolveSlap(
 function forfeitSlap(
   state: GameState,
   out: Outbound[],
-  ctx: ReduceCtx,
   action: Extract<EngineAction, { a: "slapForfeit" }>,
 ): ReduceResult {
   const { slapperId } = action;
@@ -648,7 +667,7 @@ function forfeitSlap(
     return { ok: true, state, out };
   }
 
-  dealPenalty(state, out, ctx, slapper);
+  dealPenalty(state, out, slapper);
   out.push({
     to: "all",
     event: {
@@ -668,6 +687,30 @@ function forfeitSlap(
 /** Whether a settled slap was right, and so ends the queue behind it. */
 export function slapLanded(outcome: SlapOutcome): boolean {
   return outcome === "ownCardDiscarded" || outcome === "otherCardDiscarded";
+}
+
+/**
+ * Whether a power has anything at all to point at.
+ *
+ * Hands empty mid-round now that running out of cards no longer ends one, so
+ * a seven can come up for a player with nothing of their own left to look at,
+ * and late in the deck there may not be two cards on the whole table for a
+ * jack to trade. A power with no legal target is not a decision to make, and
+ * leaving it pending left the turn sitting there until the clock walked it
+ * off - which read, from every other seat, as the table having hung.
+ */
+function powerHasTarget(state: GameState, actor: Seat, power: Power): boolean {
+  switch (power) {
+    case "peekOwn":
+      return !handIsEmpty(actor);
+    case "peekOther":
+      return state.seats.some((seat) => seat.id !== actor.id && !handIsEmpty(seat));
+    case "freeSwap":
+    case "king":
+      // Either end of a trade may be anybody's, so all one needs is two cards
+      // somewhere on the table.
+      return state.seats.reduce((n, seat) => n + handCards(seat).length, 0) >= 2;
+  }
 }
 
 /** The phase a power waits in while the player resolves it. */
@@ -693,9 +736,11 @@ function heldInSlot(seat: Seat, slot: number): CardId | null {
  * Deal a card off the deck as a penalty, face down. It goes on the end of the
  * hand rather than into a hole: a penalty is a card you have been given, not
  * one you have got back, and the holes stay where they are.
+ *
+ * A deck with nothing left in it costs the slapper nothing. The round is on
+ * its way out by then, and there is no pile to go back to for one.
  */
-function dealPenalty(state: GameState, out: Outbound[], ctx: ReduceCtx, seat: Seat): void {
-  if (!refillDeckIfEmpty(state, ctx)) return;
+function dealPenalty(state: GameState, out: Outbound[], seat: Seat): void {
   const penalty = state.deck.pop();
   if (penalty === undefined) return;
   seat.hand.push(penalty);
@@ -748,22 +793,6 @@ function turnDeadline(state: GameState, ctx: ReduceCtx): number | null {
   return state.rules.turnMs > 0 ? ctx.now + state.rules.turnMs : null;
 }
 
-/**
- * Bring the deck back from the discard pile, keeping the top card face up so a
- * slap target always exists. Returns false when there is nothing left to draw.
- */
-function refillDeckIfEmpty(state: GameState, ctx: ReduceCtx): boolean {
-  if (state.deck.length > 0) return true;
-  if (state.discard.length <= 1) return false;
-
-  const top = state.discard[state.discard.length - 1];
-  const rest = state.discard.slice(0, -1);
-  state.deck = shuffle(rest, ctx.rng);
-  state.discard = top === undefined ? [] : [top];
-  for (const id of state.deck) forgetCard(state, id);
-  return state.deck.length > 0;
-}
-
 function endTurn(state: GameState, out: Outbound[], ctx: ReduceCtx): void {
   state.held = null;
   state.pendingPower = null;
@@ -795,8 +824,8 @@ function nextSeatIndex(state: GameState): number {
 /**
  * Start the round ending, rather than ending it.
  *
- * Every way a round finishes - a hand emptied, the last turn after a Cambio
- * call, a deck that cannot be refilled - comes through here, and none of them
+ * Both ways a round finishes - the last turn after a Cambio call, a draw
+ * against a deck with nothing left in it - come through here, and neither
  * settles anything yet. The table stops taking turns and gets `endGraceMs` to
  * slap, because the move that ended the round is the one most worth slapping
  * and settling in the same breath took it away from everybody.

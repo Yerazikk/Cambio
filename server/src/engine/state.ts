@@ -165,8 +165,12 @@ export function handCards(seat: Seat): CardId[] {
 }
 
 /**
- * Whether a hand is empty - which ends the round on the spot. Holes do not
- * count: a hand of four holes is a hand of no cards.
+ * Whether a hand has no cards left in it. Holes do not count: a hand of four
+ * holes is a hand of no cards.
+ *
+ * It does not end the round. Zero cards is the best hand there is - there is
+ * nothing in it to score - but the player keeps their seat in the order until
+ * Cambio is called or the deck gives out.
  */
 export function handIsEmpty(seat: Seat): boolean {
   return seat.hand.every((id) => id === null);

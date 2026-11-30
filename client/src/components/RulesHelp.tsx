@@ -142,6 +142,10 @@ function Rules({
       <h3 className="help__h">Your turn</h3>
       <ul className="help__list">
         <li>Draw from the deck, or take the face-up discard.</li>
+        <li>
+          The deck is dealt once and never shuffled back. <strong>Run it dry and the round ends</strong> &mdash; that,
+          or a Cambio call, and nothing else.
+        </li>
         <li>A drawn card goes into your hand, or onto the pile &mdash; where it fires its power.</li>
         <li>A taken card must go into your hand, and fires nothing.</li>
         <li>Every move you make puts more time back on the clock, so a turn with a power in it is not rushed.</li>
@@ -173,7 +177,11 @@ function Rules({
             ? "A card that was slapped down can be slapped on in turn, so a rank can run round the table."
             : "A card that was slapped down closes the pile: the next slap has to wait for a card played off a turn."}
         </li>
-        <li>Empty your hand and you have won the round &mdash; but see Last call.</li>
+        <li>
+          Empty your hand and you hold the best one at the table &mdash; but you are not out, and the round does not
+          stop. Your turn still comes round: draw and discard, and play whatever power that fires. You can still
+          slap, and a wrong one deals you a card back.
+        </li>
       </ul>
 
       <h3 className="help__h">Slapping at the same moment</h3>
@@ -196,8 +204,9 @@ function Rules({
       <h3 className="help__h">Last call</h3>
       <ul className="help__list">
         <li>
-          <strong>No round ends on the move that ended it.</strong> The last turn is played out, and then the table
-          has a few seconds in which the only legal move is a slap.
+          <strong>No round ends on the move that ended it.</strong> Whether it was the last turn after a Cambio call
+          or a draw against an empty deck, the move is played out and then the table has a few seconds in which the
+          only legal move is a slap.
         </li>
         <li>That is your last chance to get rid of a card &mdash; and the rank that just landed is still sitting there.</li>
         <li>

@@ -710,6 +710,85 @@ describe("turn order", () => {
   });
 });
 
+/*
+ * Running out of cards does not put you out of the round. It is the best hand
+ * at the table - nothing left in it to score - but the round runs until
+ * Cambio is called or the deck gives out, and until then the player with
+ * nothing takes their turns like everybody else.
+ */
+describe("a player with no cards left", () => {
+  const emptyHanded = (deck: string[] = ["S4", "S5", "S6"]) =>
+    fixture({
+      hands: { ana: [null, null], bo: ["C2", "C3"] },
+      discard: ["H2"],
+      deck,
+    });
+
+  it("still gets their turn", () => {
+    let state = emptyHanded();
+    expect(state.seats[state.turnIndex]?.id).toBe("ana");
+
+    state = ok(state, "ana", { a: "drawDeck" });
+    expect(state.phase).toBe("holdingCard");
+    state = ok(state, "ana", { a: "discardDrawn" });
+
+    // The turn was played and passed on, and the round is still going.
+    expect(state.seats[state.turnIndex]?.id).toBe("bo");
+    expect(state.phase).toBe("awaitingAction");
+    expect(state.endingAt).toBeNull();
+  });
+
+  it("cannot take the discard top, for want of anywhere to put it", () => {
+    expect(rejected(emptyHanded(), "ana", { a: "drawDiscard" })).toBe("illegalAction");
+  });
+
+  it("may still call Cambio", () => {
+    const state = ok(emptyHanded(), "ana", { a: "callCambio" });
+    expect(state.cambioCallerId).toBe("ana");
+  });
+
+  /*
+   * A seven has nothing to point at in an empty hand. Leaving the power
+   * pending left the turn sitting on a look that could not be taken until the
+   * clock walked it off, which read from every other seat as a hung table.
+   */
+  it("is passed over a power with nothing to point at", () => {
+    let state = emptyHanded(["S4", "S5", "H7"]);
+    state = ok(state, "ana", { a: "drawDeck" });
+    state = ok(state, "ana", { a: "discardDrawn" });
+
+    expect(state.pendingPower).toBeNull();
+    expect(state.phase).toBe("awaitingAction");
+    expect(state.seats[state.turnIndex]?.id).toBe("bo");
+  });
+
+  it("still plays a power that points at somebody else", () => {
+    let state = emptyHanded(["S4", "S5", "H9"]);
+    state = ok(state, "ana", { a: "drawDeck" });
+    state = ok(state, "ana", { a: "discardDrawn" });
+
+    // A nine reads an opponent, so there is something to do with it.
+    expect(state.pendingPower).toBe("peekOther");
+    expect(state.phase).toBe("powerPeekOther");
+    state = ok(state, "ana", { a: "peekOther", playerId: "bo", slot: 0 });
+    expect(state.seats[state.turnIndex]?.id).toBe("bo");
+  });
+
+  it("is dealt back in by a wrong slap", () => {
+    const result = reduce(
+      emptyHanded(),
+      "ana",
+      { a: "slapResolve", slapperId: "ana", targetId: "bo", slot: 1, marginMs: 0 },
+      ctx,
+    );
+    if (!result.ok) throw new Error(result.message);
+
+    // Bo's three against a two: wrong rank, so the penalty lands on the end
+    // of Ana's hand and she has something to lose again.
+    expect(result.state.seats[0]?.hand).toEqual([null, null, "S6"]);
+  });
+});
+
 describe("calling Cambio", () => {
   const threeHanded = () =>
     fixture({
@@ -785,7 +864,13 @@ describe("calling Cambio", () => {
 });
 
 describe("running out of deck", () => {
-  it("reshuffles the discard pile back into the deck, keeping the top card up", () => {
+  /*
+   * The deck is dealt once. Shuffling the discard pile back in made the pool
+   * recycle for ever - a turn puts a card back on the pile for every one it
+   * takes off the deck - so "the deck ran out" could never actually fire and
+   * a round nobody called Cambio in had no end at all.
+   */
+  it("does not shuffle the discard pile back in", () => {
     const state = fixture({
       hands: { ana: ["S2", "S3"], bo: ["C2", "C3"] },
       discard: ["H2", "H3", "H4", "H5"],
@@ -795,13 +880,14 @@ describe("running out of deck", () => {
     const result = reduce(state, "ana", { a: "drawDeck" }, ctx);
     if (!result.ok) throw new Error(result.message);
 
-    // H5 stayed face up as the slap target; the rest became the new deck.
-    expect(result.state.discard).toEqual(["H5"]);
-    expect(result.state.deck.length + 1).toBe(3); // 3 reshuffled, 1 now held
-    expect(result.state.held?.cardId).not.toBe("H5");
+    expect(result.state.discard).toEqual(["H2", "H3", "H4", "H5"]);
+    expect(result.state.deck).toEqual([]);
+    expect(result.state.held).toBeNull();
+    // A fat discard pile is no longer a reason the round goes on.
+    expect(result.state.phase).toBe("lastCall");
   });
 
-  it("ends the round when there is genuinely nothing left to draw", () => {
+  it("ends the round on a draw against an empty deck", () => {
     const state = fixture({
       hands: { ana: ["S2"], bo: ["C2"] },
       discard: ["H2"],
@@ -812,6 +898,19 @@ describe("running out of deck", () => {
     if (!result.ok) throw new Error(result.message);
     expect(result.state.phase).toBe("lastCall");
     expect(runOutLastCall(result.state).phase).toBe("showdown");
+  });
+
+  it("costs a wrong slap nothing once the deck is spent", () => {
+    const state = fixture({
+      hands: { ana: ["S2"], bo: ["C7"] },
+      discard: ["H9"],
+      deck: [],
+    });
+
+    const result = reduce(state, "ana", { a: "slapResolve", slapperId: "ana", targetId: "ana", slot: 0, marginMs: 0 }, ctx);
+    if (!result.ok) throw new Error(result.message);
+    // Wrong rank, so a penalty was owed - and there was no card to pay it with.
+    expect(result.state.seats[0]?.hand).toEqual(["S2"]);
   });
 });
 

@@ -10,6 +10,11 @@ End the round with the fewest points. You are dealt four cards face down, you
 may study two of them before play starts, and after that remembering what you
 hold is your problem: the server shows a peeked card once and never again.
 
+A round ends two ways and no others: somebody **calls Cambio**, or somebody
+reaches for a card and the **deck has nothing left in it**. Either way the
+table gets a few seconds to slap before the hands go over — see
+[Last call](#last-call).
+
 ## Scoring
 
 | Card | Points |
@@ -24,6 +29,11 @@ hold is your problem: the server shows a peeked card once and never again.
 A pack is 54 cards. The host picks one to four packs before the round
 starts; more packs means more of every rank in play, so slaps come up far more
 often and the deck runs down more slowly.
+
+**The deck is dealt once and never comes back.** The discard pile is not
+shuffled back into it, so every turn spent drawing is a turn off the round's
+length, and running the deck dry is one of the two things that ends a round.
+The other is a Cambio call.
 
 ## The deal
 
@@ -68,7 +78,9 @@ On your turn, either:
   goes face up on the discard pile — or discard it outright. Discarding a card
   drawn from the deck triggers its power.
 - **Take the discard top.** It must go into your hand, and it grants no power:
-  it was face up, so the whole table already knows what you took.
+  it was face up, so the whole table already knows what you took. With no
+  cards left in your hand there is nothing to swap it against, so this one is
+  closed to you and the deck is the move.
 - **Call Cambio.** See below.
 
 ### Powers
@@ -128,8 +140,9 @@ can slap it. Suit does not matter; a joker matches only a joker.
   the hole you just made in their hand.
 - Slap the **wrong rank** and you take a penalty card off the deck, face down,
   on the end of your hand. You do not get to see what you were given.
-- Empty your hand and you have won the round. Nothing beats zero cards — but
-  the round does not stop there; see [Last call](#last-call).
+- Empty your hand and you have the best hand at the table — there is nothing
+  left in it to score against you — but the round does not stop and you are
+  not out of it; see [An empty hand keeps playing](#an-empty-hand-keeps-playing).
 
 **Every slap turns its card face up for the whole table**, right or wrong. A
 slap is a card being flipped in front of everybody, so everybody reads it. A
@@ -156,6 +169,31 @@ This is not decoration. Cambio is a memory game, and sliding the rest of a hand
 down to fill a gap would move every card its owner had committed to memory —
 punishing them for something that happened to a different card. Penalties grow
 the hand off the end for the same reason, rather than filling a hole in.
+
+### An empty hand keeps playing
+
+**Running out of cards does not end the round and does not end your turn.** You
+hold the best hand there is, and you hold it until Cambio is called or the deck
+runs dry — which means you sit through the rest of the round like everybody
+else, and so do the risks.
+
+Your turn comes round as normal:
+
+- **Draw from the deck**, then discard it — there is nothing to swap it into —
+  and play out whatever power that fires. Peeking at your own card is the one
+  power with nothing to point at, and the server passes over it rather than
+  leaving your turn waiting on a look you cannot take. Every other power works:
+  a nine still reads an opponent, a jack and a king still trade other people's
+  cards around.
+- **Taking the discard top** is closed to you, for want of anywhere to put it.
+- **Calling Cambio** is yours to call like anyone's, and on nothing it is as
+  safe a call as the game has.
+
+And you can still slap — the whole reason to be in the round. Slap a wrong rank
+and the penalty card lands on the end of your hand, which puts you back in with
+one card to lose again. Slap someone else's card correctly and theirs goes on
+the pile, but the card you owe them cannot be collected from a hand with none
+in it, so that debt goes unpaid.
 
 ### The slap stops the table
 
@@ -218,9 +256,9 @@ finger costs one card, not two.
 
 ## Last call
 
-**No round ends on the move that ended it.** Whether it was a hand emptied, the
-last turn after a Cambio call, or a deck that could not be refilled, the move is
-played out in full and then the table stops with the cards still down.
+**No round ends on the move that ended it.** Whether it was the last turn after
+a Cambio call or a draw against an empty deck, the move is played out in full
+and then the table stops with the cards still down.
 
 For a few seconds after that, the only legal move is a slap. That window exists
 because the move that ends a round is the one most worth slapping — the rank
