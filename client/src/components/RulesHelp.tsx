@@ -125,12 +125,10 @@ function Rules({
         <dd>1</dd>
         <dt>2&ndash;10</dt>
         <dd>Face value</dd>
-        <dt>J Q</dt>
-        <dd>10</dd>
         <dt>
-          K<span className="help__suit help__suit--black">&spades;&clubs;</span>
+          J Q K<span className="help__suit help__suit--black">&spades;&clubs;</span>
         </dt>
-        <dd>13</dd>
+        <dd>10</dd>
         <dt>
           K<span className="help__suit help__suit--red">&hearts;&diams;</span>
         </dt>
@@ -198,7 +196,22 @@ function Rules({
       <ul className="help__list">
         <li>Call it instead of drawing. It is your whole turn.</li>
         <li>Everyone else gets one more turn, and then the round ends.</li>
-        <li>Lowest total wins, and you win ties. Call without the lowest and it costs you ten.</li>
+        <li>
+          Lowest hand wins, and you win ties. <strong>Call without the lowest and it costs you ten</strong> &mdash;
+          so a caller sitting on a single ten finishes the round on twenty.
+        </li>
+      </ul>
+
+      <h3 className="help__h">Teams</h3>
+      <ul className="help__list">
+        <li>
+          Join a letter in the lobby and whoever else is on it plays with you. Nothing about a round changes: your
+          cards are yours, you slap for yourself, and you call Cambio for yourself.
+        </li>
+        <li>
+          At the end your hands are <strong>added together</strong>, and the lowest total takes the round. Calling
+          Cambio is still a bet on your own hand, so a partner&rsquo;s good hand does not cover a bad call.
+        </li>
       </ul>
 
       <h3 className="help__h">Last call</h3>

@@ -9,6 +9,7 @@ import type {
   RoomCode,
   RuleConfig,
   SlotView,
+  TeamId,
 } from "@cambio/shared";
 
 export type Seat = {
@@ -28,6 +29,12 @@ export type Seat = {
   initialPeeked: number[];
   ready: boolean;
   calledCambio: boolean;
+  /**
+   * The side this player is counted with at the end, or null to be counted on
+   * their own. Set in the lobby and kept between rounds, since a table that
+   * picked sides generally wants to play another hand as them.
+   */
+  team: TeamId | null;
 };
 
 export type Held = { cardId: CardId; fromDiscard: boolean };
@@ -128,7 +135,16 @@ export type GameState = {
    */
   endingAt: number | null;
   winnerId: PlayerId | null;
+  /** The side that won, or null when the table was not playing teams. */
+  winningTeam: TeamId | null;
   scores: Map<PlayerId, number> | null;
+  /**
+   * The Cambio penalty a settled round charged, and who it was charged to.
+   *
+   * Already inside `scores`; kept separately only so the scoreboard can show
+   * the sum rather than leaving a caller to wonder where the ten came from.
+   */
+  penalty: { playerId: PlayerId; points: number } | null;
 };
 
 /* ---------------------------------------------------------------- knowledge */
@@ -256,6 +272,8 @@ export function viewFor(state: GameState, viewerId: PlayerId): GameView {
     peeked: seat.id === viewerId ? [...seat.initialPeeked] : [],
     calledCambio: seat.calledCambio,
     score: state.scores?.get(seat.id) ?? null,
+    penalty: state.penalty?.playerId === seat.id ? state.penalty.points : 0,
+    team: seat.team,
     slots: seat.hand.map((cardId): SlotView => {
       // A hole stays a hole, so nobody's hand shifts under them mid-round.
       if (cardId === null) return { kind: "gap" };
@@ -305,6 +323,7 @@ export function viewFor(state: GameState, viewerId: PlayerId): GameView {
     slapOpen: slapOpen(state),
     slapLock: lockView(state),
     winnerId: state.winnerId,
+    winningTeam: state.winningTeam,
   };
 }
 

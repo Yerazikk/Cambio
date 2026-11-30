@@ -28,13 +28,17 @@ export function isRed(suit: Suit | null): boolean {
 }
 
 /**
- * Cambio scoring: aces are 1, pips are face value, J/Q are 10, and kings split
- * — black kings are the worst card in the deck at 13, red kings the best at -1.
- * Jokers are 0.
+ * Cambio scoring: aces are 1, pips are face value, and every court card is 10
+ * — except a red king, which is the best card in the deck at -1. Jokers are 0.
+ *
+ * A black king costs the same as a jack, a queen or a ten rather than its
+ * thirteen. The split that matters is the one between the two colours of king,
+ * and pricing the black one above everything else made drawing it a round
+ * lost rather than a hand to play out of.
  */
 export function pointsFor(rank: Rank, suit: Suit | null): number {
   if (rank === "joker") return 0;
-  if (rank === 13) return isRed(suit) ? -1 : 13;
+  if (rank === 13) return isRed(suit) ? -1 : 10;
   if (rank === 11 || rank === 12) return 10;
   return rank;
 }

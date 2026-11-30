@@ -22,8 +22,9 @@ describe("hand scoring", () => {
     expect(score(["H13", "D13"])).toBe(-2);
   });
 
-  it("makes a pair of black kings a disaster", () => {
-    expect(score(["S13", "C13"])).toBe(26);
+  it("prices a black king as a court card, not as a disaster", () => {
+    expect(score(["S13", "C13"])).toBe(20);
+    expect(score(["S13"])).toBe(score(["S11"]));
   });
 
   it("scores jokers as zero", () => {
@@ -76,7 +77,7 @@ describe("settling a round", () => {
     state.cambioCallerId = "ana";
 
     const result = settle(state);
-    expect(result.scores.get("ana")).toBe(23); // 13 + 10
+    expect(result.scores.get("ana")).toBe(20); // a black king's 10, and 10 more
     expect(result.winnerId).toBe("bo"); // bo seats before cy
   });
 
@@ -91,6 +92,11 @@ describe("settling a round", () => {
     expect(settle(state).scores.get("ana")).toBe(30);
   });
 
+  it("leaves no winning team at a table where nobody picked one", () => {
+    const state = fixture({ hands: { ana: ["S5"], bo: ["S1"] }, phase: "finished" });
+    expect(settle(state).winningTeam).toBeNull();
+  });
+
   it("reports raw scores without any penalty applied", () => {
     const state = fixture({ hands: { ana: ["S5"], bo: ["S1"] }, phase: "finished" });
     state.cambioCallerId = "ana";
@@ -98,5 +104,87 @@ describe("settling a round", () => {
     const raw = rawScores(state);
     expect(raw.get("ana")).toBe(5);
     expect(raw.get("bo")).toBe(1);
+  });
+});
+
+describe("settling a round played as teams", () => {
+  it("totals the hands per side, so the lowest total wins rather than the lowest hand", () => {
+    const state = fixture({
+      // Bo holds the best hand at the table, and still loses: ana's 10
+      // outweighs cy's ace.
+      hands: { ana: ["S10"], bo: ["H13"], cy: ["S1"], dee: ["S2"] },
+      teams: { ana: "A", bo: "A", cy: "B", dee: "B" },
+      phase: "finished",
+    });
+
+    const result = settle(state);
+    expect(result.winningTeam).toBe("B");
+    expect(result.winnerId).toBe("cy");
+  });
+
+  it("crowns the best hand inside the winning side", () => {
+    const state = fixture({
+      hands: { ana: ["S2"], bo: ["X0"], cy: ["S9"], dee: ["H9"] },
+      teams: { ana: "A", bo: "A", cy: "B", dee: "B" },
+      phase: "finished",
+    });
+
+    const result = settle(state);
+    expect(result.winningTeam).toBe("A");
+    expect(result.winnerId).toBe("bo"); // the joker, not the deuce
+  });
+
+  it("counts a player who picked no partner as a side of their own", () => {
+    const state = fixture({
+      hands: { ana: ["S6"], bo: ["H6"], cy: ["S5"] },
+      teams: { ana: "A", bo: "A" },
+      phase: "finished",
+    });
+
+    const result = settle(state);
+    // Twelve between the pair of them, against cy's five.
+    expect(result.winningTeam).toBeNull();
+    expect(result.winnerId).toBe("cy");
+  });
+
+  it("treats a team of one as no team at all", () => {
+    const state = fixture({
+      hands: { ana: ["S1"], bo: ["S5"] },
+      teams: { ana: "A" },
+      phase: "finished",
+    });
+
+    const result = settle(state);
+    expect(result.winningTeam).toBeNull();
+    expect(result.winnerId).toBe("ana");
+  });
+
+  it("gives the caller's side the tiebreak, as it would the caller alone", () => {
+    const state = fixture({
+      hands: { ana: ["S3"], bo: ["S4"], cy: ["H3"], dee: ["H4"] },
+      teams: { ana: "A", bo: "A", cy: "B", dee: "B" },
+      phase: "finished",
+    });
+    state.cambioCallerId = "cy";
+
+    const result = settle(state);
+    expect(result.callerPenalised).toBe(false);
+    expect(result.winningTeam).toBe("B");
+  });
+
+  it("penalises a caller who was not lowest even when their side still wins", () => {
+    const state = fixture({
+      hands: { ana: ["S4"], bo: ["S1"], cy: ["S9"], dee: ["H9"] },
+      teams: { ana: "A", bo: "A", cy: "B", dee: "B" },
+      phase: "finished",
+    });
+    state.cambioCallerId = "ana";
+
+    const result = settle(state);
+    // Calling Cambio is a bet on your own hand, so bo's ace does not cover it.
+    expect(result.callerPenalised).toBe(true);
+    expect(result.scores.get("ana")).toBe(14);
+    expect(result.winningTeam).toBe("A"); // 15 against 18, even so
+    expect(result.winnerId).toBe("bo");
   });
 });

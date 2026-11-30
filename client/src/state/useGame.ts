@@ -10,6 +10,7 @@ import type {
   ServerEvent,
   SlotRef,
   TableEventKind,
+  TeamId,
 } from "@cambio/shared";
 import type { Flash } from "../components/Card.js";
 import type { Flight } from "../components/Flights.js";
@@ -79,6 +80,8 @@ export type GameStore = {
   setPowers: (optional: boolean) => void;
   /** Host only, lobby only: whether a slapped card may itself be slapped on. */
   setChainSlaps: (allow: boolean) => void;
+  /** Lobby only, anyone: the side you play for, or null to play for yourself. */
+  setTeam: (team: TeamId | null) => void;
   start: () => void;
   /** Host only: leave the showdown and put the scores up. */
   endGame: () => void;
@@ -148,6 +151,12 @@ export function useGame(): GameStore {
   /** The phase we last saw, so a fresh deal can be told from a normal update. */
   const phaseRef = useRef<Phase | null>(null);
   const namesRef = useRef<Map<PlayerId, string>>(new Map());
+  /**
+   * Who is on which side, for the same reason the names are kept here: the
+   * round-over event arrives on a handler captured once, and reading state
+   * inside it would read it from first render.
+   */
+  const teamsRef = useRef<Map<PlayerId, TeamId | null>>(new Map());
   /**
    * Our own id, in a ref as well as state.
    *
@@ -268,7 +277,10 @@ export function useGame(): GameStore {
           });
           // The table has moved, so whatever was waiting to cross it can go.
           flush();
-          for (const player of event.view.players) namesRef.current.set(player.id, player.name);
+          for (const player of event.view.players) {
+            namesRef.current.set(player.id, player.name);
+            teamsRef.current.set(player.id, player.team);
+          }
           return;
         }
 
@@ -341,6 +353,15 @@ export function useGame(): GameStore {
         }
 
         case "game.over": {
+          const team = event.winningTeam;
+          // Said as a side when the table is playing sides: the hands were
+          // totalled per team, so naming one player would be the wrong answer
+          // to who won even when they held the best hand in it.
+          if (team !== null) {
+            const mine = teamsRef.current.get(meRef.current ?? "") === team;
+            pushToast(mine ? "good" : "info", mine ? "Your team wins the round" : `Team ${team} wins the round`);
+            return;
+          }
           const winner = namesRef.current.get(event.winnerId) ?? "someone";
           const mine = event.winnerId === meRef.current;
           pushToast(mine ? "good" : "info", mine ? "You win the round" : `${winner} wins the round`);
@@ -522,6 +543,7 @@ export function useGame(): GameStore {
       setBack: (back) => send({ t: "lobby.back", back }),
       setPowers: (optional) => send({ t: "lobby.powers", optional }),
       setChainSlaps: (allow) => send({ t: "lobby.chainSlaps", allow }),
+      setTeam: (team) => send({ t: "lobby.team", team }),
       start: () => send({ t: "lobby.start" }),
       endGame: () => send({ t: "lobby.endGame" }),
       restart: () => send({ t: "lobby.restart" }),

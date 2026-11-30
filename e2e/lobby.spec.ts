@@ -155,6 +155,42 @@ test.describe("the lobby", () => {
     for (const player of players) await player.close();
   });
 
+  test("lets players join each other's teams, and shows the whole table who is on what", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo", "Cy"]);
+    const [ana, bo, cy] = players;
+
+    // Everyone starts solo, and it is nobody's choice but their own.
+    for (const player of players) {
+      await expect(player.page.getByTestId("team-solo")).toHaveAttribute("aria-pressed", "true");
+      await expect(player.page.getByTestId("team-A")).toBeEnabled();
+    }
+
+    await bo!.page.getByTestId("team-A").click();
+    // Cy reads Bo's letter off their row and joins it.
+    await expect(cy!.page.getByTestId("team-of-Bo")).toHaveText("A");
+    await cy!.page.getByTestId("team-A").click();
+
+    for (const player of players) {
+      await expect(player.page.getByTestId("team-of-Bo")).toHaveText("A");
+      await expect(player.page.getByTestId("team-of-Cy")).toHaveText("A");
+      await expect(player.page.getByTestId("team-of-Ana")).toHaveCount(0);
+      await expect(player.page.getByTestId("team-hint")).toContainText("totalled per team");
+    }
+
+    // Ana is still solo, and her own picker says so.
+    await expect(ana!.page.getByTestId("team-solo")).toHaveAttribute("aria-pressed", "true");
+    await expect(bo!.page.getByTestId("team-solo")).toHaveAttribute("aria-pressed", "false");
+
+    // ...and the sides are still there once the cards are out.
+    await ana!.page.getByTestId("start-button").click();
+    for (const player of players) {
+      await expect(player.page.getByTestId("ready-button")).toBeVisible();
+      await expect(player.page.getByTestId("seat-team-Bo")).toHaveText("A");
+    }
+
+    for (const player of players) await player.close();
+  });
+
   test("starts the round for everyone at once", async ({ browser }) => {
     const { players } = await seatTable(browser, ["Ana", "Bo"]);
     await players[0]!.page.getByTestId("start-button").click();

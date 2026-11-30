@@ -1,4 +1,5 @@
 import type { Card, CardId, Power } from "./cards.js";
+import type { TeamId } from "./teams.js";
 
 export type PlayerId = string;
 export type RoomCode = string;
@@ -112,6 +113,14 @@ export type ClientMsg =
   | { t: "lobby.powers"; optional: boolean }
   /** Host only, lobby only: whether a slapped card may itself be slapped on. */
   | { t: "lobby.chainSlaps"; allow: boolean }
+  /**
+   * Lobby only: which side I am playing for, or null to play for myself.
+   *
+   * Every player sets their own - not the host - because a team is something
+   * two people agree on and the lobby shows who is on what, so joining
+   * somebody is picking the letter they already hold.
+   */
+  | { t: "lobby.team"; team: TeamId | null }
   | { t: "lobby.start" }
   /**
    * Host only: leave the showdown and put the scores up. The cards stay face
@@ -184,6 +193,16 @@ export type PlayerView = {
   slots: SlotView[];
   /** Populated only once the round is over. */
   score: number | null;
+  /**
+   * The Cambio penalty already folded into `score`, or 0 for everyone else.
+   *
+   * Sent so the scoreboard can show the sum rather than just its answer: a
+   * player who called on a ten and finished on twenty should be able to read
+   * where the other ten came from.
+   */
+  penalty: number;
+  /** Which side they are playing for, or null for themselves. Chosen in the lobby. */
+  team: TeamId | null;
   /** True for the player who called Cambio. */
   calledCambio: boolean;
   /** Set during the study phase: whether they have finished their initial peeks. */
@@ -284,6 +303,12 @@ export type GameView = {
     endsAt: number | null;
   } | null;
   winnerId: PlayerId | null;
+  /**
+   * The side that took the round, or null when the table was not playing
+   * teams. `winnerId` is still the player who held the winning hand within
+   * it, so a seat can be crowned either way.
+   */
+  winningTeam: TeamId | null;
 };
 
 /**
@@ -402,7 +427,13 @@ export type ServerEvent =
    * moment and nobody has to be told what just happened.
    */
   | { t: "table.event"; kind: TableEventKind; byId: PlayerId; slots: SlotRef[] }
-  | { t: "game.over"; scores: { playerId: PlayerId; score: number }[]; winnerId: PlayerId }
+  | {
+      t: "game.over";
+      scores: { playerId: PlayerId; score: number }[];
+      winnerId: PlayerId;
+      /** The side that took it, or null at a table not playing teams. */
+      winningTeam: TeamId | null;
+    }
   | { t: "kicked"; reason: string }
   | { t: "error"; code: ErrorCode; message: string }
   /** Latency probe; the client echoes the nonce back untouched. */

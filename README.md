@@ -43,8 +43,16 @@ be changed at any point, mid-round included. The artwork lives in
 `client/public/backs`; a new back is an SVG dropped in there plus a line in
 `CARD_BACKS` in `shared/src/rules.ts`.
 
-**Scoring.** `A` = 1, pips at face value, `J`/`Q` = 10, a black `K` = 13, a red
-`K` = **-1**, and jokers = 0. The deck is 54 cards.
+**Scoring.** `A` = 1, pips at face value, every court card = 10 - a black `K`
+included - except a red `K` = **-1**, and jokers = 0. The deck is 54 cards.
+
+**Teams.** In the lobby each player picks a letter, `A` to `D`, or stays solo.
+Nothing inside a round changes: hands, slaps and the Cambio call are all still
+individual. At the end the hands on a letter are added together and the lowest
+total takes the round, with a player on no letter counted as a side of one -
+which is why a table that picks no teams needs no special case. Calling Cambio
+is still a bet on your own hand, so its penalty lands on the caller whatever
+their partner holds.
 
 **Slapping.** At any time, if a card in any hand matches the rank of the discard
 top, you can slap it. Hit your own and it goes face up for the whole table and

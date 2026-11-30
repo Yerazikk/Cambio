@@ -3,8 +3,11 @@ import {
   CARD_BACKS,
   DECK_CHOICES,
   MIN_PLAYERS,
+  TEAMS,
+  teamsInPlay,
   type GameView,
   type PlayerId,
+  type TeamId,
 } from "@cambio/shared";
 import { backImageUrl } from "../backs.js";
 import { Crowned } from "../components/Crown.js";
@@ -17,6 +20,8 @@ export type LobbyProps = {
   onBack: (back: string) => void;
   onPowers: (optional: boolean) => void;
   onChainSlaps: (allow: boolean) => void;
+  /** Anyone, not just the host: the side you play for. */
+  onTeam: (team: TeamId | null) => void;
   onStart: () => void;
   onLeave: () => void;
   /** Says the code has been copied, in the place every other notice appears. */
@@ -31,12 +36,20 @@ export function Lobby({
   onBack,
   onPowers,
   onChainSlaps,
+  onTeam,
   onStart,
   onLeave,
   onNotify,
 }: LobbyProps): React.JSX.Element {
   const amHost = view.players.find((p) => p.id === me)?.isHost === true;
   const enough = view.players.length >= MIN_PLAYERS;
+  const myTeam = view.players.find((p) => p.id === me)?.team ?? null;
+  /*
+   * Teams are only worth saying anything about once somebody has a partner.
+   * A letter one player holds alone scores exactly as that player does, so the
+   * hint under the picker reads as the invitation it is until then.
+   */
+  const teamed = teamsInPlay(view.players);
 
   /**
    * The capsule is a button and the code is all that is printed in it, so
@@ -69,6 +82,19 @@ export function Lobby({
           <li key={player.id} className="lobby__player" data-testid={`lobby-player-${player.name}`}>
             <span className="lobby__playerName">
               <Crowned name={player.name} isHost={player.isHost} />
+              {/*
+                The letter a player holds - set in ink when it is yours too.
+                This is what makes joining somebody possible: you read their
+                letter off their row and tap it in the picker below.
+              */}
+              {player.team !== null && (
+                <span
+                  className={`chip chip--team${player.team === myTeam ? " chip--team-mine" : ""}`}
+                  data-testid={`team-of-${player.name}`}
+                >
+                  {player.team}
+                </span>
+              )}
               {player.id === me && <span className="chip chip--quiet">you</span>}
               {!player.connected && <span className="chip chip--quiet">away</span>}
             </span>
@@ -85,6 +111,46 @@ export function Lobby({
           </li>
         ))}
       </ul>
+
+      {/*
+        Your side. Everyone sets their own rather than the host assigning them,
+        because the letters are on the rows above: joining a partner is tapping
+        the one they already hold.
+      */}
+      <section className="setting setting--said" aria-label="Your team">
+        <span className="setting__label">Team</span>
+        <div className="decks__choices" role="group">
+          <button
+            type="button"
+            className={`decks__choice decks__choice--wide${myTeam === null ? " decks__choice--on" : ""}`}
+            aria-pressed={myTeam === null}
+            onClick={() => onTeam(null)}
+            data-testid="team-solo"
+          >
+            Solo
+          </button>
+          {TEAMS.map((team) => {
+            const chosen = myTeam === team;
+            return (
+              <button
+                key={team}
+                type="button"
+                className={`decks__choice decks__choice--team${chosen ? " decks__choice--on" : ""}`}
+                aria-pressed={chosen}
+                onClick={() => onTeam(team)}
+                data-testid={`team-${team}`}
+              >
+                {team}
+              </button>
+            );
+          })}
+        </div>
+        <p className="setting__hint" data-testid="team-hint">
+          {teamed
+            ? "Scores are totalled per team at the end of the round"
+            : "Pick the letter a partner is on and your scores are totalled together"}
+        </p>
+      </section>
 
       <section className="setting" aria-label="Decks in play">
         <span className="setting__label">Decks</span>

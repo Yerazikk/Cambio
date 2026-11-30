@@ -252,6 +252,28 @@ kbd {
   color: var(--faint);
   padding: 0 4px;
 }
+/*
+ * The letter a player's side is called.
+ *
+ * No palette of four team colours, deliberately: this interface spends colour
+ * on three states and nothing else, and a fourth meaning would cost more than
+ * it bought. The letter does the distinguishing, and being on it is said the
+ * way everything chosen is said here - in ink. So your own side reads as an
+ * ink capsule and every other side as a quiet one, which answers the only
+ * question a glance round the table is actually asking.
+ */
+.chip--team {
+  min-width: 24px;
+  justify-content: center;
+  padding: 0 7px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.chip--team-mine {
+  background: var(--ink);
+  color: #fff;
+}
 
 /*
  * The host's crown.
@@ -1994,6 +2016,13 @@ kbd {
   min-width: 0;
   padding: 0 18px;
 }
+/* A stop holding one letter: narrower than a deck count, and never numeric. */
+.decks__choice--team {
+  min-width: 40px;
+  padding: 0 12px;
+  font-variant-numeric: normal;
+  font-weight: 600;
+}
 /*
  * Hover darkens an unchosen stop towards ink. It must exclude the chosen one:
  * `:not(:disabled):hover` outweighs `.decks__choice--on` on specificity, so
@@ -2186,6 +2215,41 @@ kbd {
   margin-top: 0.15rem;
   flex-basis: 100%;
 }
+/*
+ * A team's hands, under the total they add up to.
+ *
+ * Indented behind a hairline rather than boxed: the row above is the result,
+ * and these are the workings. They read as the smaller type of the same list
+ * and not as a list of their own.
+ */
+.over__members {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex-basis: 100%;
+  margin: 0.45rem 0 0.1rem;
+  padding-left: 0.8rem;
+  border-left: 1px solid var(--line);
+}
+.over__member {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+/* Inside a member row the name plate is set down to the workings' size. */
+.over__member .over__name {
+  font: 400 13px/18px var(--sans);
+  color: var(--muted);
+}
+.over__memberScore {
+  font: 400 13px/18px var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  min-width: 2ch;
+  text-align: right;
+}
+
 .over__score {
   font: 300 1.5rem/1.1 var(--sans);
   letter-spacing: -0.02em;
@@ -2602,6 +2666,15 @@ kbd {
   }
   .backs__choices {
     grid-template-columns: repeat(4, 1fr);
+  }
+  /*
+   * Five stops is one more than any other setting has, so on a phone the
+   * letters give up the width first - rather than the track wrapping below
+   * its own label while the shorter settings beside it do not.
+   */
+  .decks__choice--team {
+    min-width: 34px;
+    padding: 0 9px;
   }
   /* On a phone the panel is the screen, so it stops pretending to be a corner. */
   .help {

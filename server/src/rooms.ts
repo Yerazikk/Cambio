@@ -10,12 +10,14 @@ import {
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
   ROOM_REAP_IDLE_MS,
+  isTeamId,
   type Action,
   type EngineAction,
   type ErrorCode,
   type PlayerId,
   type RoomCode,
   type RuleConfig,
+  type TeamId,
 } from "@cambio/shared";
 import { reduce, slapLanded, type Outbound, type ReduceCtx } from "./engine/reduce.js";
 import { addSeat, emptyState, returnToLobby, startRound } from "./engine/setup.js";
@@ -476,6 +478,29 @@ export class RoomManager {
     room.state.version += 1;
     room.lastActivityAt = this.opts.now();
     return { ok: true, chainSlaps: allow };
+  }
+
+  /**
+   * Pick the side you play for, or null to be counted on your own.
+   *
+   * Every player sets their own, host or not: a team is two people agreeing,
+   * and the lobby shows who holds which letter, so joining somebody is picking
+   * theirs. Lobby only - a side the hands are totalled over cannot change once
+   * those hands are being played.
+   */
+  setTeam(code: RoomCode, byPlayerId: PlayerId, team: TeamId | null): Result<{ team: TeamId | null }> {
+    const room = this.rooms.get(code);
+    if (!room) return err("roomNotFound", "that room no longer exists");
+    if (room.state.phase !== "lobby") return err("illegalAction", "teams are picked before the round starts");
+    if (team !== null && !isTeamId(team)) return err("malformed", `there is no team called ${team}`);
+
+    const seat = seatOf(room.state, byPlayerId);
+    if (!seat) return err("sessionInvalid", "you are not seated at this table");
+
+    seat.team = team;
+    room.state.version += 1;
+    room.lastActivityAt = this.opts.now();
+    return { ok: true, team };
   }
 
   /**

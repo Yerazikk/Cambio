@@ -31,7 +31,9 @@ export function emptyState(code: RoomCode, hostId: PlayerId, rules: RuleConfig =
     slapSealedId: null,
     endingAt: null,
     winnerId: null,
+    winningTeam: null,
     scores: null,
+    penalty: null,
   };
 }
 
@@ -103,7 +105,9 @@ export function startRound(state: GameState, rng: Rng): GameState {
     slapSealedId: null,
     endingAt: null,
     winnerId: null,
+    winningTeam: null,
     scores: null,
+    penalty: null,
   };
 }
 
@@ -143,7 +147,9 @@ export function returnToLobby(state: GameState): GameState {
     slapSealedId: null,
     endingAt: null,
     winnerId: null,
+    winningTeam: null,
     scores: null,
+    penalty: null,
   };
 }
 
@@ -156,6 +162,7 @@ export function addSeat(state: GameState, spec: SeatSpec): GameState {
     initialPeeked: [],
     ready: false,
     calledCambio: false,
+    team: null,
   };
   return { ...state, version: state.version + 1, seats: [...state.seats, seat] };
 }

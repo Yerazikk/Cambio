@@ -86,9 +86,9 @@ describe("scoring values", () => {
     expect(pointsFor(12, "H")).toBe(10);
   });
 
-  it("splits the kings: black is the worst card, red is the best", () => {
-    expect(pointsFor(13, "S")).toBe(13);
-    expect(pointsFor(13, "C")).toBe(13);
+  it("splits the kings: a black one costs a court card, a red one is the best in the deck", () => {
+    expect(pointsFor(13, "S")).toBe(10);
+    expect(pointsFor(13, "C")).toBe(10);
     expect(pointsFor(13, "H")).toBe(-1);
     expect(pointsFor(13, "D")).toBe(-1);
   });

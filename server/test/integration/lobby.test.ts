@@ -527,6 +527,83 @@ describe("leaving", () => {
   });
 });
 
+describe("picking teams", () => {
+  it("starts everyone with no team", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    const view = await clients[0]!.waitForState((v) => v.players.length === 2);
+
+    expect(view.players.map((p) => p.team)).toEqual([null, null]);
+  });
+
+  it("shows the whole table who has joined which team", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo", "Cy"]);
+
+    clients[1]!.send({ t: "lobby.team", team: "A" });
+    clients[2]!.send({ t: "lobby.team", team: "A" });
+
+    // Bo and Cy are partners, and Ana - who set the table up - can see it.
+    const view = await clients[0]!.waitForState(
+      (v) => v.players.filter((p) => p.team === "A").length === 2,
+    );
+    expect(view.players.map((p) => p.team)).toEqual([null, "A", "A"]);
+  });
+
+  it("lets a player leave a team again", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.team", team: "B" });
+    await clients[1]!.waitForState((v) => v.players[1]?.team === "B");
+    clients[1]!.send({ t: "lobby.team", team: null });
+
+    const view = await clients[1]!.waitForState((v) => v.players[1]?.team === null);
+    expect(view.players[1]?.team).toBeNull();
+  });
+
+  it("does not need the host: every player picks their own side", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.team", team: "C" });
+    const view = await clients[1]!.waitForState((v) => v.players[1]?.team === "C");
+    expect(view.players[1]?.isHost).toBe(false);
+  });
+
+  it("rejects a team that does not exist", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.team", team: "Z" as "A" });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("malformed");
+  });
+
+  it("refuses to move a side once the hands are dealt", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await startGame(clients);
+
+    clients[0]!.send({ t: "lobby.team", team: "A" });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("illegalAction");
+  });
+
+  it("keeps the sides for the next round", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.team", team: "A" });
+    clients[1]!.send({ t: "lobby.team", team: "A" });
+    await clients[0]!.waitForState((v) => v.players.every((p) => p.team === "A"));
+
+    await startGame(clients);
+    const view = await clients[0]!.waitForState((v) => v.phase !== "lobby");
+    expect(view.players.every((p) => p.team === "A")).toBe(true);
+  });
+});
+
 describe("acting before joining", () => {
   it("rejects a game action from a socket with no seat", async () => {
     h = await harness();

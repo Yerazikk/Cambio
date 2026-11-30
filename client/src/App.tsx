@@ -59,6 +59,7 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
           onBack={game.setBack}
           onPowers={game.setPowers}
           onChainSlaps={game.setChainSlaps}
+          onTeam={game.setTeam}
           onStart={game.start}
           onLeave={game.leave}
           onNotify={game.notify}

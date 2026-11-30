@@ -56,6 +56,7 @@ export function Table(props: TableProps): React.JSX.Element {
 
   const myTurn = view.turnPlayerId === me;
   const mySeat = view.players.find((p) => p.id === me);
+  const myTeam = mySeat?.team ?? null;
   const ownSlots = mySeat?.slots.length ?? 0;
   /*
    * Running out of cards no longer ends the round, so an empty hand is an
@@ -291,6 +292,7 @@ export function Table(props: TableProps): React.JSX.Element {
             onSlot={(slot) => onSlot(placement.player.id, slot)}
             revealFor={revealFor}
             flashFor={flashFor}
+            myTeam={myTeam}
             holding={view.heldBy === placement.player.id}
             heldCard={view.heldBy === placement.player.id ? view.heldCard : null}
             heldFromDiscard={view.heldFromDiscard}
@@ -461,8 +463,7 @@ function prompt(
   }
 
   if (view.phase === "finished") {
-    const winner = view.players.find((p) => p.id === view.winnerId)?.name ?? "nobody";
-    return `Round over - ${winner} wins`;
+    return `Round over - ${winnerLabel(view)} wins`;
   }
   /*
    * Last call says what to do, not what happened: the round is ending and
@@ -471,10 +472,10 @@ function prompt(
    */
   if (view.phase === "lastCall") return "Last call - slap now, or the cards go over";
   if (view.phase === "showdown") {
-    const winner = view.players.find((p) => p.id === view.winnerId)?.name ?? "nobody";
+    const winner = winnerLabel(view);
     const host = view.players.find((p) => p.isHost);
     return host?.id === me
-      ? `${winner === "nobody" ? "Nobody" : winner} wins - end the game when everyone has looked`
+      ? `${winner} wins - end the game when everyone has looked`
       : `${winner} wins - waiting for ${host?.name ?? "the host"} to end the game`;
   }
   if (view.phase === "study") {
@@ -519,4 +520,13 @@ function prompt(
     default:
       return "Your turn";
   }
+}
+
+/**
+ * Who took the round, in the terms it was played on: a side at a table playing
+ * sides, and the player who held the lowest hand otherwise.
+ */
+function winnerLabel(view: GameView): string {
+  if (view.winningTeam !== null) return `Team ${view.winningTeam}`;
+  return view.players.find((p) => p.id === view.winnerId)?.name ?? "Nobody";
 }

@@ -22,9 +22,14 @@ table gets a few seconds to slap before the hands go over — see
 | Ace | 1 |
 | 2–10 | Face value |
 | Jack, Queen | 10 |
-| Black King | 13 |
+| Black King | 10 |
 | Red King | **-1** |
 | Joker | 0 |
+
+A black king costs what a jack, a queen or a ten costs. The split that matters
+is the one between the two colours of king, and pricing the black one above
+every other card in the deck turned drawing it into a round lost rather than a
+hand to be played out of.
 
 A pack is 54 cards. The host picks one to four packs before the round
 starts; more packs means more of every rank in play, so slaps come up far more
@@ -321,9 +326,36 @@ hand is revealed and scored.
 
 - Lowest total wins.
 - The caller wins ties — taking the risk earns the tiebreak.
-- Call without the lowest hand and you take a **10-point penalty**.
+- Call without the lowest hand and you take a **10-point penalty**. So a caller
+  holding nothing but a ten finishes the round on twenty: the hand, and the
+  price of having been wrong about it.
 
 Slapping stays live through the final turns.
+
+## Teams
+
+A table may play as sides. In the lobby each player picks a letter — **A** to
+**D** — or stays solo, and every player picks their own: the lobby prints the
+letter each seat holds, so joining somebody is tapping theirs.
+
+Nothing inside a round changes. You hold your own cards, you slap for
+yourself, and you call Cambio for yourself. What changes is the count at the
+end:
+
+- The hands on a letter are **added together**, and the lowest total takes the
+  round.
+- A player on no letter is a side of one, which is why a table that picks no
+  teams needs no special case: it is every player as their own side, and that
+  is the ordinary game.
+- A letter only one player holds is not a team either — it would score exactly
+  as that player does alone.
+- Ties go to the caller's side, exactly as they go to a caller playing alone.
+- **Calling Cambio is still a bet on your own hand.** A caller who was not
+  lowest at the table takes the penalty whether or not their partner's hand
+  saves the side.
+
+The sides are kept between rounds, so a table that picked partners can play
+another hand as them without picking again.
 
 ## The controls
 

@@ -1,4 +1,4 @@
-import type { Card, PlayerId } from "@cambio/shared";
+import type { Card, PlayerId, TeamId } from "@cambio/shared";
 import { CardFace, type Flash } from "./Card.js";
 import { handPlace, type Placement } from "../seating.js";
 
@@ -12,6 +12,8 @@ export type SeatProps = {
   revealFor: (ownerId: PlayerId, slot: number) => Card | null;
   /** The move this slot is in the middle of, if any. */
   flashFor: (ownerId: PlayerId, slot: number) => Flash | null;
+  /** The viewer's own side, so a partner's letter can be told from a rival's. */
+  myTeam: TeamId | null;
   /** Set while this player has a card off the pile in their hand. */
   holding: boolean;
   /** The held card's face, where this viewer is entitled to it. */
@@ -41,6 +43,7 @@ export function Seat({
   onSlot,
   revealFor,
   flashFor,
+  myTeam,
   holding,
   heldCard,
   heldFromDiscard,
@@ -96,6 +99,22 @@ export function Seat({
         */}
         <span className="seat__name">
           {player.name}
+          {/*
+            The side they are on, where the table has sides.
+
+            The host's crown is deliberately not here - who set the table up
+            stops mattering once it is dealt - but a partner does not: with
+            the scores totalled per side, which letter a seat holds is part of
+            reading the table, and there is nowhere else in a round to see it.
+          */}
+          {player.team !== null && (
+            <span
+              className={`chip chip--team${player.team === myTeam ? " chip--team-mine" : ""}`}
+              data-testid={`seat-team-${player.name}`}
+            >
+              {player.team}
+            </span>
+          )}
           {isYou && <span className="chip chip--quiet">you</span>}
         </span>
         <span className="seat__meta">

@@ -871,12 +871,20 @@ function settleRound(state: GameState, out: Outbound[]): void {
   const result = settle(state);
   state.scores = result.scores;
   state.winnerId = result.winnerId;
+  state.winningTeam = result.winningTeam;
+  // Kept beside the scores so the scoreboard can print the sum: a caller who
+  // finished on twenty off a single ten should be able to see the other ten.
+  state.penalty =
+    result.callerPenalised && state.cambioCallerId !== null
+      ? { playerId: state.cambioCallerId, points: state.rules.cambioPenalty }
+      : null;
 
   out.push({
     to: "all",
     event: {
       t: "game.over",
       winnerId: result.winnerId,
+      winningTeam: result.winningTeam,
       scores: [...result.scores.entries()].map(([playerId, score]) => ({ playerId, score })),
     },
   });

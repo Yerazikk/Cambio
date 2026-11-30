@@ -8,6 +8,7 @@ import {
   type Phase,
   type RuleConfig,
   type SlotView,
+  type TeamId,
 } from "@cambio/shared";
 import { orderedCambioDeck } from "../src/deck.js";
 import type { GameState, Seat } from "../src/engine/state.js";
@@ -27,6 +28,8 @@ export type Fixture = {
    * for a hole - a place a card has been slapped out of.
    */
   hands: Record<PlayerId, (CardId | null)[]>;
+  /** Who plays for which side, for the team-scoring tests. Everyone is solo by default. */
+  teams?: Record<PlayerId, TeamId>;
   /** Top of the discard pile is the LAST element. */
   discard?: CardId[];
   /** Next card drawn is the LAST element, so `pop()` takes it. */
@@ -55,6 +58,7 @@ export function fixture(spec: Fixture): GameState {
     initialPeeked: [],
     ready: true,
     calledCambio: false,
+    team: spec.teams?.[id] ?? null,
   }));
 
   const used = [
@@ -94,7 +98,9 @@ export function fixture(spec: Fixture): GameState {
     slapSealedId: null,
     endingAt: null,
     winnerId: null,
+    winningTeam: null,
     scores: null,
+    penalty: null,
   };
 }
 

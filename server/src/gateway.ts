@@ -226,6 +226,21 @@ export function createGateway<S>(opts: GatewayOptions<S>): Gateway<S> {
         return;
       }
 
+      case "lobby.team": {
+        const binding = bySocket.get(socket);
+        if (!binding) {
+          fail(socket, "sessionInvalid", "join a table first");
+          return;
+        }
+        const result = manager.setTeam(binding.code, binding.playerId, msg.team);
+        if (!result.ok) {
+          fail(socket, result.code, result.message);
+          return;
+        }
+        broadcastState(binding.code);
+        return;
+      }
+
       case "lobby.endGame": {
         const binding = bySocket.get(socket);
         if (!binding) {
