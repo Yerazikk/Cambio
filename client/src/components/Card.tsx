@@ -39,15 +39,20 @@ export type CardFaceProps = {
 const FLIP_MS = 560;
 
 /**
- * The red kings are printed rather than set in type: they are the two best
- * cards in the deck at -1 apiece, and a face you recognise across the table
- * is worth more than a letter and a pip. The artwork carries its own corner
- * Ks, so it stands in for the whole front rather than sitting behind it.
+ * The cards that are printed rather than set in type. Both are cards you want
+ * to know on sight: the red kings are the best in the deck at -1 apiece, and
+ * a joker is the 0 that ends a round. A face you recognise across the table
+ * is worth more than a letter and a pip.
+ *
+ * Each piece of art carries its own corner marks, so it stands in for the
+ * whole front rather than sitting behind the rank and suit. A card with no
+ * portrait falls through to the printed face, which is still every other
+ * card in the deck.
  */
-const RED_KING_ART = "/faces/king-kevin.jpg";
-
-function isRedKing(card: Card): boolean {
-  return card.rank === 13 && isRed(card.suit);
+function portraitFor(card: Card): string | null {
+  if (card.rank === "joker") return "/faces/joker.png";
+  if (card.rank === 13 && isRed(card.suit)) return "/faces/king-kevin.jpg";
+  return null;
 }
 
 /**
@@ -95,6 +100,7 @@ export function CardFace({
   if (face !== null && isRed(face.suit)) classes.push("card--red");
   if (flash !== null) classes.push(`card--did-${flash}`);
 
+  const portrait = face === null ? null : portraitFor(face);
   const interactive = onClick !== undefined && (state === "targetable" || state === "slap" || state === "selected");
   const described = card === null ? "face-down card" : `${cardLabel(card)}, worth ${card.points}`;
 
@@ -102,10 +108,8 @@ export function CardFace({
     <>
       <span className="card__inner">
         <span className="card__face card__face--front">
-          {face === null ? null : isRedKing(face) ? (
-            <img className="card__portrait" src={RED_KING_ART} alt="" aria-hidden="true" />
-          ) : face.rank === "joker" ? (
-            <span className="card__joker">JOKER</span>
+          {face === null ? null : portrait !== null ? (
+            <img className="card__portrait" src={portrait} alt="" aria-hidden="true" />
           ) : (
             <>
               <span className="card__rank">{rankLabel(face.rank)}</span>
