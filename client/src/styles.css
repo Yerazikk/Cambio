@@ -2823,6 +2823,62 @@ kbd {
   }
 }
 
+/* --------------------------------------------------------------- confetti */
+
+/*
+ * A shower of paper, for a round won and for the table's own joke.
+ *
+ * Fixed over everything and deaf to the pointer: it is the one thing on this
+ * screen that is purely decoration, so it must never stand between a player
+ * and a card. It sits above the rule book's pip, because paper falls in
+ * front of furniture, and it clears itself up - the component unmounts when
+ * the last piece has left the bottom of the window.
+ */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  pointer-events: none;
+}
+/*
+ * One piece. A capsule rather than a rectangle, like everything else here,
+ * and it carries its own fall: where it starts across the window, how far it
+ * leans on the way down, how fast, how late and how much it turns.
+ */
+.confetti__bit {
+  position: absolute;
+  top: -6vh;
+  left: var(--x);
+  width: 7px;
+  height: 12px;
+  border-radius: var(--r-pill);
+  background: var(--tint);
+  animation: confetti-fall var(--fall) var(--ease-io) var(--delay) both;
+}
+/* The joke, printed: sixes and sevens rather than paper. */
+.confetti__bit--num {
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--tint);
+  font: 500 19px/1 var(--sans);
+  letter-spacing: 0;
+}
+@keyframes confetti-fall {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  8% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(var(--drift), 112vh, 0) rotate(var(--spin));
+  }
+}
+
 /* -------------------------------------------------------------- stillness */
 
 /*

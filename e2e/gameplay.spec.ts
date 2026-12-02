@@ -185,6 +185,35 @@ test.describe("calling Cambio", () => {
     for (const player of players) await player.close();
   });
 
+  /*
+   * Winning is the one celebration every table gets, fun mode or not - it is
+   * the result, not decoration. With fun mode off it is also the only one, so
+   * exactly one screen should have paper on it: the winner's.
+   */
+  test("throws confetti on the winner's screen and nobody else's", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    await players[0]!.page.getByTestId("fun-off").click();
+    await expect(players[0]!.page.getByTestId("fun-off")).toHaveAttribute("aria-pressed", "true");
+
+    await startRound(players);
+    await playSafeTurn(players);
+    await callCambio(players);
+    await playUntilRoundEnds(players);
+
+    // The showdown: the cards are over, the result is settled, the paper is up.
+    await expect(players[0]!.page.getByTestId("end-game")).toBeVisible({ timeout: 20_000 });
+    const showering = await Promise.all(players.map((p) => p.page.locator(".confetti").count()));
+    expect(showering.filter((count) => count > 0)).toHaveLength(1);
+
+    // And it is the winner who got it, which the showdown says out loud.
+    const winner = players[showering.findIndex((count) => count > 0)]!;
+    await expect(winner.page.getByTestId("prompt")).toContainText(
+      new RegExp(`(${winner.name}|you|your team) wins`, "i"),
+    );
+
+    for (const player of players) await player.close();
+  });
+
   test("hides the Cambio button once it has been called", async ({ browser }) => {
     const { players } = await seatTable(browser, ["Ana", "Bo", "Cy"]);
     await startRound(players);

@@ -1,5 +1,6 @@
 import {
   DEFAULT_BACK,
+  FUN_MODE,
   DEFAULT_RULES,
   type Card,
   type CardId,
@@ -82,6 +83,7 @@ export function fixture(spec: Fixture): GameState {
     version: 0,
     rules: { ...DEFAULT_RULES, ...spec.rules },
     back: DEFAULT_BACK,
+    funMode: FUN_MODE,
     phase: spec.phase ?? "awaitingAction",
     seats,
     hostId: spec.hostId ?? first,

@@ -114,6 +114,11 @@ export type ClientMsg =
   /** Host only, lobby only: whether a slapped card may itself be slapped on. */
   | { t: "lobby.chainSlaps"; allow: boolean }
   /**
+   * Host only: whether the table wears its character. Allowed at any point,
+   * like the card back - it changes how the cards look and nothing else.
+   */
+  | { t: "lobby.funMode"; fun: boolean }
+  /**
    * Lobby only: which side I am playing for, or null to play for myself.
    *
    * Every player sets their own - not the host - because a team is something
@@ -273,6 +278,12 @@ export type GameView = {
   chainSlaps: boolean;
   /** The card back every face-down card wears. Cosmetic, and the host's choice. */
   back: string;
+  /**
+   * Whether the table is in fun mode: portraits on the jokers and the red
+   * kings, and a shower of sixes and sevens for a player holding both. Pure
+   * decoration, the host's choice, and on unless they turn it off.
+   */
+  funMode: boolean;
   /** Cards left face down to draw from. */
   deckCount: number;
   discardTop: Card | null;

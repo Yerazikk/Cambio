@@ -126,6 +126,19 @@ export const CARD_BACKS: readonly CardBack[] = [
 /** The back a new table starts with. */
 export const DEFAULT_BACK = "navy-geometric";
 
+/**
+ * Fun mode: the table with its character on.
+ *
+ * On, a joker and a red king are printed as portraits rather than set in
+ * type, and the cards celebrate - a hand holding a six and a seven showers
+ * the player who holds it, and nobody else. Off, every card is the plain
+ * printed face and the only celebration is the one for winning, which is not
+ * decoration: it says who took the round.
+ *
+ * On by default, because it is the table this game has always dealt.
+ */
+export const FUN_MODE = true;
+
 export function isCardBack(id: string): boolean {
   return CARD_BACKS.some((back) => back.id === id);
 }

@@ -256,6 +256,21 @@ export function createGateway<S>(opts: GatewayOptions<S>): Gateway<S> {
         return;
       }
 
+      case "lobby.funMode": {
+        const binding = bySocket.get(socket);
+        if (!binding) {
+          fail(socket, "sessionInvalid", "join a table first");
+          return;
+        }
+        const result = manager.setFunMode(binding.code, binding.playerId, msg.fun);
+        if (!result.ok) {
+          fail(socket, result.code, result.message);
+          return;
+        }
+        broadcastState(binding.code);
+        return;
+      }
+
       case "lobby.peeks": {
         const binding = bySocket.get(socket);
         if (!binding) {

@@ -265,6 +265,27 @@ test.describe("the lobby", () => {
     for (const player of players) await player.close();
   });
 
+  test("lets the host take the table's character off, for everyone", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    // On is the table as it deals: portraits on the jokers and the red kings.
+    for (const player of players) {
+      await expect(player.page.getByTestId("fun-on")).toHaveAttribute("aria-pressed", "true");
+    }
+    // And it is the host's switch, like the card back.
+    await expect(bo!.page.getByTestId("fun-off")).toBeDisabled();
+
+    await ana!.page.getByTestId("fun-off").click();
+
+    for (const player of players) {
+      await expect(player.page.getByTestId("fun-off")).toHaveAttribute("aria-pressed", "true");
+      await expect(player.page.getByTestId("fun-hint")).toContainText("Plain printed cards");
+    }
+
+    for (const player of players) await player.close();
+  });
+
   test("prints the build in the corner of every screen", async ({ browser }) => {
     const host = await Player.open(browser, "Ana");
     await expect(host.page.getByTestId("app-version")).toHaveText("v1.0.2");

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { cardLabel, isRed, rankLabel, suitSymbol, type Card } from "@cambio/shared";
+import { useFun } from "../fun.js";
 
 /**
  * A move this card is in the middle of, played as an animation. These are the
@@ -47,7 +48,8 @@ const FLIP_MS = 560;
  * Each piece of art carries its own corner marks, so it stands in for the
  * whole front rather than sitting behind the rank and suit. A card with no
  * portrait falls through to the printed face, which is still every other
- * card in the deck.
+ * card in the deck - and so does every card at a table with fun mode off,
+ * where the deck is set in type from end to end.
  */
 function portraitFor(card: Card): string | null {
   if (card.rank === "joker") return "/faces/joker.png";
@@ -79,6 +81,9 @@ export function CardFace({
   dealIndex,
   place,
 }: CardFaceProps): React.JSX.Element {
+  // Whether this table is wearing its character, which decides whether a
+  // joker and a red king are printed or set in type.
+  const fun = useFun();
   /*
    * The face to print on the front, which outlives the card by one flip. The
    * server shows a peeked card once and then takes it away; without this the
@@ -100,7 +105,7 @@ export function CardFace({
   if (face !== null && isRed(face.suit)) classes.push("card--red");
   if (flash !== null) classes.push(`card--did-${flash}`);
 
-  const portrait = face === null ? null : portraitFor(face);
+  const portrait = face === null || !fun ? null : portraitFor(face);
   const interactive = onClick !== undefined && (state === "targetable" || state === "slap" || state === "selected");
   const described = card === null ? "face-down card" : `${cardLabel(card)}, worth ${card.points}`;
 

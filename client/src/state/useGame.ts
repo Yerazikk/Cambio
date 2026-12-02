@@ -80,6 +80,8 @@ export type GameStore = {
   setPowers: (optional: boolean) => void;
   /** Host only, lobby only: whether a slapped card may itself be slapped on. */
   setChainSlaps: (allow: boolean) => void;
+  /** Host only, any time: whether the cards wear their portraits and the table celebrates. */
+  setFunMode: (fun: boolean) => void;
   /** Lobby only, anyone: the side you play for, or null to play for yourself. */
   setTeam: (team: TeamId | null) => void;
   /** Lobby only, anyone: how many cards over the usual four to deal you. */
@@ -551,6 +553,7 @@ export function useGame(): GameStore {
       setBack: (back) => send({ t: "lobby.back", back }),
       setPowers: (optional) => send({ t: "lobby.powers", optional }),
       setChainSlaps: (allow) => send({ t: "lobby.chainSlaps", allow }),
+      setFunMode: (fun) => send({ t: "lobby.funMode", fun }),
       setTeam: (team) => send({ t: "lobby.team", team }),
       setExtraCards: (extra) => send({ t: "lobby.extraCards", extra }),
       setPeeks: (peeks) => send({ t: "lobby.peeks", peeks }),

@@ -89,6 +89,8 @@ export type GameState = {
    * so it lives beside the rules rather than in them.
    */
   back: string;
+  /** Whether the cards wear their portraits and the table throws confetti. */
+  funMode: boolean;
   phase: Phase;
   /** Bumped on every accepted mutation. See GameView.version. */
   version: number;
@@ -329,6 +331,7 @@ export function viewFor(state: GameState, viewerId: PlayerId): GameView {
     optionalPowers: state.rules.optionalPowers,
     chainSlaps: state.rules.chainSlaps,
     back: state.back,
+    funMode: state.funMode,
     deckCount: state.deck.length,
     discardTop: discardTopCard(state),
     discardCount: state.discard.length,

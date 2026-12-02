@@ -591,6 +591,25 @@ export class RoomManager {
     return { ok: true, back };
   }
 
+  /**
+   * Turn the table's character on or off.
+   *
+   * Allowed at any point, like the card back and for the same reason: it
+   * changes what the cards look like and what happens when a round is won,
+   * and neither of those is a card anybody is holding.
+   */
+  setFunMode(code: RoomCode, byPlayerId: PlayerId, fun: boolean): Result<{ funMode: boolean }> {
+    const room = this.rooms.get(code);
+    if (!room) return err("roomNotFound", "that room no longer exists");
+    if (room.state.hostId !== byPlayerId) return err("notHost", "only the host can change the cards");
+    if (typeof fun !== "boolean") return err("malformed", "fun mode is either on or off");
+
+    room.state.funMode = fun;
+    room.state.version += 1;
+    room.lastActivityAt = this.opts.now();
+    return { ok: true, funMode: fun };
+  }
+
   start(code: RoomCode, byPlayerId: PlayerId): Result<{ out: Outbound[] }> {
     const room = this.rooms.get(code);
     if (!room) return err("roomNotFound", "that room no longer exists");

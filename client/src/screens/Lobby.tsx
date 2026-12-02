@@ -26,6 +26,8 @@ export type LobbyProps = {
   onBack: (back: string) => void;
   onPowers: (optional: boolean) => void;
   onChainSlaps: (allow: boolean) => void;
+  /** Host only: whether the cards wear their portraits and the table celebrates. */
+  onFunMode: (fun: boolean) => void;
   /** Anyone, not just the host: the side you play for. */
   onTeam: (team: TeamId | null) => void;
   /** Anyone, not just the host: how many cards over the usual four to be dealt. */
@@ -46,6 +48,7 @@ export function Lobby({
   onBack,
   onPowers,
   onChainSlaps,
+  onFunMode,
   onTeam,
   onExtraCards,
   onPeeks,
@@ -440,6 +443,47 @@ export function Lobby({
               />
             );
           })}
+        </div>
+      </section>
+
+      {/*
+        The table with its character on: portraits on the jokers and the red
+        kings, and a shower of sixes and sevens for whoever ends the round
+        holding both. Off is the plain deck, set in type end to end - and the
+        round is still won with confetti, because that one is not decoration,
+        it is the result.
+      */}
+      <section className="setting" aria-label="Fun mode">
+        <SettingName
+          label="Fun"
+          say={
+            view.funMode
+              ? "Character cards, and confetti for a six and a seven"
+              : "Plain printed cards, and confetti only for the winner"
+          }
+          testId="fun-hint"
+        />
+        <div className="decks__choices" role="group">
+          <button
+            type="button"
+            className={`decks__choice decks__choice--wide${view.funMode ? " decks__choice--on" : ""}`}
+            aria-pressed={view.funMode}
+            disabled={!amHost}
+            onClick={() => onFunMode(true)}
+            data-testid="fun-on"
+          >
+            On
+          </button>
+          <button
+            type="button"
+            className={`decks__choice decks__choice--wide${view.funMode ? "" : " decks__choice--on"}`}
+            aria-pressed={!view.funMode}
+            disabled={!amHost}
+            onClick={() => onFunMode(false)}
+            data-testid="fun-off"
+          >
+            Off
+          </button>
         </div>
       </section>
 

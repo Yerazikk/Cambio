@@ -752,6 +752,63 @@ describe("asking for extra cards", () => {
  * it behaves like the first half: your own to set, nobody else's to touch,
  * capped by the hand you will actually be dealt, and spent at the deal.
  */
+/*
+ * Fun mode is the card back's sort of setting: the host's, cosmetic, and
+ * allowed at any point, because what it changes is what the cards look like
+ * and what happens when a round is won.
+ */
+describe("fun mode", () => {
+  it("starts on, which is the table this game deals", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    const view = await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    expect(view.funMode).toBe(true);
+  });
+
+  it("lets the host turn it off for the whole table", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    clients[0]!.send({ t: "lobby.funMode", fun: false });
+
+    for (const client of clients) {
+      const view = await client.waitForState((v) => v.funMode === false);
+      expect(view.funMode).toBe(false);
+    }
+  });
+
+  it("can be switched mid-round - it gives nothing away", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await startGame(clients);
+
+    clients[0]!.send({ t: "lobby.funMode", fun: false });
+    const view = await clients[1]!.waitForState((v) => v.funMode === false);
+    expect(view.phase).not.toBe("lobby");
+  });
+
+  it("lets nobody but the host switch it", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    clients[1]!.send({ t: "lobby.funMode", fun: false });
+    const error = await clients[1]!.next("error");
+    expect(error.code).toBe("notHost");
+    expect(clients[1]!.latestState()?.funMode).toBe(true);
+  });
+
+  it("refuses anything that is not on or off", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.funMode", fun: "yes" } as never);
+    expect((await clients[0]!.next("error")).code).toBe("malformed");
+  });
+});
+
 describe("choosing how much to study", () => {
   it("starts everyone on the usual two", async () => {
     h = await harness();

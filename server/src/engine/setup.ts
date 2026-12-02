@@ -1,4 +1,12 @@
-import { DEFAULT_BACK, DEFAULT_RULES, type CardId, type PlayerId, type RoomCode, type RuleConfig } from "@cambio/shared";
+import {
+  DEFAULT_BACK,
+  DEFAULT_RULES,
+  FUN_MODE,
+  type CardId,
+  type PlayerId,
+  type RoomCode,
+  type RuleConfig,
+} from "@cambio/shared";
 import { genCambioDeck, shuffle } from "../deck.js";
 import type { Rng } from "../rng.js";
 import type { GameState, Seat } from "./state.js";
@@ -10,6 +18,7 @@ export function emptyState(code: RoomCode, hostId: PlayerId, rules: RuleConfig =
     code,
     rules,
     back: DEFAULT_BACK,
+    funMode: FUN_MODE,
     phase: "lobby",
     version: 0,
     seats: [],
