@@ -1955,27 +1955,89 @@ kbd {
   padding: 0.9rem 0;
   border-bottom: 1px solid var(--line);
 }
-.setting__label {
+.setting__label,
+.setting__name {
   font: 500 12px/16px var(--sans);
   letter-spacing: 0;
   color: var(--muted);
   flex: 0 0 4.5rem;
 }
-.setting__hint {
-  margin: 0 0 0 auto;
-  font: 400 13px/18px var(--sans);
-  color: var(--muted);
-  text-align: right;
+/*
+ * The name of a setting that has something to say.
+ *
+ * It is the label, unchanged to look at, carrying its sentence out of the
+ * layout and behind the pointer: the explanations used to sit under the
+ * controls, five lines of them, on a screen that is mostly a list of names.
+ * `help` rather than `pointer` because there is nothing to press here - the
+ * cursor is the only thing telling you the name has more in it.
+ */
+.setting__name {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: help;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 120ms var(--ease-io);
+}
+.setting__name:hover,
+.setting__name:focus-visible {
+  color: var(--ink);
+}
+.setting__name:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--gl-ring);
 }
 /*
- * A setting whose hint is a sentence rather than a count. It drops to its own
- * line and reads from the left, because a sentence that wraps while right
- * aligned leaves its last word stranded out on the margin.
+ * What a setting does. The same ink pill the crown wears to say "host", and
+ * said the same way: it waits for the pointer, it never takes a click, and it
+ * stands out of the flow so that showing it moves nothing on the screen.
+ *
+ * Left aligned to the name and wrapping rather than nowrap, because these are
+ * sentences rather than the crown's one word, and a capsule long enough to
+ * hold one on a single line would run off a phone.
  */
-.setting--said .setting__hint {
-  flex: 1 0 100%;
-  margin: 0.1rem 0 0;
+.setting__say {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.5em);
+  z-index: 4;
+  width: max-content;
+  max-width: min(21rem, 70vw);
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: #fff;
+  font: 400 11px/15px var(--sans);
+  letter-spacing: 0;
   text-align: left;
+  box-shadow: var(--e2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms var(--ease-io);
+}
+/*
+ * `:active` is for the phone, where there is no pointer to hover with: a
+ * finger held on the name reads it.
+ */
+.setting__name:hover .setting__say,
+.setting__name:focus-visible .setting__say,
+.setting__name:active .setting__say {
+  opacity: 1;
+}
+/*
+ * The one line that stays on the screen. A deal that does not fit is why the
+ * round will not start, so it is ember - the colour of something needing you
+ * - and it takes its own line under the control rather than hiding behind a
+ * name nobody has a reason to point at yet.
+ */
+.setting__warn {
+  flex: 1 0 100%;
+  margin: 0.15rem 0 0;
+  font: 400 13px/18px var(--sans);
+  color: var(--needs);
 }
 
 /*

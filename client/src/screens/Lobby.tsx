@@ -55,7 +55,7 @@ export function Lobby({
   /*
    * Teams are only worth saying anything about once somebody has a partner.
    * A letter one player holds alone scores exactly as that player does, so the
-   * hint under the picker reads as the invitation it is until then.
+   * line behind the name reads as the invitation it is until then.
    */
   const teamed = teamsInPlay(view.players);
 
@@ -63,7 +63,7 @@ export function Lobby({
    * Extra cards, and whether the deck can stand any more of them.
    *
    * `left` is what the deal would leave to play the round out of, which is
-   * worth printing: extra cards come off the same deck everybody draws from,
+   * worth saying: extra cards come off the same deck everybody draws from,
    * so a table that loads up on them is also shortening the round.
    */
   const myExtra = view.players.find((p) => p.id === me)?.extraCards ?? 0;
@@ -151,8 +151,16 @@ export function Lobby({
         because the letters are on the rows above: joining a partner is tapping
         the one they already hold.
       */}
-      <section className="setting setting--said" aria-label="Your team">
-        <span className="setting__label">Team</span>
+      <section className="setting" aria-label="Your team">
+        <SettingName
+          label="Team"
+          say={
+            teamed
+              ? "Scores are totalled per team at the end of the round"
+              : "Pick the letter a partner is on and your scores are totalled together"
+          }
+          testId="team-hint"
+        />
         <div className="decks__choices" role="group">
           <button
             type="button"
@@ -179,11 +187,6 @@ export function Lobby({
             );
           })}
         </div>
-        <p className="setting__hint" data-testid="team-hint">
-          {teamed
-            ? "Scores are totalled per team at the end of the round"
-            : "Pick the letter a partner is on and your scores are totalled together"}
-        </p>
       </section>
 
       {/*
@@ -191,8 +194,16 @@ export function Lobby({
         you nudge up until the hand feels hard enough, and the two buttons say
         which way without needing to read a number off a track first.
       */}
-      <section className="setting setting--said" aria-label="Your extra cards">
-        <span className="setting__label">Extras</span>
+      <section className="setting" aria-label="Your extra cards">
+        <SettingName
+          label="Extras"
+          say={
+            myExtra === 0
+              ? `Deal yourself more than four and you still only study ${INITIAL_PEEKS} of them`
+              : `${HAND_SIZE + myExtra} to remember, still ${INITIAL_PEEKS} to study — ${left} left in the deck`
+          }
+          testId="extra-hint"
+        />
         <div className="decks__choices" role="group">
           <button
             type="button"
@@ -218,17 +229,21 @@ export function Lobby({
             +
           </button>
         </div>
-        <p className="setting__hint" data-testid="extra-hint">
-          {!dealFitsNow
-            ? "Not enough cards in the deck for these hands - add a deck, or give some back"
-            : myExtra === 0
-              ? `Deal yourself more than four and you still only study ${INITIAL_PEEKS} of them`
-              : `${HAND_SIZE + myExtra} to remember, still ${INITIAL_PEEKS} to study — ${left} left in the deck`}
-        </p>
+        {/*
+          The one line that does not go behind a name. Everything else here
+          describes a setting, and a description is read once; this is the
+          reason the round will not start, and a reason you have to point at
+          to find is a dead end.
+        */}
+        {!dealFitsNow && (
+          <p className="setting__warn" data-testid="deal-warning">
+            Not enough cards in the deck for these hands - add a deck, or give some back
+          </p>
+        )}
       </section>
 
       <section className="setting" aria-label="Decks in play">
-        <span className="setting__label">Decks</span>
+        <SettingName label="Decks" say={`${view.decks * CARDS_PER_DECK} cards in play`} testId="decks-hint" />
         <div className="decks__choices" role="group">
           {DECK_CHOICES.map((count) => {
             const chosen = view.decks === count;
@@ -247,9 +262,6 @@ export function Lobby({
             );
           })}
         </div>
-        <p className="setting__hint" data-testid="decks-hint">
-          {view.decks * CARDS_PER_DECK} cards
-        </p>
       </section>
 
       {/*
@@ -258,8 +270,16 @@ export function Lobby({
         looks like, so it says what each choice means rather than leaving the
         host to find out mid-round.
       */}
-      <section className="setting setting--said" aria-label="Powers">
-        <span className="setting__label">Powers</span>
+      <section className="setting" aria-label="Powers">
+        <SettingName
+          label="Powers"
+          say={
+            view.optionalPowers
+              ? "A power you trigger may be waved away"
+              : "Discard from the deck and you use what the card does"
+          }
+          testId="powers-hint"
+        />
         <div className="decks__choices" role="group">
           <button
             type="button"
@@ -282,11 +302,6 @@ export function Lobby({
             Optional
           </button>
         </div>
-        <p className="setting__hint" data-testid="powers-hint">
-          {view.optionalPowers
-            ? "A power you trigger may be waved away"
-            : "Discard from the deck and you use what the card does"}
-        </p>
       </section>
 
       {/*
@@ -294,8 +309,16 @@ export function Lobby({
         is the plainer game: one slap settles one card, and the next one has
         to wait for a card played off somebody's turn.
       */}
-      <section className="setting setting--said" aria-label="Slapping">
-        <span className="setting__label">Slapping</span>
+      <section className="setting" aria-label="Slapping">
+        <SettingName
+          label="Slapping"
+          say={
+            view.chainSlaps
+              ? "A slapped card can be slapped on in turn"
+              : "A slapped card closes the pile until someone plays over it"
+          }
+          testId="slaps-hint"
+        />
         <div className="decks__choices" role="group">
           <button
             type="button"
@@ -318,11 +341,6 @@ export function Lobby({
             Chained
           </button>
         </div>
-        <p className="setting__hint" data-testid="slaps-hint">
-          {view.chainSlaps
-            ? "A slapped card can be slapped on in turn"
-            : "A slapped card closes the pile until someone plays over it"}
-        </p>
       </section>
 
       <section className="backs" aria-label="Card back">
@@ -373,5 +391,38 @@ export function Lobby({
         </button>
       </div>
     </main>
+  );
+}
+
+/**
+ * A setting's name, with what the setting does kept behind it.
+ *
+ * Every one of these settings used to print its sentence under its control,
+ * which is five lines of explanation on a screen whose real content is a list
+ * of names - and a sentence you have read once you do not need again. So the
+ * name holds it: point at "Extras" and it says what extras are, in the same
+ * ink pill the crown wears to say "host".
+ *
+ * It is a button so a keyboard can reach it and a tap can open it, and it
+ * does nothing at all when pressed - there is nothing here to press, only
+ * something to point at. The sentence sits inside the button rather than
+ * beside it, so a screen reader reads the name and what it means as one thing
+ * instead of finding a label with a secret.
+ */
+export type SettingNameProps = {
+  label: string;
+  say: string;
+  /** Goes on the pill, because the pill is where the sentence now lives. */
+  testId: string;
+};
+
+function SettingName({ label, say, testId }: SettingNameProps): React.JSX.Element {
+  return (
+    <button type="button" className="setting__name">
+      {label}
+      <span className="setting__say" data-testid={testId}>
+        {say}
+      </span>
+    </button>
   );
 }
