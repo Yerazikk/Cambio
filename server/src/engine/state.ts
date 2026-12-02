@@ -39,11 +39,19 @@ export type Seat = {
    * Cards this player asked for over `rules.handSize`, set by them in the
    * lobby and kept between rounds like their side.
    *
-   * A handicap, and the only thing at this table that is not the same for
-   * every seat at the deal. It costs points and memory and buys nothing: the
-   * initial study does not grow with it.
+   * A handicap, and one of the two things at this table that are not the same
+   * for every seat at the deal. It costs points and memory and buys nothing.
    */
   extraCards: number;
+  /**
+   * How many of their own cards this player studies before the first turn,
+   * also set by them in the lobby and also kept between rounds.
+   *
+   * The other half of the handicap, and the half that can run the generous
+   * way: none of the hand through to all of it, extras included. Clamped to
+   * the hand they will actually be dealt whenever either number moves.
+   */
+  initialPeeks: number;
 };
 
 export type Held = { cardId: CardId; fromDiscard: boolean };
@@ -287,6 +295,7 @@ export function viewFor(state: GameState, viewerId: PlayerId): GameView {
     score: state.scores?.get(seat.id) ?? null,
     team: seat.team,
     extraCards: seat.extraCards,
+    initialPeeks: seat.initialPeeks,
     slots: seat.hand.map((cardId): SlotView => {
       // A hole stays a hole, so nobody's hand shifts under them mid-round.
       if (cardId === null) return { kind: "gap" };

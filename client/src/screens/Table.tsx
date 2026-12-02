@@ -1,5 +1,13 @@
 import { useEffect } from "react";
-import { INITIAL_PEEKS, isInitialPeekSlot, type Action, type Card, type GameView, type PlayerId, type PlayerView } from "@cambio/shared";
+import {
+  bottomRowSize,
+  isInitialPeekSlot,
+  type Action,
+  type Card,
+  type GameView,
+  type PlayerId,
+  type PlayerView,
+} from "@cambio/shared";
 import { CardFace, type Flash } from "../components/Card.js";
 import { Flights, type Flight } from "../components/Flights.js";
 import { Piles } from "../components/Piles.js";
@@ -65,8 +73,13 @@ export function Table(props: TableProps): React.JSX.Element {
    */
   const myHandEmpty = handIsEmpty(mySeat);
   const iOweACard = view.slapDebt?.slapperId === me;
+  /*
+   * The study each player asked for in the lobby, and whether they have done
+   * it. A player who asked for none is ready the moment the cards land.
+   */
+  const myPeeks = mySeat?.initialPeeks ?? 0;
   /** You cannot call yourself ready before you know what you are holding. */
-  const studied = (mySeat?.peeked.length ?? 0) >= INITIAL_PEEKS;
+  const studied = (mySeat?.peeked.length ?? 0) >= myPeeks;
 
   /*
    * A slap stops the table. Whoever holds the lock owes it a card and nothing
@@ -134,7 +147,7 @@ export function Table(props: TableProps): React.JSX.Element {
     if (view.phase === "study") {
       if (!mine || mySeat === undefined || mySeat.ready) return "idle";
       // Only the bottom row is studiable, and only once each.
-      const studiable = isInitialPeekSlot(slot, mySeat.slots.length, INITIAL_PEEKS);
+      const studiable = isInitialPeekSlot(slot, mySeat.slots.length, mySeat.initialPeeks);
       return studiable && !mySeat.peeked.includes(slot) ? "targetable" : "idle";
     }
     if (view.phase === "slapGiveCard") return iOweACard && mine ? "targetable" : "idle";
@@ -362,7 +375,7 @@ export function Table(props: TableProps): React.JSX.Element {
               onClick={() => act({ a: "readyUp" })}
               data-testid="ready-button"
             >
-              {studied ? "Ready" : `Look at your ${INITIAL_PEEKS} bottom cards`}
+              {studied ? "Ready" : `Study your ${myPeeks} ${nearestOnly(myPeeks, ownSlots) ? "bottom " : ""}cards`}
             </button>
           )}
 
@@ -479,13 +492,20 @@ function prompt(
       : `${winner} wins - waiting for ${host?.name ?? "the host"} to end the game`;
   }
   if (view.phase === "study") {
-    if (mySeat?.ready === true) return "Waiting for the others to finish studying...";
-    const left = INITIAL_PEEKS - (mySeat?.peeked.length ?? 0);
-    if (left <= 0) return "Remember them, then hit Ready";
-    // Said as a count, because the point of the line is how many are left.
-    return left === 1
-      ? "Look at your other bottom card"
-      : `Look at your ${left} bottom cards - the ones nearest you`;
+    if (mySeat?.ready === true) return "Waiting for other players…";
+    const peeks = mySeat?.initialPeeks ?? 0;
+    const left = peeks - (mySeat?.peeked.length ?? 0);
+    // A player who asked to study nothing has nothing to do but start.
+    if (peeks === 0) return "No cards to study. Press Ready";
+    if (left <= 0) return "Memorize your cards, then press Ready";
+    /*
+     * Said as a count, because the point of the line is how many are left -
+     * and said as "your bottom cards" only while the study fits in the row
+     * nearest the player, which above four cards it stops doing.
+     */
+    const nearest = nearestOnly(peeks, mySeat?.slots.length ?? 0);
+    if (left === 1) return nearest ? "Study your other bottom card" : "Study 1 more card";
+    return nearest ? `Study your ${left} bottom cards` : `Study ${left} more cards`;
   }
   if (view.phase === "slapGiveCard") {
     const owed = view.players.find((p) => p.id === view.slapDebt?.targetId)?.name ?? "them";
@@ -529,4 +549,15 @@ function prompt(
 function winnerLabel(view: GameView): string {
   if (view.winningTeam !== null) return `Team ${view.winningTeam}`;
   return view.players.find((p) => p.id === view.winnerId)?.name ?? "Nobody";
+}
+
+/**
+ * Whether a study of this size is all in the row nearest the player.
+ *
+ * Only the wording turns on it: up to the bottom row the table can say "your
+ * bottom cards" and point at them, and past it the study climbs into the top
+ * row and the phrase stops being true.
+ */
+function nearestOnly(peeks: number, handSize: number): boolean {
+  return peeks <= bottomRowSize(handSize);
 }

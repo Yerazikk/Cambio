@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CARDS_PER_DECK, CARD_BACKS, DEFAULT_BACK, HAND_SIZE, MAX_EXTRA_CARDS, MAX_PLAYERS } from "@cambio/shared";
+import {
+  CARDS_PER_DECK,
+  CARD_BACKS,
+  DEFAULT_BACK,
+  HAND_SIZE,
+  INITIAL_PEEKS,
+  MAX_EXTRA_CARDS,
+  MAX_PLAYERS,
+} from "@cambio/shared";
 import { harness, startGame, type Harness } from "./harness.js";
 
 let h: Harness;
@@ -736,6 +744,123 @@ describe("asking for extra cards", () => {
       v.players.every((p) => p.extraCards === MAX_EXTRA_CARDS),
     );
     expect(view.players).toHaveLength(8);
+  });
+});
+
+/*
+ * How much of your own hand you study is the other half of the handicap, and
+ * it behaves like the first half: your own to set, nobody else's to touch,
+ * capped by the hand you will actually be dealt, and spent at the deal.
+ */
+describe("choosing how much to study", () => {
+  it("starts everyone on the usual two", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    const view = await clients[0]!.waitForState((v) => v.players.length === 2);
+
+    expect(view.players.map((p) => p.initialPeeks)).toEqual([INITIAL_PEEKS, INITIAL_PEEKS]);
+  });
+
+  it("lets a player set their own, and shows the table what they picked", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.peeks", peeks: 4 });
+
+    const view = await clients[0]!.waitForState((v) => v.players[1]?.initialPeeks === 4);
+    expect(view.players.map((p) => p.initialPeeks)).toEqual([INITIAL_PEEKS, 4]);
+  });
+
+  it("caps the study at the hand that player will be dealt", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.peeks", peeks: HAND_SIZE + 1 });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("malformed");
+  });
+
+  it("lets a player who took extras study every card they will hold", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.extraCards", extra: MAX_EXTRA_CARDS });
+    await clients[1]!.waitForState((v) => v.players[1]?.extraCards === MAX_EXTRA_CARDS);
+    clients[1]!.send({ t: "lobby.peeks", peeks: HAND_SIZE + MAX_EXTRA_CARDS });
+
+    const view = await clients[1]!.waitForState((v) => v.players[1]?.initialPeeks === HAND_SIZE + MAX_EXTRA_CARDS);
+    expect(view.players[1]?.initialPeeks).toBe(HAND_SIZE + MAX_EXTRA_CARDS);
+  });
+
+  it("brings the study down with the hand when the extras go back", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.extraCards", extra: 2 });
+    await clients[1]!.waitForState((v) => v.players[1]?.extraCards === 2);
+    clients[1]!.send({ t: "lobby.peeks", peeks: HAND_SIZE + 2 });
+    await clients[1]!.waitForState((v) => v.players[1]?.initialPeeks === HAND_SIZE + 2);
+
+    clients[1]!.send({ t: "lobby.extraCards", extra: 0 });
+
+    const view = await clients[1]!.waitForState((v) => v.players[1]?.extraCards === 0);
+    expect(view.players[1]?.initialPeeks).toBe(HAND_SIZE);
+  });
+
+  it("refuses a count that is not a whole number of cards", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.peeks", peeks: -1 });
+    expect((await clients[0]!.next("error")).code).toBe("malformed");
+    clients[0]!.send({ t: "lobby.peeks", peeks: 1.5 });
+    expect((await clients[0]!.next("error")).code).toBe("malformed");
+  });
+
+  it("refuses to change once the hands are dealt", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await startGame(clients);
+
+    clients[0]!.send({ t: "lobby.peeks", peeks: 1 });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("illegalAction");
+  });
+
+  /*
+   * Nothing to look at, so nothing to do: the whole point of asking for no
+   * study is to be playing a round you have to work out from the first turn.
+   */
+  it("lets a player who studies nothing be ready without looking", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.peeks", peeks: 0 });
+    await clients[0]!.waitForState((v) => v.players[0]?.initialPeeks === 0);
+
+    clients[0]!.send({ t: "lobby.start" });
+    await Promise.all(clients.map((c) => c.waitForState((v) => v.phase === "study")));
+
+    clients[0]!.act({ a: "readyUp" });
+    await clients[0]!.waitForState((v) => v.players[0]?.ready === true);
+
+    for (const slot of [1, 3]) clients[1]!.act({ a: "initialPeek", slot });
+    clients[1]!.act({ a: "readyUp" });
+
+    const view = await clients[0]!.waitForState((v) => v.phase === "awaitingAction");
+    expect(view.players[0]?.peeked).toEqual([]);
+  });
+
+  it("keeps the count for the next round", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.peeks", peeks: 0 });
+    await clients[0]!.waitForState((v) => v.players[0]?.initialPeeks === 0);
+
+    clients[0]!.send({ t: "lobby.start" });
+    const view = await clients[0]!.waitForState((v) => v.phase === "study");
+    expect(view.players[0]?.initialPeeks).toBe(0);
   });
 });
 

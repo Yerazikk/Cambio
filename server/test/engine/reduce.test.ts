@@ -146,6 +146,30 @@ describe("the study phase", () => {
     expect(rejected(state, "ana", { a: "initialPeek", slot: 2 })).toBe("badSlot");
   });
 
+  /*
+   * Past the bottom row the study carries on along the top one, in the same
+   * order for everybody: a player studying three cards sees the two nearest
+   * them and then the leftmost of the far row.
+   */
+  it("climbs into the top row for a player studying more than two", () => {
+    const state = fixture({
+      hands: { ana: ["S2", "S3", "S4", "S5"], bo: ["C2", "C3", "C4", "C5"] },
+      discard: ["D2"],
+      phase: "study",
+      peeks: { ana: 3 },
+    });
+    state.seats.forEach((s) => (s.ready = false));
+
+    let after = ok(state, "ana", { a: "initialPeek", slot: 1 });
+    after = ok(after, "ana", { a: "initialPeek", slot: 3 });
+    // Two in, and the third is the near end of the far row - not the far end.
+    expect(rejected(after, "ana", { a: "initialPeek", slot: 2 })).toBe("badSlot");
+    after = ok(after, "ana", { a: "initialPeek", slot: 0 });
+
+    expect(after.seats[0]?.initialPeeked).toEqual([1, 3, 0]);
+    ok(after, "ana", { a: "readyUp" });
+  });
+
   it("refuses to study the same card twice", () => {
     const state = studying();
     state.seats.forEach((s) => (s.ready = false));

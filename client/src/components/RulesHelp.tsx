@@ -210,6 +210,18 @@ function Rules({
         </li>
       </ul>
 
+      <h3 className="help__h">The opening study</h3>
+      <ul className="help__list">
+        <li>
+          Before the first turn you study <strong>two of your own cards</strong>, the ones nearest you. Everybody
+          studies at the same time, and the round starts once the whole table is ready.
+        </li>
+        <li>
+          Set your own number in the lobby: none, both, or every card you hold. Fewer is harder, more is easier, and
+          the table can see what you picked.
+        </li>
+      </ul>
+
       <h3 className="help__h">Extra cards</h3>
       <ul className="help__list">
         <li>
@@ -217,9 +229,8 @@ function Rules({
           took how many.
         </li>
         <li>
-          It is a handicap, not a perk. More points to shed, more to remember, and{" "}
-          <strong>you still only study two</strong> &mdash; so eight cards opens as six unknowns where four opens as
-          two.
+          It is a handicap, not a perk: more points to shed and more places to remember. Study the usual two of them
+          and eight cards opens as six unknowns where four opens as two.
         </li>
         <li>They come off the same deck everyone draws from, so extras shorten the round for the whole table.</li>
       </ul>

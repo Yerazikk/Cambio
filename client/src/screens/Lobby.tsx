@@ -5,6 +5,7 @@ import {
   HAND_SIZE,
   INITIAL_PEEKS,
   MAX_EXTRA_CARDS,
+  bottomRowSize,
   MIN_PLAYERS,
   TEAMS,
   dealBudget,
@@ -29,6 +30,8 @@ export type LobbyProps = {
   onTeam: (team: TeamId | null) => void;
   /** Anyone, not just the host: how many cards over the usual four to be dealt. */
   onExtraCards: (extra: number) => void;
+  /** Anyone, not just the host: how many of your own cards you study before the first turn. */
+  onPeeks: (peeks: number) => void;
   onStart: () => void;
   onLeave: () => void;
   /** Says the code has been copied, in the place every other notice appears. */
@@ -45,6 +48,7 @@ export function Lobby({
   onChainSlaps,
   onTeam,
   onExtraCards,
+  onPeeks,
   onStart,
   onLeave,
   onNotify,
@@ -67,6 +71,29 @@ export function Lobby({
    * so a table that loads up on them is also shortening the round.
    */
   const myExtra = view.players.find((p) => p.id === me)?.extraCards ?? 0;
+  /*
+   * The hand you will be dealt, and how much of it you have asked to see
+   * before the first turn. The study is capped by the hand rather than by a
+   * constant: ask for four extra cards and you may study all eight of them.
+   */
+  const myHand = HAND_SIZE + myExtra;
+  const myPeeks = view.players.find((p) => p.id === me)?.initialPeeks ?? INITIAL_PEEKS;
+  /*
+   * Said four ways, because the two ends of the range are the whole point of
+   * the control and a count in the middle says nothing about where it sits.
+   * Past the bottom row the study climbs into the far row, so the wording
+   * stops pointing at the cards nearest the player and says where it starts.
+   */
+  const studySay =
+    myPeeks === 0
+      ? "Start without seeing your cards"
+      : myPeeks >= myHand
+        ? "See your entire hand before playing"
+        : myPeeks > bottomRowSize(myHand)
+          ? `Study ${myPeeks} cards, starting with the nearest`
+          : myPeeks === 1
+            ? "Study your nearest card"
+            : `Study your ${myPeeks} nearest cards`;
   const hands = view.players.map((p) => HAND_SIZE + p.extraCards);
   const { left } = dealBudget(hands, view.decks);
   const roomForMore = dealFits(
@@ -84,9 +111,9 @@ export function Lobby({
   const copy = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(view.code);
-      onNotify("Copied to clipboard");
+      onNotify("Code copied");
     } catch {
-      onNotify("Could not copy - the code is on screen");
+      onNotify("Couldn't copy code");
     }
   };
 
@@ -94,12 +121,12 @@ export function Lobby({
     <main className="lobby">
       <header className="lobby__head">
         <h1 className="lobby__title">Table</h1>
-        <button type="button" className="code" onClick={copy} data-testid="room-code" title="Copy the code">
+        <button type="button" className="code" onClick={copy} data-testid="room-code" title="Copy code">
           <span className="code__value">{view.code}</span>
         </button>
       </header>
 
-      <p className="lobby__blurb">Share the code.</p>
+      <p className="lobby__blurb">Share the room code</p>
 
       <ul className="lobby__players">
         {view.players.map((player) => (
@@ -129,6 +156,17 @@ export function Lobby({
                   +{player.extraCards}
                 </span>
               )}
+              {/*
+                And how much of their hand they start the round knowing. Shown
+                for the same reason the extras are: it is half of how hard a
+                player has made their own round, and the only half the table
+                cannot read off the felt once the cards are down.
+              */}
+              {player.initialPeeks !== INITIAL_PEEKS && (
+                <span className="chip chip--quiet" data-testid={`peeks-of-${player.name}`}>
+                  studies {player.initialPeeks}
+                </span>
+              )}
               {player.id === me && <span className="chip chip--quiet">you</span>}
               {!player.connected && <span className="chip chip--quiet">away</span>}
             </span>
@@ -156,8 +194,8 @@ export function Lobby({
           label="Team"
           say={
             teamed
-              ? "Scores are totalled per team at the end of the round"
-              : "Pick the letter a partner is on and your scores are totalled together"
+              ? "Scores are combined at the end of each round"
+              : "Match a player's letter to combine scores"
           }
           testId="team-hint"
         />
@@ -199,8 +237,8 @@ export function Lobby({
           label="Extras"
           say={
             myExtra === 0
-              ? `Deal yourself more than four and you still only study ${INITIAL_PEEKS} of them`
-              : `${HAND_SIZE + myExtra} to remember, still ${INITIAL_PEEKS} to study — ${left} left in the deck`
+              ? "Extra cards mean more cards to remember"
+              : `${myHand} to remember, ${left} left in the deck`
           }
           testId="extra-hint"
         />
@@ -237,13 +275,53 @@ export function Lobby({
         */}
         {!dealFitsNow && (
           <p className="setting__warn" data-testid="deal-warning">
-            Not enough cards in the deck for these hands - add a deck, or give some back
+            Not enough cards — add a deck or reduce hand sizes
           </p>
         )}
       </section>
 
+      {/*
+        How much of your own hand you start the round knowing. The other half
+        of the handicap above, and the half that can run the generous way: two
+        is the game as it is played, none is a round from memory you never had,
+        and all of it is the whole hand in front of you before the first turn.
+      */}
+      <section className="setting" aria-label="Your study">
+        <SettingName label="Study" say={studySay} testId="peeks-hint" />
+        <div className="decks__choices" role="group">
+          <button
+            type="button"
+            className="decks__choice decks__choice--step"
+            disabled={myPeeks <= 0}
+            onClick={() => onPeeks(myPeeks - 1)}
+            aria-label="study one fewer card"
+            data-testid="peeks-fewer"
+          >
+            &minus;
+          </button>
+          <span className="setting__count" data-testid="peeks-count">
+            {myPeeks} of {myHand}
+          </span>
+          <button
+            type="button"
+            className="decks__choice decks__choice--step"
+            disabled={myPeeks >= myHand}
+            onClick={() => onPeeks(myPeeks + 1)}
+            aria-label="study one more card"
+            data-testid="peeks-more"
+          >
+            +
+          </button>
+        </div>
+      </section>
+
       <section className="setting" aria-label="Decks in play">
-        <SettingName label="Decks" say={`${view.decks * CARDS_PER_DECK} cards in play`} testId="decks-hint" />
+        {/*
+          The one setting whose sentence stays on the screen. It is not a
+          description that is read once and done with - it is a count that
+          moves when the control does, and a number you are choosing against.
+        */}
+        <span className="setting__label">Decks</span>
         <div className="decks__choices" role="group">
           {DECK_CHOICES.map((count) => {
             const chosen = view.decks === count;
@@ -262,6 +340,9 @@ export function Lobby({
             );
           })}
         </div>
+        <p className="setting__hint" data-testid="decks-hint">
+          {view.decks * CARDS_PER_DECK} cards
+        </p>
       </section>
 
       {/*
@@ -274,9 +355,7 @@ export function Lobby({
         <SettingName
           label="Powers"
           say={
-            view.optionalPowers
-              ? "A power you trigger may be waved away"
-              : "Discard from the deck and you use what the card does"
+            view.optionalPowers ? "Powers may be skipped" : "Powers drawn from the deck must be used"
           }
           testId="powers-hint"
         />
@@ -313,9 +392,7 @@ export function Lobby({
         <SettingName
           label="Slapping"
           say={
-            view.chainSlaps
-              ? "A slapped card can be slapped on in turn"
-              : "A slapped card closes the pile until someone plays over it"
+            view.chainSlaps ? "Slapped cards can be slapped again" : "Slapped cards cannot be slapped again"
           }
           testId="slaps-hint"
         />
@@ -378,12 +455,12 @@ export function Lobby({
             {!enough
               ? `Waiting for ${MIN_PLAYERS - view.players.length} more`
               : dealFitsNow
-                ? "Start the round"
-                : "Too many cards for the deck"}
+                ? "Start round"
+                : "Not enough cards"}
           </button>
         ) : (
           <p className="lobby__waiting" data-testid="waiting-for-host">
-            Waiting for the host to start&hellip;
+            Waiting for host&hellip;
           </p>
         )}
         <button type="button" className="button button--ghost" onClick={onLeave} data-testid="leave-button">

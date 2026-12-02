@@ -114,15 +114,18 @@ function applyAction(
     case "initialPeek": {
       if (state.phase !== "study") return fail("illegalAction", "the study phase is over");
       if (actor.ready) return fail("illegalAction", "you already finished studying");
-      if (actor.initialPeeked.length >= state.rules.initialPeeks) {
-        return fail("illegalAction", `you may only study ${state.rules.initialPeeks} cards`);
+      if (actor.initialPeeked.length >= actor.initialPeeks) {
+        return fail("illegalAction", `you may only study ${actor.initialPeeks} cards`);
       }
       const cardId = heldInSlot(actor, action.slot);
       if (cardId === null) return fail("badSlot", `you have no card in slot ${action.slot}`);
-      // Only the bottom row of the hand is yours to study, so every player
-      // starts the round knowing the same two positions.
-      if (!isInitialPeekSlot(action.slot, actor.hand.length, state.rules.initialPeeks)) {
-        return fail("badSlot", "only your bottom cards may be studied");
+      /*
+       * How many a player studies is theirs to set, but which ones is not:
+       * the hand fills from the row nearest them, so two players who studied
+       * the same number studied the same positions.
+       */
+      if (!isInitialPeekSlot(action.slot, actor.hand.length, actor.initialPeeks)) {
+        return fail("badSlot", "that card is not one of yours to study");
       }
       if (actor.initialPeeked.includes(action.slot)) {
         return fail("illegalAction", "you have already studied that card");
@@ -144,13 +147,15 @@ function applyAction(
     case "readyUp": {
       if (state.phase !== "study") return fail("illegalAction", "the study phase is over");
       /*
-       * You cannot call yourself ready without having looked. The two cards
-       * you start the round knowing are not an optional extra, they are the
-       * hand you play from - so a player who hit Ready before finding out
-       * what they held had thrown the round away before the first turn.
+       * You cannot call yourself ready without having looked at the cards you
+       * asked to look at. What you start the round knowing is not an optional
+       * extra, it is the hand you play from - so a player who hit Ready
+       * before finding out what they held had thrown the round away before
+       * the first turn. A player who asked for no study has nothing to do
+       * here and is ready the moment the cards land.
        */
-      if (actor.initialPeeked.length < state.rules.initialPeeks) {
-        return fail("illegalAction", `look at your ${state.rules.initialPeeks} bottom cards first`);
+      if (actor.initialPeeked.length < actor.initialPeeks) {
+        return fail("illegalAction", `look at your ${actor.initialPeeks} cards first`);
       }
       actor.ready = true;
       if (state.seats.every((s) => s.ready)) {

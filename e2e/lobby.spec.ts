@@ -174,7 +174,7 @@ test.describe("the lobby", () => {
       await expect(player.page.getByTestId("team-of-Bo")).toHaveText("A");
       await expect(player.page.getByTestId("team-of-Cy")).toHaveText("A");
       await expect(player.page.getByTestId("team-of-Ana")).toHaveCount(0);
-      await expect(player.page.getByTestId("team-hint")).toContainText("totalled per team");
+      await expect(player.page.getByTestId("team-hint")).toContainText("combined at the end");
     }
 
     // Ana is still solo, and her own picker says so.
@@ -211,8 +211,8 @@ test.describe("the lobby", () => {
       await expect(player.page.getByTestId("extra-of-Bo")).toHaveText("+2");
       await expect(player.page.getByTestId("extra-of-Ana")).toHaveCount(0);
     }
-    // It is a handicap, and the hint says the part that makes it one.
-    await expect(bo!.page.getByTestId("extra-hint")).toContainText("still 2 to study");
+    // It is a handicap, and the line behind the name says the cost of it.
+    await expect(bo!.page.getByTestId("extra-hint")).toContainText("6 to remember");
 
     // Given back, and the row stops saying so.
     await bo!.page.getByTestId("extra-fewer").click();
@@ -225,6 +225,42 @@ test.describe("the lobby", () => {
       await expect(player.page.locator('[data-testid^="slot-Bo-"]')).toHaveCount(5);
       await expect(player.page.locator('[data-testid^="slot-Ana-"]')).toHaveCount(4);
     }
+
+    for (const player of players) await player.close();
+  });
+
+  test("lets each player choose how much of their hand they study", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    // Two of four is the game as it is played, so nobody is marked for it.
+    for (const player of players) {
+      await expect(player.page.getByTestId("peeks-count")).toHaveText("2 of 4");
+      await expect(player.page.getByTestId("peeks-of-Ana")).toHaveCount(0);
+    }
+
+    // The ceiling is the hand you will be dealt, extras included.
+    await bo!.page.getByTestId("peeks-more").click();
+    await bo!.page.getByTestId("peeks-more").click();
+    await expect(bo!.page.getByTestId("peeks-count")).toHaveText("4 of 4");
+    await expect(bo!.page.getByTestId("peeks-more")).toBeDisabled();
+
+    await bo!.page.getByTestId("extra-more").click();
+    await expect(bo!.page.getByTestId("peeks-count")).toHaveText("4 of 5");
+    await expect(bo!.page.getByTestId("peeks-more")).toBeEnabled();
+
+    // And Ana can read what Bo picked off their row.
+    await expect(ana!.page.getByTestId("peeks-of-Bo")).toHaveText("studies 4");
+
+    // Nothing at all is a legal answer, and it needs no study to be ready.
+    await ana!.page.getByTestId("peeks-fewer").click();
+    await ana!.page.getByTestId("peeks-fewer").click();
+    await expect(ana!.page.getByTestId("peeks-count")).toHaveText("0 of 4");
+    await expect(ana!.page.getByTestId("peeks-fewer")).toBeDisabled();
+
+    await ana!.page.getByTestId("start-button").click();
+    await expect(ana!.page.getByTestId("ready-button")).toBeEnabled();
+    await expect(bo!.page.getByTestId("ready-button")).toBeDisabled();
 
     for (const player of players) await player.close();
   });
@@ -243,7 +279,7 @@ test.describe("the lobby", () => {
     await players[0]!.page.getByTestId("start-button").click();
 
     for (const player of players) {
-      await expect(player.page.getByTestId("prompt")).toContainText(/look at your 2 bottom cards/i);
+      await expect(player.page.getByTestId("prompt")).toContainText(/study your 2 bottom cards/i);
       await expect(player.page.getByTestId("deck")).toBeVisible();
       // Four cards each, all face down.
       for (let slot = 0; slot < 4; slot++) {
@@ -290,7 +326,7 @@ test.describe("the lobby", () => {
     await ana!.page.getByTestId("start-button").click();
 
     await expect(ana!.page.getByTestId("ready-button")).toBeDisabled();
-    await expect(ana!.page.getByTestId("ready-button")).toContainText(/look at your/i);
+    await expect(ana!.page.getByTestId("ready-button")).toContainText(/study your/i);
 
     await ana!.slot(1).click();
     await expect(ana!.page.getByTestId("ready-button")).toBeDisabled();
@@ -310,7 +346,7 @@ test.describe("the lobby", () => {
     await ana!.slot(1).click();
     await ana!.slot(3).click();
     await ana!.page.getByTestId("ready-button").click();
-    await expect(ana!.page.getByTestId("prompt")).toContainText(/waiting for the others/i);
+    await expect(ana!.page.getByTestId("prompt")).toContainText(/waiting for other players/i);
 
     await expect(bo!.page.getByTestId("ready-button")).toBeVisible();
     await bo!.slot(1).click();

@@ -166,6 +166,7 @@ export function addSeat(state: GameState, spec: SeatSpec): GameState {
     calledCambio: false,
     team: null,
     extraCards: 0,
+    initialPeeks: state.rules.initialPeeks,
   };
   return { ...state, version: state.version + 1, seats: [...state.seats, seat] };
 }

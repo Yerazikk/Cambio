@@ -2028,10 +2028,22 @@ kbd {
   opacity: 1;
 }
 /*
- * The one line that stays on the screen. A deal that does not fit is why the
- * round will not start, so it is ember - the colour of something needing you
- * - and it takes its own line under the control rather than hiding behind a
- * name nobody has a reason to point at yet.
+ * A line that stays on the screen rather than going behind a name. There are
+ * two of them, and both for the same reason: they are not descriptions. The
+ * deck's count is a number the control moves, read while you choose against
+ * it, so it sits out at the end of its own row where the eye lands after the
+ * stops.
+ */
+.setting__hint {
+  margin: 0 0 0 auto;
+  font: 400 13px/18px var(--sans);
+  color: var(--muted);
+  text-align: right;
+}
+/*
+ * The other is a warning: a deal that does not fit is why the round will not
+ * start, so it is ember - the colour of something needing you - and it takes
+ * a line of its own under the control.
  */
 .setting__warn {
   flex: 1 0 100%;

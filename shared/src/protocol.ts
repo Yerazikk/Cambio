@@ -129,6 +129,13 @@ export type ClientMsg =
    * decide how hard your hand is.
    */
   | { t: "lobby.extraCards"; extra: number }
+  /**
+   * Lobby only: how many of my own cards I study before the first turn.
+   *
+   * Mine to set, like my extras and for the same reason - this is how hard my
+   * own round is. None of them through to all of them, extras included.
+   */
+  | { t: "lobby.peeks"; peeks: number }
   | { t: "lobby.start" }
   /**
    * Host only: leave the showdown and put the scores up. The cards stay face
@@ -212,6 +219,15 @@ export type PlayerView = {
    * handicap before the deal rather than working it out from the cards.
    */
   extraCards: number;
+  /**
+   * How many of their own cards this player studies before the first turn,
+   * chosen by them in the lobby. Two unless they said otherwise.
+   *
+   * Public like `extraCards`, and for the same reason: it is the other half of
+   * how hard a player has made their own round, and the table is entitled to
+   * read both before agreeing to the deal.
+   */
+  initialPeeks: number;
   /** True for the player who called Cambio. */
   calledCambio: boolean;
   /** Set during the study phase: whether they have finished their initial peeks. */

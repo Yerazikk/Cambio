@@ -84,6 +84,8 @@ export type GameStore = {
   setTeam: (team: TeamId | null) => void;
   /** Lobby only, anyone: how many cards over the usual four to deal you. */
   setExtraCards: (extra: number) => void;
+  /** Lobby only, anyone: how many of your own cards you study before the first turn. */
+  setPeeks: (peeks: number) => void;
   start: () => void;
   /** Host only: leave the showdown and put the scores up. */
   endGame: () => void;
@@ -551,6 +553,7 @@ export function useGame(): GameStore {
       setChainSlaps: (allow) => send({ t: "lobby.chainSlaps", allow }),
       setTeam: (team) => send({ t: "lobby.team", team }),
       setExtraCards: (extra) => send({ t: "lobby.extraCards", extra }),
+      setPeeks: (peeks) => send({ t: "lobby.peeks", peeks }),
       start: () => send({ t: "lobby.start" }),
       endGame: () => send({ t: "lobby.endGame" }),
       restart: () => send({ t: "lobby.restart" }),

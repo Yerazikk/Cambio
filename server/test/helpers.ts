@@ -32,6 +32,8 @@ export type Fixture = {
   teams?: Record<PlayerId, TeamId>;
   /** Extra cards each seat asked for in the lobby. Nobody asks, by default. */
   extraCards?: Record<PlayerId, number>;
+  /** How many cards each seat studies before the first turn. Two, by default. */
+  peeks?: Record<PlayerId, number>;
   /** Top of the discard pile is the LAST element. */
   discard?: CardId[];
   /** Next card drawn is the LAST element, so `pop()` takes it. */
@@ -62,6 +64,7 @@ export function fixture(spec: Fixture): GameState {
     calledCambio: false,
     team: spec.teams?.[id] ?? null,
     extraCards: spec.extraCards?.[id] ?? 0,
+    initialPeeks: spec.peeks?.[id] ?? spec.rules?.initialPeeks ?? DEFAULT_RULES.initialPeeks,
   }));
 
   const used = [

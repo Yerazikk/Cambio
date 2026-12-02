@@ -535,9 +535,43 @@ export class RoomManager {
     }
 
     seat.extraCards = extra;
+    /*
+     * Giving cards back can leave a player studying more cards than they will
+     * be dealt, so the study comes down with the hand rather than being
+     * refused at the deal.
+     */
+    seat.initialPeeks = Math.min(seat.initialPeeks, room.state.rules.handSize + extra);
     room.state.version += 1;
     room.lastActivityAt = this.opts.now();
     return { ok: true, extraCards: extra };
+  }
+
+  /**
+   * Set how many of your own cards you study before the first turn.
+   *
+   * Yours to set, like your extras: none of the hand, all of it, or anything
+   * between. The ceiling is the hand you will actually be dealt - four plus
+   * whatever extras you asked for - so the two settings move together, and
+   * lobby only for the same reason extras are, since the study happens before
+   * the first turn and cannot be reopened after it.
+   */
+  setPeeks(code: RoomCode, byPlayerId: PlayerId, peeks: number): Result<{ initialPeeks: number }> {
+    const room = this.rooms.get(code);
+    if (!room) return err("roomNotFound", "that room no longer exists");
+    if (room.state.phase !== "lobby") return err("illegalAction", "the study is set before the deal");
+
+    const seat = seatOf(room.state, byPlayerId);
+    if (!seat) return err("sessionInvalid", "you are not seated at this table");
+
+    const hand = room.state.rules.handSize + seat.extraCards;
+    if (!Number.isInteger(peeks) || peeks < 0 || peeks > hand) {
+      return err("malformed", `the study runs from 0 to ${hand} cards`);
+    }
+
+    seat.initialPeeks = peeks;
+    room.state.version += 1;
+    room.lastActivityAt = this.opts.now();
+    return { ok: true, initialPeeks: peeks };
   }
 
   /**
@@ -1097,11 +1131,11 @@ export class RoomManager {
 function autoPlay(state: GameState): EngineAction | null {
   switch (state.phase) {
     case "study": {
-      // Ready now needs the two cards actually looked at, so the clock has to
-      // look at them on the player's behalf before it can call them ready.
+      // Ready now needs the cards actually looked at, so the clock has to look
+      // at them on the player's behalf before it can call them ready.
       const seat = state.seats.find((s) => !s.ready);
       if (seat === undefined) return { a: "readyUp" };
-      const unstudied = initialPeekSlots(seat.hand.length, state.rules.initialPeeks).find(
+      const unstudied = initialPeekSlots(seat.hand.length, seat.initialPeeks).find(
         (slot) => !seat.initialPeeked.includes(slot),
       );
       return unstudied === undefined ? { a: "readyUp" } : { a: "initialPeek", slot: unstudied };

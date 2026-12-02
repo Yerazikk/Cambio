@@ -225,7 +225,7 @@ test.describe("calling Cambio", () => {
     await ana!.page.getByTestId("start-button").click();
     for (const player of players) {
       await expect(player.page.getByTestId("ready-button")).toBeVisible();
-      await expect(player.page.getByTestId("prompt")).toContainText(/look at your 2 bottom cards/i);
+      await expect(player.page.getByTestId("prompt")).toContainText(/study your 2 bottom cards/i);
     }
 
     for (const player of players) await player.close();

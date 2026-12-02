@@ -7,41 +7,57 @@ export const HAND_SIZE = 4;
  * `HAND_SIZE`, and the most any one of them may take.
  *
  * A handicap each player sets for themselves rather than a table setting the
- * host imposes. More cards is strictly worse: more points to shed, more places
- * to remember, and the study before the first turn does not grow with them -
- * `INITIAL_PEEKS` stays where it is, so an eight-card hand starts as six
- * unknowns rather than two. It is here so a table of uneven players can even
- * itself up without house-ruling the scoring.
+ * host imposes. More cards is strictly worse: more points to shed and more
+ * places to remember. It is here so a table of uneven players can even itself
+ * up without house-ruling the scoring.
  */
 export const MAX_EXTRA_CARDS = 4;
-/** How many of your own cards you may study before the first turn. */
+/**
+ * How many of your own cards you study before the first turn, unless you say
+ * otherwise.
+ *
+ * Each player sets their own, from none to the whole hand - it is the other
+ * half of the handicap `MAX_EXTRA_CARDS` opens up, and the half that can go
+ * the generous way. The ceiling is whatever that player was dealt, extras
+ * included, so somebody playing eight cards may start the round knowing all
+ * eight of them if the table is happy with that.
+ */
 export const INITIAL_PEEKS = 2;
 
 /**
- * Whether a slot is one of the cards you may study before the first turn.
+ * The slots you may study before the first turn, in the order the table
+ * offers them: the bottom row from the left, and then the top row from the
+ * left for anyone studying more than the bottom row holds.
  *
  * A hand is dealt in columns of two - slots 0 and 1 are the first column, 2
  * and 3 the second - so the bottom row is the odd slots, and at a four-card
  * hand that is the cards labelled 2 and 4. Fixing them by position rather than
  * letting each player choose is what makes the opening the same deal for
  * everyone, and what lets the table say "your bottom two" and mean it: the
- * player looks at the two cards nearest them, which is where a real hand would
- * be tipped up.
+ * player looks at the cards nearest them, which is where a real hand would be
+ * tipped up.
  */
-export function isInitialPeekSlot(slot: number, handSize: number, initialPeeks: number): boolean {
-  if (slot < 0 || slot >= handSize) return false;
-  // Bottom row only, and only the leftmost `initialPeeks` of it.
-  if (slot % 2 !== 1) return false;
-  return (slot - 1) / 2 < initialPeeks;
+export function initialPeekSlots(handSize: number, initialPeeks: number): number[] {
+  const bottom: number[] = [];
+  const top: number[] = [];
+  for (let slot = 0; slot < handSize; slot++) (slot % 2 === 1 ? bottom : top).push(slot);
+  return [...bottom, ...top].slice(0, Math.max(0, initialPeeks));
 }
 
-/** The slots `isInitialPeekSlot` admits, in the order they are laid out. */
-export function initialPeekSlots(handSize: number, initialPeeks: number): number[] {
-  const slots: number[] = [];
-  for (let slot = 0; slot < handSize; slot++) {
-    if (isInitialPeekSlot(slot, handSize, initialPeeks)) slots.push(slot);
-  }
-  return slots;
+/** Whether a slot is one of the cards this hand may study. */
+export function isInitialPeekSlot(slot: number, handSize: number, initialPeeks: number): boolean {
+  if (slot < 0 || slot >= handSize) return false;
+  return initialPeekSlots(handSize, initialPeeks).includes(slot);
+}
+
+/**
+ * How many of a hand are the cards nearest the player - the bottom row.
+ *
+ * Only the wording leans on this: a study that fits in the bottom row can be
+ * called "the ones nearest you", and one that does not cannot.
+ */
+export function bottomRowSize(handSize: number): number {
+  return Math.floor(handSize / 2);
 }
 /** Table size bounds. */
 export const MIN_PLAYERS = 2;
@@ -255,6 +271,7 @@ export const ROOM_REAP_IDLE_MS = 10 * 60_000;
 export type RuleConfig = {
   decks: number;
   handSize: number;
+  /** What a seat studies before it has said otherwise; each one may change it. */
   initialPeeks: number;
   slapWindowMs: number;
   slapPickMs: number;
