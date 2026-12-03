@@ -40,10 +40,11 @@ export type CardFaceProps = {
 const FLIP_MS = 560;
 
 /**
- * The cards that are printed rather than set in type. Both are cards you want
- * to know on sight: the red kings are the best in the deck at -1 apiece, and
- * a joker is the 0 that ends a round. A face you recognise across the table
- * is worth more than a letter and a pip.
+ * The cards that are printed rather than set in type. These are the cards you
+ * want to know on sight: the red kings are the best in the deck at -1 apiece,
+ * a joker is the 0 that ends a round, and a jack is the free hand that moves
+ * any two cards on the table. A face you recognise across the table is worth
+ * more than a letter and a pip.
  *
  * Each piece of art carries its own corner marks, so it stands in for the
  * whole front rather than sitting behind the rank and suit. A card with no
@@ -54,6 +55,7 @@ const FLIP_MS = 560;
 function portraitFor(card: Card): string | null {
   if (card.rank === "joker") return "/faces/joker.png";
   if (card.rank === 13 && isRed(card.suit)) return "/faces/king-kevin.jpg";
+  if (card.rank === 11) return "/faces/jack.png";
   return null;
 }
 
