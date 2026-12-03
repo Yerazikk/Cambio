@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import {
   CARDS_PER_DECK,
   CARD_BACKS,
@@ -5,6 +6,7 @@ import {
   HAND_SIZE,
   INITIAL_PEEKS,
   MAX_EXTRA_CARDS,
+  MAX_NAME_LENGTH,
   MIN_PLAYERS,
   TEAMS,
   dealFits,
@@ -14,7 +16,8 @@ import {
   type TeamId,
 } from "@cambio/shared";
 import { backImageUrl } from "../backs.js";
-import { Crowned } from "../components/Crown.js";
+import { Crown, Crowned } from "../components/Crown.js";
+import { rememberName } from "../name.js";
 
 export type LobbyProps = {
   view: GameView;
@@ -32,6 +35,8 @@ export type LobbyProps = {
   onExtraCards: (extra: number) => void;
   /** Anyone, not just the host: how many of your own cards you study before the first turn. */
   onPeeks: (peeks: number) => void;
+  /** Anyone, lobby only: the name you play under. Yours alone - see `MyName`. */
+  onRename: (name: string) => void;
   onStart: () => void;
   onLeave: () => void;
   /** Says the code has been copied, in the place every other notice appears. */
@@ -50,6 +55,7 @@ export function Lobby({
   onTeam,
   onExtraCards,
   onPeeks,
+  onRename,
   onStart,
   onLeave,
   onNotify,
@@ -139,7 +145,16 @@ export function Lobby({
         {view.players.map((player) => (
           <li key={player.id} className="lobby__player" data-testid={`lobby-player-${player.name}`}>
             <span className="lobby__playerName">
-              <Crowned name={player.name} isHost={player.isHost} />
+              {/*
+                Your own name is the one thing on this list you can change, so
+                on your row it is a field waiting to be opened and on every
+                other row it is just a name.
+              */}
+              {player.id === me ? (
+                <MyName name={player.name} isHost={player.isHost} onRename={onRename} />
+              ) : (
+                <Crowned name={player.name} isHost={player.isHost} />
+              )}
               {/*
                 The letter a player holds - set in ink when it is yours too.
                 This is what makes joining somebody possible: you read their
@@ -574,5 +589,105 @@ function SettingName({ label, say, testId, inline = false }: SettingNameProps): 
         {say}
       </span>
     </button>
+  );
+}
+
+/**
+ * Your own name on your own row, which is a field as much as it is a label.
+ *
+ * The name is the one thing about yourself the lobby shows that you cannot
+ * otherwise change: you typed it on the way in, and before this the only way
+ * to fix a typo in it was to leave the table and come back. So the row you are
+ * already looking at is where it is changed - click your name and it opens.
+ *
+ * Nothing is added to the screen to say so. A rename is a rare thing to want
+ * and a button for it would sit on every lobby for ever to be pressed once;
+ * the name underlines itself under the pointer, which is how the rest of this
+ * interface says "this does something" too.
+ *
+ * Opening and closing is all this knows. Whether the name is free is the
+ * server's to say - two players answering to one name is a seat that cannot
+ * be reclaimed - and it says so the way it refuses anything else, in the
+ * corner where every other notice appears.
+ */
+export type MyNameProps = {
+  name: string;
+  isHost: boolean;
+  onRename: (name: string) => void;
+};
+
+function MyName({ name, isHost, onRename }: MyNameProps): React.JSX.Element {
+  const [draft, setDraft] = useState<string | null>(null);
+  /*
+   * Set by Escape on its way out. Escape has to blur the field to close it,
+   * and a blur is what commits - so without a flag the edit Escape just threw
+   * away would be sent by the blur that threw it away. A ref rather than
+   * state because the blur handler runs before any re-render and would read
+   * the old value of a state flag.
+   */
+  const dropping = useRef(false);
+
+  const commit = (): void => {
+    const wanted = (draft ?? "").trim();
+    const dropped = dropping.current;
+    dropping.current = false;
+    setDraft(null);
+    if (dropped) return;
+    // An empty field is a cancelled edit rather than an error to report: there
+    // is nothing to send, and the name you already have is the obvious thing
+    // to keep.
+    if (wanted.length > 0 && wanted !== name) {
+      rememberName(wanted);
+      onRename(wanted);
+    }
+  };
+
+  /*
+   * The crown sits beside the name rather than inside it: the name is a
+   * button here, and a button may not hold another one. `.crowned` is the box
+   * the crown measures its place on the first letter from, so it wraps both.
+   */
+  if (draft === null) {
+    return (
+      <span className="crowned">
+        <button
+          type="button"
+          className="lobby__rename"
+          onClick={() => setDraft(name)}
+          title="Change your name"
+          aria-label={`Your name is ${name}. Change it`}
+          data-testid="rename-open"
+        >
+          {name}
+        </button>
+        {isHost && <Crown name={name} />}
+      </span>
+    );
+  }
+
+  return (
+    <input
+      className="lobby__renameInput"
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      /*
+       * Blur commits, so the edit is finished by doing anything else - which
+       * is what clicking away from a field means everywhere. Enter is the
+       * same thing said deliberately, and Escape is the one way back to the
+       * name you started with.
+       */
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") {
+          dropping.current = true;
+          event.currentTarget.blur();
+        }
+      }}
+      maxLength={MAX_NAME_LENGTH}
+      aria-label="Your name"
+      autoFocus
+      data-testid="rename-input"
+    />
   );
 }

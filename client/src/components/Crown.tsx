@@ -21,6 +21,26 @@ export type CrownedProps = {
 };
 
 export function Crowned({ name, isHost }: CrownedProps): React.JSX.Element {
+  if (!isHost) return <>{name}</>;
+
+  return (
+    <span className="crowned">
+      {name}
+      <Crown name={name} />
+    </span>
+  );
+}
+
+/**
+ * The crown on its own, for a name that is not plain text.
+ *
+ * Your own name in the lobby is a field you can open, which makes it a button
+ * - and a button cannot hold another one. So the two parts come apart: the
+ * caller puts the name in whatever it needs to be and sits the crown beside
+ * it inside a `.crowned` box, which is the only thing the crown's position is
+ * measured from.
+ */
+export function Crown({ name }: { name: string }): React.JSX.Element {
   const [hopping, setHopping] = useState(false);
 
   /*
@@ -33,24 +53,19 @@ export function Crowned({ name, isHost }: CrownedProps): React.JSX.Element {
     requestAnimationFrame(() => setHopping(true));
   }, []);
 
-  if (!isHost) return <>{name}</>;
-
   return (
-    <span className="crowned">
-      {name}
-      <button
-        type="button"
-        className={`crown${hopping ? " crown--bob" : ""}`}
-        onClick={hop}
-        onAnimationEnd={() => setHopping(false)}
-        aria-label={`${name} is the host`}
-        data-testid="host-crown"
-      >
-        <svg className="crown__art" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
-          <path className="crown__body" d="M1 15V2l6.5 5L12 0.6 16.5 7 23 2v13Z" />
-        </svg>
-        <span className="crown__say">host</span>
-      </button>
-    </span>
+    <button
+      type="button"
+      className={`crown${hopping ? " crown--bob" : ""}`}
+      onClick={hop}
+      onAnimationEnd={() => setHopping(false)}
+      aria-label={`${name} is the host`}
+      data-testid="host-crown"
+    >
+      <svg className="crown__art" viewBox="0 0 24 16" aria-hidden="true" focusable="false">
+        <path className="crown__body" d="M1 15V2l6.5 5L12 0.6 16.5 7 23 2v13Z" />
+      </svg>
+      <span className="crown__say">host</span>
+    </button>
   );
 }

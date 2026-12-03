@@ -1,40 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { makeCard, NUMERIC_RANKS, ROOM_CODE_LENGTH, SUITS, cardLabel, type Card } from "@cambio/shared";
+import {
+  MAX_NAME_LENGTH,
+  NUMERIC_RANKS,
+  ROOM_CODE_LENGTH,
+  SUITS,
+  cardLabel,
+  makeCard,
+  type Card,
+} from "@cambio/shared";
 import { CardFace } from "../components/Card.js";
+import { rememberName, rememberedName } from "../name.js";
 
 export type HomeProps = {
   onCreate: (name: string) => void;
   onJoin: (code: string, name: string) => void;
   disabled: boolean;
 };
-
-/**
- * Where the name you play under is kept between visits.
- *
- * In `localStorage` rather than the `sessionStorage` the seat token uses, and
- * deliberately: a token belongs to one tab, because two tabs are two players,
- * but a name belongs to the person at the keyboard and should still be there
- * tomorrow. It is only ever filled in for them - the field stays editable, so
- * nobody is stuck with a name they typed once.
- */
-const NAME_KEY = "cambio.name";
-
-function rememberedName(): string {
-  try {
-    return localStorage.getItem(NAME_KEY) ?? "";
-  } catch {
-    // A private window still plays; it just will not recognise you next time.
-    return "";
-  }
-}
-
-function rememberName(name: string): void {
-  try {
-    localStorage.setItem(NAME_KEY, name);
-  } catch {
-    /* nothing to do */
-  }
-}
 
 export function Home({ onCreate, onJoin, disabled }: HomeProps): React.JSX.Element {
   const [name, setName] = useState(rememberedName);
@@ -82,7 +63,7 @@ export function Home({ onCreate, onJoin, disabled }: HomeProps): React.JSX.Eleme
             className="field__input"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            maxLength={16}
+            maxLength={MAX_NAME_LENGTH}
             placeholder="Your name"
             aria-label="Your name"
             autoFocus

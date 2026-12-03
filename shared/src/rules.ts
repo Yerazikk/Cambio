@@ -64,6 +64,16 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 
 /**
+ * How long a name may be.
+ *
+ * Short enough that eight of them fit down the side of a table without
+ * wrapping, and the one number the home screen, the lobby and the server all
+ * have to agree on: the field stops you at it, and the server cuts anything
+ * longer that reaches it another way.
+ */
+export const MAX_NAME_LENGTH = 16;
+
+/**
  * How many packs the table plays with, and the range the host may pick from.
  * More packs means more of every rank in play, so slaps come up far more often
  * and the deck runs down more slowly.

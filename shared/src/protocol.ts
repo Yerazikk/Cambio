@@ -141,6 +141,15 @@ export type ClientMsg =
    * own round is. None of them through to all of them, extras included.
    */
   | { t: "lobby.peeks"; peeks: number }
+  /**
+   * Lobby only: change the name I am playing under.
+   *
+   * Mine alone - a name is not a table rule, and the host does not get to
+   * rename the guests. Lobby only because a name is how the table log and
+   * every seat refers to a player: renaming mid-round would rewrite who did
+   * what, in a game whose whole record is who did what.
+   */
+  | { t: "lobby.name"; name: string }
   | { t: "lobby.start" }
   /**
    * Host only: leave the showdown and put the scores up. The cards stay face

@@ -11,6 +11,7 @@ import {
   ROOM_CODE_LENGTH,
   ROOM_REAP_IDLE_MS,
   MAX_EXTRA_CARDS,
+  MAX_NAME_LENGTH,
   dealFits,
   isTeamId,
   type Action,
@@ -572,6 +573,43 @@ export class RoomManager {
     room.state.version += 1;
     room.lastActivityAt = this.opts.now();
     return { ok: true, initialPeeks: peeks };
+  }
+
+  /**
+   * Change the name you are playing under.
+   *
+   * Yours alone, like your team and your extras: the host sets the rules of
+   * the table, not what the people at it are called. Lobby only, because a
+   * name is how every seat, every line of the table log and every slap is
+   * referred to - a rename mid-round would rewrite the record of who did what
+   * while it was still being written.
+   *
+   * A name still in use by somebody else is refused the same way it is at the
+   * door, because the two uses are the same: a seat is reclaimed by name, so
+   * two players answering to one name at one table is a seat that cannot be
+   * got back into. Your own name in different letters is not taken - it is
+   * yours - so a player may fix their own capitals.
+   */
+  setName(code: RoomCode, byPlayerId: PlayerId, name: string): Result<{ name: string }> {
+    const room = this.rooms.get(code);
+    if (!room) return err("roomNotFound", "that room no longer exists");
+    if (room.state.phase !== "lobby") return err("illegalAction", "names are changed before the round starts");
+
+    const seat = seatOf(room.state, byPlayerId);
+    if (!seat) return err("sessionInvalid", "you are not seated at this table");
+
+    const wanted = cleanName(name, "");
+    if (wanted.length === 0) return err("malformed", "a name cannot be empty");
+
+    const taken = room.state.seats.some(
+      (s) => s.id !== seat.id && s.name.toLowerCase() === wanted.toLowerCase(),
+    );
+    if (taken) return err("nameTaken", `someone at that table is already called ${wanted}`);
+
+    seat.name = wanted;
+    room.state.version += 1;
+    room.lastActivityAt = this.opts.now();
+    return { ok: true, name: wanted };
   }
 
   /**
@@ -1191,7 +1229,7 @@ function firstHeldSlot(state: GameState): number {
 }
 
 function cleanName(raw: string, fallback: string): string {
-  const trimmed = raw.trim().slice(0, 16);
+  const trimmed = raw.trim().slice(0, MAX_NAME_LENGTH);
   return trimmed.length > 0 ? trimmed : fallback;
 }
 

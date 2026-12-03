@@ -1965,6 +1965,63 @@ kbd {
   font: 500 15px/20px var(--sans);
   color: var(--ink);
 }
+/*
+ * Your own name, which is also the way to change it. It is a button that
+ * looks like nothing - the same ink, the same weight, in the same place as
+ * every other name on the list - because it is still a name first, and a
+ * lobby that marked it would be marking it on every table for ever for the
+ * one time anybody renames themselves.
+ *
+ * The underline on hover is the whole affordance, and it is the one the rest
+ * of this interface uses: a thing that does something says so under the
+ * pointer rather than in print. Dotted, and a line below the text rather than
+ * through it, so the crown on the first letter still has its room.
+ */
+.lobby__rename {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: text;
+  -webkit-tap-highlight-color: transparent;
+  text-decoration: underline dotted transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 120ms var(--ease-io);
+}
+.lobby__rename:hover,
+.lobby__rename:focus-visible {
+  text-decoration-color: var(--muted);
+}
+.lobby__rename:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--gl-ring);
+}
+/*
+ * The field it opens into. A well like the home screen's, cut down to the
+ * size of the name it replaces: the row is 56px tall and holds chips beside
+ * the name, so the field has to sit inside that rather than set its own
+ * height the way the home screen's two do.
+ */
+.lobby__renameInput {
+  width: 9rem;
+  min-width: 0;
+  padding: 0.3rem 0.7rem;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--gl-well-lit);
+  color: var(--ink);
+  caret-color: var(--active);
+  font: 500 15px/20px var(--sans);
+  letter-spacing: -0.01em;
+  box-shadow: var(--e1);
+}
+.lobby__renameInput:focus {
+  outline: none;
+  box-shadow: var(--e1), 0 0 0 2px color-mix(in srgb, var(--active) 55%, transparent);
+}
 
 .setting {
   display: flex;

@@ -6,6 +6,7 @@ import {
   HAND_SIZE,
   INITIAL_PEEKS,
   MAX_EXTRA_CARDS,
+  MAX_NAME_LENGTH,
   MAX_PLAYERS,
 } from "@cambio/shared";
 import { harness, startGame, type Harness } from "./harness.js";
@@ -532,6 +533,105 @@ describe("leaving", () => {
     latecomer.send({ t: "room.join", code, name: "Bo" });
     const error = await latecomer.next("error");
     expect(error.code).toBe("roomNotFound");
+  });
+});
+
+describe("changing your name", () => {
+  it("renames the player for the whole table", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.name", name: "Bobby" });
+
+    // Ana sees it too: a name is how everyone refers to everyone.
+    const view = await clients[0]!.waitForState((v) => v.players[1]?.name === "Bobby");
+    expect(view.players.map((p) => p.name)).toEqual(["Ana", "Bobby"]);
+  });
+
+  it("does not need the host: a name is not a table rule", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.name", name: "Bobby" });
+    const view = await clients[1]!.waitForState((v) => v.players[1]?.name === "Bobby");
+    expect(view.players[1]?.isHost).toBe(false);
+  });
+
+  it("renames nobody but the player who asked", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.name", name: "Anna" });
+    const view = await clients[0]!.waitForState((v) => v.players[0]?.name === "Anna");
+    expect(view.players[1]?.name).toBe("Bo");
+  });
+
+  it("refuses a name somebody at the table is already using", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    // Case does not get round it: a seat is reclaimed by name, and two
+    // players answering to one name is a seat that cannot be got back into.
+    clients[1]!.send({ t: "lobby.name", name: "ana" });
+    const error = await clients[1]!.next("error");
+    expect(error.code).toBe("nameTaken");
+  });
+
+  it("lets a player fix their own capitals", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.name", name: "ANA" });
+    const view = await clients[0]!.waitForState((v) => v.players[0]?.name === "ANA");
+    expect(view.players[0]?.name).toBe("ANA");
+  });
+
+  it("refuses an empty name", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.name", name: "   " });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("malformed");
+  });
+
+  it("cuts a name down to the length the field allows", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+
+    clients[0]!.send({ t: "lobby.name", name: "A".repeat(MAX_NAME_LENGTH + 9) });
+    const view = await clients[0]!.waitForState((v) => v.players[0]?.name !== "Ana");
+    expect(view.players[0]?.name).toBe("A".repeat(MAX_NAME_LENGTH));
+  });
+
+  it("refuses to rename once the hands are dealt", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await startGame(clients);
+
+    clients[0]!.send({ t: "lobby.name", name: "Anna" });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("illegalAction");
+  });
+
+  it("holds the renamed seat for the name it now answers to", async () => {
+    h = await harness();
+    const { clients, code } = await h.table(["Ana", "Bo"]);
+
+    clients[1]!.send({ t: "lobby.name", name: "Bobby" });
+    await clients[0]!.waitForState((v) => v.players[1]?.name === "Bobby");
+    clients[1]!.kill();
+
+    /*
+     * A seat is reclaimed by name, so renaming moves which name reclaims it.
+     * Coming back as "Bobby" takes that seat back rather than opening a
+     * third one, which is the whole reason a name in use is refused above.
+     */
+    const back = await h.connect();
+    back.send({ t: "room.join", code, name: "Bobby" });
+    await back.next("hello");
+    const view = await back.waitForState((v) => v.players.every((p) => p.connected));
+    expect(view.players.map((p) => p.name)).toEqual(["Ana", "Bobby"]);
   });
 });
 

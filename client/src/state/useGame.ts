@@ -88,6 +88,8 @@ export type GameStore = {
   setExtraCards: (extra: number) => void;
   /** Lobby only, anyone: how many of your own cards you study before the first turn. */
   setPeeks: (peeks: number) => void;
+  /** Lobby only, anyone: the name you are playing under. */
+  setName: (name: string) => void;
   start: () => void;
   /** Host only: leave the showdown and put the scores up. */
   endGame: () => void;
@@ -557,6 +559,7 @@ export function useGame(): GameStore {
       setTeam: (team) => send({ t: "lobby.team", team }),
       setExtraCards: (extra) => send({ t: "lobby.extraCards", extra }),
       setPeeks: (peeks) => send({ t: "lobby.peeks", peeks }),
+      setName: (name) => send({ t: "lobby.name", name }),
       start: () => send({ t: "lobby.start" }),
       endGame: () => send({ t: "lobby.endGame" }),
       restart: () => send({ t: "lobby.restart" }),

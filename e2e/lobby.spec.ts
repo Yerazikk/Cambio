@@ -320,6 +320,42 @@ test.describe("the lobby", () => {
     for (const player of players) await player.close();
   });
 
+  test("lets a player rename themselves by clicking their own name", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    // The name that opens is your own, and only your own.
+    await expect(bo!.page.getByTestId("rename-open")).toHaveCount(1);
+    await expect(bo!.page.getByTestId("rename-open")).toContainText("Bo");
+
+    await bo!.page.getByTestId("rename-open").click();
+    await bo!.page.getByTestId("rename-input").fill("Bobby");
+    await bo!.page.getByTestId("rename-input").press("Enter");
+
+    // The whole table reads the new name, not just the player who typed it.
+    for (const player of players) {
+      await expect(player.page.getByTestId("lobby-player-Bobby")).toBeVisible();
+      await expect(player.page.getByTestId("lobby-player-Bo")).toHaveCount(0);
+    }
+
+    // Escape gives the name back rather than taking what was typed.
+    await bo!.page.getByTestId("rename-open").click();
+    await bo!.page.getByTestId("rename-input").fill("Nope");
+    await bo!.page.getByTestId("rename-input").press("Escape");
+    await expect(bo!.page.getByTestId("rename-input")).toHaveCount(0);
+    await expect(bo!.page.getByTestId("lobby-player-Bobby")).toBeVisible();
+
+    // A name somebody else is answering to is refused, and said so.
+    await bo!.page.getByTestId("rename-open").click();
+    await bo!.page.getByTestId("rename-input").fill("Ana");
+    await bo!.page.getByTestId("rename-input").press("Enter");
+    await expect(bo!.page.getByTestId("toast")).toContainText(/already called/i);
+    await expect(bo!.page.getByTestId("lobby-player-Bobby")).toBeVisible();
+    await expect(ana!.page.getByTestId("lobby-player-Ana")).toBeVisible();
+
+    for (const player of players) await player.close();
+  });
+
   test("prints the build in the corner of every screen", async ({ browser }) => {
     const host = await Player.open(browser, "Ana");
     await expect(host.page.getByTestId("app-version")).toHaveText("v1.0.2");

@@ -45,12 +45,19 @@ be changed at any point, mid-round included. The artwork lives in
 
 **Who sets what.** The lobby is two screens, not one screen with half of it
 greyed out. Decks, powers, slapping, fun mode and the card back are the host's,
-and they are on the host's screen alone. A player keeps the three that are
-theirs - their team, their extra cards, their study - and reads the rest as
-four plain lines under "Game rules": decks, powers, slapping and fun. The back
-needs no line, because it is printed on every card they are about to hold. A
-control nobody at that screen can move is the interface asking a question it
-will not take an answer to, so there are none.
+and they are on the host's screen alone. A player keeps what is theirs - their
+team, their extra cards, their study, and the name they play under - and reads
+the rest as four plain lines under "Game rules": decks, powers, slapping and
+fun. The back needs no line, because it is printed on every card they are about
+to hold. A control nobody at that screen can move is the interface asking a
+question it will not take an answer to, so there are none.
+
+**Names.** Click your own name on the list to change it, up to the moment the
+cards go out. Nobody else's is yours to touch, and a name somebody at the table
+already answers to is refused - a seat is reclaimed by name, so two players
+under one name is a seat that cannot be got back into. Lobby only, for the same
+reason: the table log and every seat refer to a player by name, and a rename
+mid-round would rewrite the record of who did what while it was being written.
 
 **Scoring.** `A` = 1, pips at face value, every court card = 10 - a black `K`
 included - except a red `K` = **-1**, and jokers = 0. The deck is 54 cards.
@@ -339,7 +346,7 @@ npm run typecheck
   revocation, host migration, refresh mid-game, grace expiry, a full round to
   scoring, latency-compensated races driven by delayed pongs, and the
   hidden-information leak assertion.
-- **E2E** — 59 tests in real browsers, one context per player: lobby and kick, a
+- **E2E** — 60 tests in real browsers, one context per player: lobby and kick, a
   reload mid-game, a round played entirely by clicking, playing again,
   two browsers racing a slap with one of them throttled, asserting that every
   slap is played out and the whole table agrees on the order, and the shared
