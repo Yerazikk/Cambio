@@ -92,6 +92,23 @@ export function Lobby({
   );
   const dealFitsNow = dealFits(hands, view.decks);
 
+  /*
+   * How this table has been set, said in words.
+   *
+   * These are the host's four, and they are the host's alone: the same
+   * sentences that sit behind the names on the host's own controls, read off
+   * rather than pressed. A player used to get the controls too, greyed out -
+   * four rows of buttons that look like the game is asking and then refuse
+   * the tap. Saying what the rule is costs a line each and answers the only
+   * question a player actually has about them.
+   */
+  const gameRules = [
+    { what: "Decks", is: `${view.decks} (${view.decks * CARDS_PER_DECK} cards)`, testId: "rule-decks" },
+    { what: "Powers", is: view.optionalPowers ? "Optional" : "Must use", testId: "rule-powers" },
+    { what: "Slapping", is: view.chainSlaps ? "Chained" : "One at a time", testId: "rule-slaps" },
+    { what: "Fun", is: view.funMode ? "On" : "Off", testId: "rule-fun" },
+  ];
+
   /**
    * The capsule is a button and the code is all that is printed in it, so
    * what it does has to be said when it is pressed rather than labelled.
@@ -304,159 +321,194 @@ export function Lobby({
         )}
       </section>
 
-      <section className="setting" aria-label="Decks in play">
-        {/*
-          The one setting whose sentence stays on the screen. It is not a
-          description that is read once and done with - it is a count that
-          moves when the control does, and a number you are choosing against.
-        */}
-        <span className="setting__label">Decks</span>
-        <div className="decks__choices" role="group">
-          {DECK_CHOICES.map((count) => {
-            const chosen = view.decks === count;
-            return (
+      {/*
+        The table as it has been set, for the players who did not set it. The
+        host's controls are not here at all, because a control a player cannot
+        move is the screen asking a question and then refusing the answer - so
+        what is left on a player's screen is exactly the things they get to
+        press, and everything else is read. The back is the one host setting
+        with no line of its own: it is printed on every card they are about to
+        hold, which says it better than a word would.
+      */}
+      {!amHost && (
+        <section className="setting setting--rules" aria-label="Game rules">
+          <span className="setting__label setting__label--over">Game rules</span>
+          <ul className="rules" data-testid="game-rules">
+            {gameRules.map((rule) => (
+              <li key={rule.what} className="rules__rule">
+                <span className="rules__what">{rule.what}</span>
+                <span className="rules__is" data-testid={rule.testId}>
+                  {rule.is}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/*
+        The host's end of the lobby: the rules of the table, which one player
+        sets for everybody. Every control below moves something the whole
+        table plays by, which is why this is the host's screen and not
+        everyone's with the buttons dimmed.
+      */}
+      {amHost && (
+        <>
+          <section className="setting" aria-label="Decks in play">
+            {/*
+              The one setting whose sentence stays on the screen. It is not a
+              description that is read once and done with - it is a count that
+              moves when the control does, and a number you are choosing
+              against.
+            */}
+            <span className="setting__label">Decks</span>
+            <div className="decks__choices" role="group">
+              {DECK_CHOICES.map((count) => {
+                const chosen = view.decks === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    className={`decks__choice${chosen ? " decks__choice--on" : ""}`}
+                    aria-pressed={chosen}
+                    onClick={() => onDecks(count)}
+                    data-testid={`decks-${count}`}
+                  >
+                    {count}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="setting__hint" data-testid="decks-hint">
+              {view.decks * CARDS_PER_DECK} cards
+            </p>
+          </section>
+
+          {/*
+            Whether a power you trigger is a power you have to use. No sentence
+            behind the name: "Must use" and "Optional" are the sentence, and the
+            rule book has the long version.
+          */}
+          <section className="setting" aria-label="Powers">
+            <span className="setting__label">Powers</span>
+            <div className="decks__choices" role="group">
               <button
-                key={count}
                 type="button"
-                className={`decks__choice${chosen ? " decks__choice--on" : ""}`}
-                aria-pressed={chosen}
-                disabled={!amHost}
-                onClick={() => onDecks(count)}
-                data-testid={`decks-${count}`}
+                className={`decks__choice decks__choice--wide${view.optionalPowers ? "" : " decks__choice--on"}`}
+                aria-pressed={!view.optionalPowers}
+                onClick={() => onPowers(false)}
+                data-testid="powers-required"
               >
-                {count}
+                Must use
               </button>
-            );
-          })}
-        </div>
-        <p className="setting__hint" data-testid="decks-hint">
-          {view.decks * CARDS_PER_DECK} cards
-        </p>
-      </section>
-
-      {/*
-        Whether a power you trigger is a power you have to use. No sentence
-        behind the name: "Must use" and "Optional" are the sentence, and the
-        rule book has the long version.
-      */}
-      <section className="setting" aria-label="Powers">
-        <span className="setting__label">Powers</span>
-        <div className="decks__choices" role="group">
-          <button
-            type="button"
-            className={`decks__choice decks__choice--wide${view.optionalPowers ? "" : " decks__choice--on"}`}
-            aria-pressed={!view.optionalPowers}
-            disabled={!amHost}
-            onClick={() => onPowers(false)}
-            data-testid="powers-required"
-          >
-            Must use
-          </button>
-          <button
-            type="button"
-            className={`decks__choice decks__choice--wide${view.optionalPowers ? " decks__choice--on" : ""}`}
-            aria-pressed={view.optionalPowers}
-            disabled={!amHost}
-            onClick={() => onPowers(true)}
-            data-testid="powers-optional"
-          >
-            Optional
-          </button>
-        </div>
-      </section>
-
-      {/*
-        Whether a card a slap puts on the pile is itself a live target. Off
-        is the plainer game: one slap settles one card, and the next one has
-        to wait for a card played off somebody's turn.
-      */}
-      <section className="setting" aria-label="Slapping">
-        <SettingName
-          label="Slapping"
-          say={
-            view.chainSlaps ? "Slapped cards can be slapped again" : "Slapped cards cannot be slapped again"
-          }
-          testId="slaps-hint"
-        />
-        <div className="decks__choices" role="group">
-          <button
-            type="button"
-            className={`decks__choice decks__choice--wide${view.chainSlaps ? "" : " decks__choice--on"}`}
-            aria-pressed={!view.chainSlaps}
-            disabled={!amHost}
-            onClick={() => onChainSlaps(false)}
-            data-testid="slaps-sealed"
-          >
-            One at a time
-          </button>
-          <button
-            type="button"
-            className={`decks__choice decks__choice--wide${view.chainSlaps ? " decks__choice--on" : ""}`}
-            aria-pressed={view.chainSlaps}
-            disabled={!amHost}
-            onClick={() => onChainSlaps(true)}
-            data-testid="slaps-chain"
-          >
-            Chained
-          </button>
-        </div>
-      </section>
-
-      <section className="backs" aria-label="Card back">
-        <span className="setting__label">Cards</span>
-        <div className="backs__choices" role="group">
-          {CARD_BACKS.map((back) => {
-            const chosen = view.back === back.id;
-            return (
               <button
-                key={back.id}
                 type="button"
-                className={`backs__choice${chosen ? " backs__choice--on" : ""}`}
-                style={{ backgroundImage: `url("${backImageUrl(back.id)}")` }}
-                aria-pressed={chosen}
-                aria-label={back.label}
-                title={back.label}
-                disabled={!amHost}
-                onClick={() => onBack(back.id)}
-                data-testid={`back-${back.id}`}
-              />
-            );
-          })}
-        </div>
-      </section>
+                className={`decks__choice decks__choice--wide${view.optionalPowers ? " decks__choice--on" : ""}`}
+                aria-pressed={view.optionalPowers}
+                onClick={() => onPowers(true)}
+                data-testid="powers-optional"
+              >
+                Optional
+              </button>
+            </div>
+          </section>
 
-      {/*
-        The table with its character on: portraits on the jokers and the red
-        kings, and a shower of sixes and sevens for whoever ends the round
-        holding both. Off is the plain deck, set in type end to end - and the
-        round is still won with confetti, because that one is not decoration,
-        it is the result.
-      */}
-      <section className="setting" aria-label="Fun mode">
-        <span className="setting__label">Fun</span>
-        <div className="decks__choices" role="group">
-          <button
-            type="button"
-            className={`decks__choice decks__choice--wide${view.funMode ? " decks__choice--on" : ""}`}
-            aria-pressed={view.funMode}
-            disabled={!amHost}
-            onClick={() => onFunMode(true)}
-            data-testid="fun-on"
-          >
-            On
-          </button>
-          <button
-            type="button"
-            className={`decks__choice decks__choice--wide${view.funMode ? "" : " decks__choice--on"}`}
-            aria-pressed={!view.funMode}
-            disabled={!amHost}
-            onClick={() => onFunMode(false)}
-            data-testid="fun-off"
-          >
-            Off
-          </button>
-        </div>
-      </section>
+          {/*
+            Whether a card a slap puts on the pile is itself a live target. Off
+            is the plainer game: one slap settles one card, and the next one has
+            to wait for a card played off somebody's turn.
+          */}
+          <section className="setting" aria-label="Slapping">
+            <SettingName
+              label="Slapping"
+              say={
+                view.chainSlaps
+                  ? "Slapped cards can be slapped again"
+                  : "Slapped cards cannot be slapped again"
+              }
+              testId="slaps-hint"
+            />
+            <div className="decks__choices" role="group">
+              <button
+                type="button"
+                className={`decks__choice decks__choice--wide${view.chainSlaps ? "" : " decks__choice--on"}`}
+                aria-pressed={!view.chainSlaps}
+                onClick={() => onChainSlaps(false)}
+                data-testid="slaps-sealed"
+              >
+                One at a time
+              </button>
+              <button
+                type="button"
+                className={`decks__choice decks__choice--wide${view.chainSlaps ? " decks__choice--on" : ""}`}
+                aria-pressed={view.chainSlaps}
+                onClick={() => onChainSlaps(true)}
+                data-testid="slaps-chain"
+              >
+                Chained
+              </button>
+            </div>
+          </section>
+
+          {/*
+            The table with its character on: portraits on the jacks, the jokers
+            and the red kings, and a shower of sixes and sevens for whoever ends
+            the round holding both. Off is the plain deck, set in type end to
+            end - and the round is still won with confetti, because that one is
+            not decoration, it is the result.
+
+            Under Slapping rather than under the card backs, because it belongs
+            with the rules of the table: it is a word the host says once for
+            everybody, and it changes what is printed on the cards they all
+            play with.
+          */}
+          <section className="setting" aria-label="Fun mode">
+            <span className="setting__label">Fun</span>
+            <div className="decks__choices" role="group">
+              <button
+                type="button"
+                className={`decks__choice decks__choice--wide${view.funMode ? " decks__choice--on" : ""}`}
+                aria-pressed={view.funMode}
+                onClick={() => onFunMode(true)}
+                data-testid="fun-on"
+              >
+                On
+              </button>
+              <button
+                type="button"
+                className={`decks__choice decks__choice--wide${view.funMode ? "" : " decks__choice--on"}`}
+                aria-pressed={!view.funMode}
+                onClick={() => onFunMode(false)}
+                data-testid="fun-off"
+              >
+                Off
+              </button>
+            </div>
+          </section>
+
+          <section className="backs" aria-label="Card back">
+            <span className="setting__label">Cards</span>
+            <div className="backs__choices" role="group">
+              {CARD_BACKS.map((back) => {
+                const chosen = view.back === back.id;
+                return (
+                  <button
+                    key={back.id}
+                    type="button"
+                    className={`backs__choice${chosen ? " backs__choice--on" : ""}`}
+                    style={{ backgroundImage: `url("${backImageUrl(back.id)}")` }}
+                    aria-pressed={chosen}
+                    aria-label={back.label}
+                    title={back.label}
+                    onClick={() => onBack(back.id)}
+                    data-testid={`back-${back.id}`}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        </>
+      )}
 
       <div className="lobby__actions">
         {amHost ? (

@@ -2106,6 +2106,54 @@ kbd {
 }
 
 /*
+ * The table's rules, for the players who do not set them. The host has a row
+ * of controls for each of these; a player has four short lines instead, and
+ * lines are what they are - there is nothing here to aim at, so nothing is
+ * shaped like a target.
+ *
+ * Every rule reads left to right as the same sentence - what it is, then what
+ * it has been set to - and the right edge lines them up, so the four of them
+ * are read as one block in a single pass down the page.
+ */
+.setting--rules {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+/*
+ * A name over its block rather than beside it. The 4.5rem column holds a word
+ * - "Decks", "Powers" - and this one is two; over the top it stays one line
+ * and the rules keep the full width to line their values up in.
+ */
+.setting__label--over {
+  flex: 0 0 auto;
+}
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rules__rule {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  font: 400 13px/18px var(--sans);
+}
+.rules__what {
+  color: var(--muted);
+}
+/* Ink, like every other settled thing in this interface. */
+.rules__is {
+  color: var(--ink);
+  font-weight: 500;
+  text-align: right;
+}
+
+/*
  * A segmented control: one choice, a few stops on one quiet track, and the
  * chosen one an ink capsule. Chosen is ink everywhere in this interface.
  */
@@ -2195,15 +2243,14 @@ kbd {
   outline-offset: -2px;
   border-radius: var(--r-pill);
 }
-/* Everyone sees the table setting; only the host can move it. */
 .decks__choice:disabled {
   cursor: default;
 }
 /*
- * A stepper end that has nothing left to do is dimmed, unlike a table setting
- * a non-host simply cannot move. The difference is worth drawing: one is a
- * control that is not yours, the other is a control at the end of its range,
- * and only the second has anything to say by going quiet.
+ * A stepper end that has nothing left to do is dimmed. Every disabled stop in
+ * the lobby is now one of these - a control at the end of its range, which is
+ * worth saying by going quiet - because a setting that is not a player's to
+ * move is not on their screen to begin with.
  */
 .decks__choice--step:disabled {
   color: var(--faint);

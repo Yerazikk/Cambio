@@ -91,11 +91,18 @@ test.describe("the lobby", () => {
     const { players } = await seatTable(browser, ["Ana", "Bo"]);
     const [ana, bo] = players;
 
+    // Bo is a player, so Bo has the table's rules in words rather than in
+    // controls.
+    await expect(bo!.page.getByTestId("game-rules")).toBeVisible();
+
     await ana!.page.getByTestId("leave-button").click();
 
-    // Bo inherits the table, including the ability to start it.
+    // Bo inherits the table, including the ability to start it - and the
+    // rules they were reading turn back into the controls that set them.
     await expect(bo!.page.getByTestId("lobby-player-Ana")).toHaveCount(0);
     await expect(bo!.page.getByTestId("start-button")).toBeVisible();
+    await expect(bo!.page.getByTestId("game-rules")).toHaveCount(0);
+    await expect(bo!.page.getByTestId("decks-2")).toBeEnabled();
 
     for (const player of players) await player.close();
   });
@@ -104,22 +111,22 @@ test.describe("the lobby", () => {
     const { players } = await seatTable(browser, ["Ana", "Bo"]);
     const [ana, bo] = players;
 
-    // One deck to begin with, chosen for everyone.
-    for (const player of players) {
-      await expect(player.page.getByTestId("decks-1")).toHaveAttribute("aria-pressed", "true");
-    }
+    // One deck to begin with. Ana chooses it on the control; Bo, who does not
+    // get to choose it, reads the same answer off the table's rules.
+    await expect(ana!.page.getByTestId("decks-1")).toHaveAttribute("aria-pressed", "true");
     await expect(ana!.page.getByTestId("decks-hint")).toContainText("54 cards");
+    await expect(bo!.page.getByTestId("rule-decks")).toHaveText("1 (54 cards)");
 
     await ana!.page.getByTestId("decks-3").click();
 
-    for (const player of players) {
-      await expect(player.page.getByTestId("decks-3")).toHaveAttribute("aria-pressed", "true");
-      await expect(player.page.getByTestId("decks-1")).toHaveAttribute("aria-pressed", "false");
-    }
+    await expect(ana!.page.getByTestId("decks-3")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("decks-1")).toHaveAttribute("aria-pressed", "false");
     await expect(ana!.page.getByTestId("decks-hint")).toContainText("162 cards");
+    await expect(bo!.page.getByTestId("rule-decks")).toHaveText("3 (162 cards)");
 
-    // The choice is the host's alone.
-    await expect(bo!.page.getByTestId("decks-2")).toBeDisabled();
+    // The choice is the host's alone, so the control is not on Bo's screen at
+    // all - a player's lobby holds only what a player gets to press.
+    await expect(bo!.page.getByTestId("decks-2")).toHaveCount(0);
     await expect(ana!.page.getByTestId("decks-2")).toBeEnabled();
 
     for (const player of players) await player.close();
@@ -130,16 +137,14 @@ test.describe("the lobby", () => {
     const [ana, bo] = players;
 
     await expect(ana!.page.getByTestId("back-navy-geometric")).toHaveAttribute("aria-pressed", "true");
-    // The choice is the host's alone.
-    await expect(bo!.page.getByTestId("back-red-grid")).toBeDisabled();
+    // The choice is the host's alone, so the picker is on no other screen.
+    await expect(bo!.page.getByTestId("back-red-grid")).toHaveCount(0);
     await expect(ana!.page.getByTestId("back-red-grid")).toBeEnabled();
 
     await ana!.page.getByTestId("back-red-grid").click();
 
-    for (const player of players) {
-      await expect(player.page.getByTestId("back-red-grid")).toHaveAttribute("aria-pressed", "true");
-      await expect(player.page.getByTestId("back-navy-geometric")).toHaveAttribute("aria-pressed", "false");
-    }
+    await expect(ana!.page.getByTestId("back-red-grid")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("back-navy-geometric")).toHaveAttribute("aria-pressed", "false");
 
     // ...and it is the back the cards actually wear once they are dealt.
     await ana!.page.getByTestId("start-button").click();
@@ -269,19 +274,48 @@ test.describe("the lobby", () => {
     const { players } = await seatTable(browser, ["Ana", "Bo"]);
     const [ana, bo] = players;
 
-    // On is the table as it deals: portraits on the jokers and the red kings.
-    for (const player of players) {
-      await expect(player.page.getByTestId("fun-on")).toHaveAttribute("aria-pressed", "true");
-    }
-    // And it is the host's switch, like the card back.
-    await expect(bo!.page.getByTestId("fun-off")).toBeDisabled();
+    // On is the table as it deals: portraits on the jacks, the jokers and the
+    // red kings. It is the host's switch, so it is on the host's screen, and
+    // Bo reads the word it is set to off the table's rules.
+    await expect(ana!.page.getByTestId("fun-on")).toHaveAttribute("aria-pressed", "true");
+    await expect(bo!.page.getByTestId("fun-off")).toHaveCount(0);
+    await expect(bo!.page.getByTestId("rule-fun")).toHaveText("On");
 
     await ana!.page.getByTestId("fun-off").click();
 
-    for (const player of players) {
-      await expect(player.page.getByTestId("fun-off")).toHaveAttribute("aria-pressed", "true");
-      await expect(player.page.getByTestId("fun-on")).toHaveAttribute("aria-pressed", "false");
-    }
+    await expect(ana!.page.getByTestId("fun-off")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("fun-on")).toHaveAttribute("aria-pressed", "false");
+    await expect(bo!.page.getByTestId("rule-fun")).toHaveText("Off");
+
+    for (const player of players) await player.close();
+  });
+
+  test("gives a player the table's rules to read, and only the buttons they press", async ({
+    browser,
+  }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    // The host sets the table, so the host gets the controls and no summary.
+    await expect(ana!.page.getByTestId("game-rules")).toHaveCount(0);
+    await expect(ana!.page.getByTestId("powers-optional")).toBeEnabled();
+
+    // Bo gets the rules in words - including the two nothing else covers.
+    await expect(bo!.page.getByTestId("rule-powers")).toHaveText("Must use");
+    await expect(bo!.page.getByTestId("rule-slaps")).toHaveText("One at a time");
+    await expect(bo!.page.getByTestId("powers-optional")).toHaveCount(0);
+    await expect(bo!.page.getByTestId("slaps-chain")).toHaveCount(0);
+
+    // ...and keeps every control that is actually theirs to move.
+    await expect(bo!.page.getByTestId("team-A")).toBeEnabled();
+    await expect(bo!.page.getByTestId("extra-more")).toBeEnabled();
+    await expect(bo!.page.getByTestId("peeks-more")).toBeEnabled();
+
+    // What the host changes, Bo reads off the same four lines.
+    await ana!.page.getByTestId("powers-optional").click();
+    await ana!.page.getByTestId("slaps-chain").click();
+    await expect(bo!.page.getByTestId("rule-powers")).toHaveText("Optional");
+    await expect(bo!.page.getByTestId("rule-slaps")).toHaveText("Chained");
 
     for (const player of players) await player.close();
   });
