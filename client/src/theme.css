@@ -13,10 +13,11 @@
  *  -------------------------------------------------------------------------
  *  TO CHANGE THE THEME, edit one word in client/index.html:
  *
- *      <html lang="en" data-tint="slate" data-ground="sheet">
+ *      <html lang="en" data-tint="slate" data-ground="sheet" data-mode="auto">
  *
  *  data-tint   slate (the current one) · moss · blue · gold · violet · rose · sea
  *  data-ground sheet (the current one) · air · cool
+ *  data-mode   auto (the current one) · light · dark
  *  -------------------------------------------------------------------------
  *
  * A colourway is six colours; everything else on the page - the ground ramp
@@ -30,8 +31,13 @@
  * so they stay put in part 2 along with the things that are printed rather
  * than themed: the white of a card and the red of a heart.
  *
+ * There is one more axis, and it is not a theme either: data-mode says which
+ * light the page is under. Part 4 is night, worked out of the same six colours
+ * as day, so every colourway has a dark one and a new colourway gets its dark
+ * one for nothing.
+ *
  * Layout:  1 the colourways   2 what never changes   3 the derivation
- *          4 Cambio's own names, pointed at the tokens
+ *          4 the other light   5 Cambio's own names, pointed at the tokens
  */
 
 /*
@@ -165,10 +171,18 @@ html[data-tint="slate"] {
 
   /* ---- print. A playing card is an object, not a surface, so its white and
           its red are the white and red of a printed card and follow no theme.
-          The back is the ground under artwork that has not loaded yet. */
+          The back is the ground under artwork that has not loaded yet.
+
+          The two edges are the hairlines a card is drawn with - just inside
+          the paper, and a heavier one round a back. They are black at an alpha
+          rather than the page's own hairline because the page's hairline is
+          made of ink, and ink is pale at night while paper never is: a card
+          drawn in the page's hairline would lose its edge after dark. */
   --card-paper: #ffffff;
   --card-red: #c4503c;
   --card-back-ground: #e6e8e1;
+  --card-edge: rgba(0, 0, 0, 0.09);
+  --card-edge-strong: rgba(0, 0, 0, 0.16);
 
   /* ---- gold, for the host's crown. A crown is an object rather than a
           surface, like a playing card, so it is the same metal whatever the
@@ -223,6 +237,12 @@ html[data-tint="slate"] {
   --ground-mid: var(--tint-ground);
   --ground-bot: color-mix(in srgb, #000 6%, var(--tint-ground));
 
+  /* the two blooms, at the strength the light in force shows them at. A pale
+     ground takes a bloom at nearly full strength and barely shows it; part 4
+     turns them down rather than moving them. */
+  --bloom-warm: color-mix(in srgb, var(--tint-bloom-warm) 95%, transparent);
+  --bloom-cool: color-mix(in srgb, var(--tint-bloom-cool) 90%, transparent);
+
   /* ---- the five printed colours, plus the two statuses above */
   --gl-ink: var(--tint-ink);
   --gl-mist: var(--tint-mist);
@@ -236,11 +256,36 @@ html[data-tint="slate"] {
   --gl-hair: color-mix(in srgb, var(--tint-ink) 9%, transparent);
   --gl-hair-strong: color-mix(in srgb, var(--tint-ink) 16%, transparent);
 
+  /* ---- what is printed on ink rather than in it.
+          An Ink surface is the one thing on the page that is not the ground,
+          so a word on it is the ground: by day that comes out as white, and
+          naming it this way is what lets part 4 turn it round without touching
+          a single rule in styles.css.
+          The lit row needs the same name and never needs it changed: lit is
+          the brightest thing on the screen under either light, so the words on
+          it are the near-black in both, and this is the one place the two
+          lights agree on a colour they do not share.
+          Hover takes ink the one step it has left away from the ground. */
+  --gl-on-ink: #fff;
+  --gl-on-lit: var(--tint-ink);
+  --gl-ink-hover: color-mix(in srgb, #fff 10%, var(--tint-ink));
+
+  /* ---- the black a card is printed in. The colourway's own near-black rather
+          than ink, which is the same thing by day and the opposite of it by
+          night: paper does not go dark after dark, so a spade printed in ink
+          would disappear with it. */
+  --card-ink: var(--tint-ink);
+
+  /* ---- Cambio, called, as this light can read it. */
+  --gl-called: var(--gl-cambio);
+
   /* ---- white at the alphas the kit fills with. A control is a well, a tray
-          is a veil, a rim on glass is a line. No control has an outline. */
+          is a veil, a rim on glass is a line. No control has an outline.
+          Well-lit is the one above well: a field with the caret in it. */
   --gl-veil: rgba(255, 255, 255, 0.14);
   --gl-well: rgba(255, 255, 255, 0.58);
   --gl-well-light: rgba(255, 255, 255, 0.78);
+  --gl-well-lit: rgba(255, 255, 255, 0.86);
   --gl-line: rgba(255, 255, 255, 0.22);
   --gl-glass: rgba(255, 255, 255, 0.58);
 
@@ -251,12 +296,12 @@ html[data-tint="slate"] {
   --gl-air:
     radial-gradient(
       55% 60% at 100% 100%,
-      color-mix(in srgb, var(--tint-bloom-warm) 95%, transparent) 0%,
+      var(--bloom-warm) 0%,
       color-mix(in srgb, var(--tint-bloom-warm) 0%, transparent) 100%
     ),
     radial-gradient(
       45% 45% at 0% 62%,
-      color-mix(in srgb, var(--tint-bloom-cool) 90%, transparent) 0%,
+      var(--bloom-cool) 0%,
       color-mix(in srgb, var(--tint-bloom-cool) 0%, transparent) 70%
     ),
     linear-gradient(180deg, var(--ground-top) 0%, var(--ground-mid) 48%, var(--ground-bot) 100%);
@@ -291,6 +336,9 @@ html[data-tint="slate"] {
   --gl-sheet-edge:
     inset 0 0 0 1px rgba(255, 255, 255, 0.42), inset 0 0 14px 2px rgba(255, 255, 255, 0.2),
     0 10px 24px -6px color-mix(in srgb, var(--tint-ink) 14%, transparent);
+  /* the pool of light on a sheet's bottom edge, as a wash that content can
+     dissolve into on its way past the corner */
+  --gl-sheet-foot: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.92));
 
   /* ---- lit: white running to ice-accent. One thing on the screen is lit at a
           time, and it is the brightest thing on it. Here it is whose turn it
@@ -314,6 +362,12 @@ html[data-tint="slate"] {
     0 10px 24px -12px color-mix(in srgb, var(--tint-ink) 22%, transparent);
   --gl-lift-3: 0 2px 6px color-mix(in srgb, var(--tint-ink) 6%, transparent),
     0 24px 48px -20px color-mix(in srgb, var(--tint-ink) 35%, transparent);
+  /* a card's own two, tighter than the ladder above because a card lies on the
+     table rather than floating over it, and a shorter shadow is what says so */
+  --gl-card-lift: 0 1px 1px color-mix(in srgb, var(--tint-ink) 7%, transparent),
+    0 3px 7px -3px color-mix(in srgb, var(--tint-ink) 16%, transparent);
+  --gl-card-lift-2: 0 2px 3px color-mix(in srgb, var(--tint-ink) 6%, transparent),
+    0 14px 22px -10px color-mix(in srgb, var(--tint-ink) 28%, transparent);
 
   /* ---- the focus ring. The accent is a fill in two places only: this and
           the caret. */
@@ -332,7 +386,166 @@ html[data-ground="cool"] {
   --gl-page: var(--gl-air-cool);
 }
 
-/* ======================================== 4 · CAMBIO'S OWN NAMES
+/* ======================================================= 4 · THE OTHER LIGHT
+ *
+ * Night.
+ *
+ * Not a second theme and not a second palette. It is the same six colours of
+ * whichever colourway is in force, under a light that comes up out of the page
+ * instead of down onto it - which is why there is not one new hex value below,
+ * and why all seven colourways have a night without being asked and an eighth
+ * would get one for nothing.
+ *
+ * Only the derivation turns round. Nothing in parts 1 and 2 moves, and nothing
+ * in styles.css knows this part exists.
+ *
+ *  ink      Ink is whatever a word is printed in, and after dark that is the
+ *           top of the ramp rather than the bottom: the colourway's own mid
+ *           grey carried up to near-white, so the theme's hue is still in the
+ *           type. A word on an Ink surface is then printed in the ground.
+ *  the ramp The same three steps and the same direction of travel - darkest at
+ *           the top, lightest where the light pools along the bottom edge -
+ *           built up off the near-black instead of down off the ground. The
+ *           blooms stay in their two corners at a seventh of their strength: a
+ *           dark page shows a bloom far more readily than a pale one.
+ *  the fills A fill is still light at an alpha, and the alphas are still in the
+ *           same order, veil under well under well-light. They simply come
+ *           down to about a sixth: light at 58% reads as a well on a pale
+ *           ground and as a lamp on a dark one.
+ *  lift     By day a shadow is ink at a low alpha. By night there is nothing
+ *           under the ground pale enough to darken, so lift is drawn in black,
+ *           harder and tighter, and the rim light every fill already carries
+ *           does the rest.
+ *  the reds Ember and leaf do not move. They are status, they were chosen to
+ *           carry on anything, and a status that changed with the light would
+ *           stop being one. The called maroon cannot manage that: a deep red
+ *           on a dark ground is just dark. It is the same maroon carried
+ *           towards the light until it can be read, and the weight and the dot
+ *           go on saying "final" for it.
+ *  print    A playing card does not know what time it is. Its paper, its red,
+ *           its two edges and the gold of the crown are printed, so they are
+ *           the same at midnight as at noon - which is the whole of why they
+ *           sit in part 2 and not in a colourway.
+ *
+ * Which light the page is under is the third word in client/index.html, and
+ * `auto` is settled into `light` or `dark` before the page paints - so by the
+ * time any of this matters, data-mode is one or the other and never `auto`.
+ */
+
+html[data-mode="dark"] {
+  color-scheme: dark;
+
+  /* ---- the ramp, built up off the near-black and lifted with the
+          colourway's own mist, which is what keeps the hue in the ground */
+  --ground-top: color-mix(in srgb, #000 30%, var(--tint-ink));
+  --ground-mid: color-mix(in srgb, var(--tint-mist) 8%, var(--tint-ink));
+  --ground-bot: color-mix(in srgb, var(--tint-mist) 18%, var(--tint-ink));
+
+  /* ---- the same two corners, turned down */
+  --bloom-warm: color-mix(in srgb, var(--tint-bloom-warm) 14%, transparent);
+  --bloom-cool: color-mix(in srgb, var(--tint-bloom-cool) 11%, transparent);
+
+  /* ---- ink, turned round, and the accent. Mist is not here: it is already
+          the mid grey of the colourway and it is mid grey under either light,
+          which is exactly why ink is built out of it. The accent comes up a
+          step, because a focus ring has to beat a dark ground the way it
+          beats a pale one. */
+  --gl-ink: color-mix(in srgb, #fff 90%, var(--tint-mist));
+  --gl-accent: color-mix(in srgb, #fff 16%, var(--tint-accent));
+
+  /* ---- the new ink at the alphas the kit reads text in. The numbers are not
+          the day numbers: pale on dark reads lighter than dark on pale at the
+          same alpha, so the text steps come in and the hairlines go out. */
+  --gl-text: var(--gl-ink);
+  --gl-text-soft: color-mix(in srgb, var(--gl-ink) 84%, transparent);
+  --gl-text-quiet: color-mix(in srgb, var(--gl-ink) 74%, transparent);
+  --gl-text-faint: color-mix(in srgb, var(--gl-ink) 58%, transparent);
+  --gl-hair: color-mix(in srgb, var(--gl-ink) 14%, transparent);
+  --gl-hair-strong: color-mix(in srgb, var(--gl-ink) 22%, transparent);
+
+  /* ---- a word on ink is the ground, and hover is the one step ink has left */
+  --gl-on-ink: color-mix(in srgb, #000 22%, var(--tint-ink));
+  --gl-ink-hover: #fff;
+
+  /* ---- Cambio, called, carried up until a dark ground will give it back */
+  --gl-called: color-mix(in srgb, #fff 58%, var(--gl-cambio));
+
+  /* ---- the fill ladder, in the same order and at about a sixth */
+  --gl-veil: rgba(255, 255, 255, 0.05);
+  --gl-well: rgba(255, 255, 255, 0.1);
+  --gl-well-light: rgba(255, 255, 255, 0.16);
+  --gl-well-lit: rgba(255, 255, 255, 0.2);
+  --gl-line: rgba(255, 255, 255, 0.11);
+  --gl-glass: rgba(255, 255, 255, 0.1);
+
+  /* ---- the grounds. Air is the ramp and the two blooms, and follows from
+          what is above. Sheet is the ramp lifted towards the light with the
+          same pool of it along the bottom edge - the geometry of the day
+          sheet, at the strength a dark one can take. */
+  --gl-sheet-solid:
+    radial-gradient(
+      70% 84px at 50% 100%,
+      rgba(255, 255, 255, 0.1) 0%,
+      rgba(255, 255, 255, 0.045) 42%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, #fff 2%, var(--ground-top)) 0%,
+      color-mix(in srgb, #fff 5%, var(--ground-mid)) 45%,
+      color-mix(in srgb, #fff 9%, var(--ground-bot)) 100%
+    );
+  /* the flat colour the page is painted before any of that lands */
+  --gl-ground-flat: color-mix(in srgb, #fff 5%, var(--ground-mid));
+
+  /* ---- the sheet material: the same four stops and the same bloom on the
+          bottom edge, at a seventh of their light */
+  --gl-sheet:
+    radial-gradient(
+      70% 84px at 50% 100%,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.08) 42%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.03) 0%,
+      rgba(255, 255, 255, 0.05) 30%,
+      rgba(255, 255, 255, 0.08) 62%,
+      rgba(255, 255, 255, 0.11) 100%
+    );
+  --gl-sheet-edge:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 0 14px 2px rgba(255, 255, 255, 0.05),
+    0 10px 24px -6px rgba(0, 0, 0, 0.5);
+  --gl-sheet-foot: linear-gradient(
+    color-mix(in srgb, var(--ground-bot) 0%, transparent),
+    color-mix(in srgb, color-mix(in srgb, #fff 9%, var(--ground-bot)) 94%, transparent)
+  );
+
+  /* ---- lit is not turned down. One thing on the screen is lit at a time and
+          it is the brightest thing on it, which after dark makes it the only
+          pale surface on the page - so it is left exactly as the kit has it,
+          and --gl-on-lit in part 3 is why the words on it still read. */
+  --gl-lit-edge: 0 10px 24px -8px rgba(0, 0, 0, 0.55);
+
+  /* ---- what recedes behind a sheet goes down rather than up */
+  --gl-recede: color-mix(in srgb, color-mix(in srgb, #000 46%, var(--ground-mid)) 70%, transparent);
+
+  /* ---- lift, in black, harder and tighter */
+  --gl-lift: 0 2px 10px rgba(0, 0, 0, 0.3);
+  --gl-lift-2: 0 2px 6px rgba(0, 0, 0, 0.3), 0 10px 24px -12px rgba(0, 0, 0, 0.6);
+  --gl-lift-3: 0 2px 6px rgba(0, 0, 0, 0.34), 0 24px 48px -20px rgba(0, 0, 0, 0.7);
+  /* a card after dark is a white object on a dark table and needs no help
+     being seen, so its shadow is there to seat it rather than to find it */
+  --gl-card-lift: 0 1px 1px rgba(0, 0, 0, 0.3), 0 3px 7px -3px rgba(0, 0, 0, 0.5);
+  --gl-card-lift-2: 0 2px 3px rgba(0, 0, 0, 0.3), 0 14px 22px -10px rgba(0, 0, 0, 0.62);
+
+  /* ---- the focus ring. The gap inside it is the page, which by day is near
+          enough white to say so outright and after dark is not. */
+  --gl-ring: 0 0 0 2px color-mix(in srgb, #000 18%, var(--ground-mid)), 0 0 0 4.5px var(--gl-accent);
+}
+
+/* ======================================== 5 · CAMBIO'S OWN NAMES
  *
  * The table was built in paper and ink, and its stylesheet still speaks that
  * way. These point its words at the kit's tokens, so the rest of the CSS reads
@@ -351,19 +564,27 @@ html[data-ground="cool"] {
   --line: var(--gl-hair);
   --line-strong: var(--gl-hair-strong);
 
+  /* ---- and what goes on top of ink rather than in it: the word on an Ink
+          button, the word on the lit row, and ink under the pointer */
+  --on-ink: var(--gl-on-ink);
+  --on-lit: var(--gl-on-lit);
+  --ink-hover: var(--gl-ink-hover);
+  /* Cambio called, printed on the lit row rather than on the page. Lit is pale
+     under either light, so this is the deep maroon in both - it is the one
+     place --called is wrong after dark. */
+  --called-on-lit: var(--gl-cambio);
+
   /* ---- the three things colour is allowed to mean, and nothing else.
           Chosen is never a colour: chosen is ink. */
   --active: var(--gl-accent); /* live, focused, yours to click */
   --needs: var(--gl-ember); /* a slap, a penalty, a card owed */
   --working: var(--gl-leaf); /* a card arriving, a slap that landed */
-  --called: var(--gl-cambio); /* Cambio is called and the round is ending */
+  --called: var(--gl-called); /* Cambio is called and the round is ending */
 
   /* ---- lift */
   --e1: var(--gl-lift);
   --e2: var(--gl-lift-2);
   --e3: var(--gl-lift-3);
-  --card-shadow: 0 1px 1px color-mix(in srgb, var(--tint-ink) 7%, transparent),
-    0 3px 7px -3px color-mix(in srgb, var(--tint-ink) 16%, transparent);
-  --card-shadow-lift: 0 2px 3px color-mix(in srgb, var(--tint-ink) 6%, transparent),
-    0 14px 22px -10px color-mix(in srgb, var(--tint-ink) 28%, transparent);
+  --card-shadow: var(--gl-card-lift);
+  --card-shadow-lift: var(--gl-card-lift-2);
 }

@@ -1,10 +1,16 @@
 <!doctype html>
 <!--
-  The theme lives in two words. data-tint is the colourway and data-ground is
-  the surface the page stands on; both are listed in src/theme.css, which is
-  the only file in the client with a colour in it.
+  The theme lives in three words. data-tint is the colourway, data-ground is
+  the surface the page stands on, and data-mode is which light it is under;
+  all three are listed in src/theme.css, which is the only file in the client
+  with a colour in it.
+
+  data-mode is the one of the three a player can answer for themselves, and
+  `auto` means nobody has: follow the device. It is settled into light or dark
+  by the script below, before anything paints, so no stylesheet ever sees the
+  word `auto` and nothing flashes the wrong colour on the way in.
 -->
-<html lang="en" data-tint="slate" data-ground="sheet">
+<html lang="en" data-tint="slate" data-ground="sheet" data-mode="auto">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -18,13 +24,40 @@
     <link rel="preload" href="/fonts/CommitMono-500.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/CommitMono-400.woff2" as="font" type="font/woff2" crossorigin />
     <!--
+      Which light, settled here rather than in React, because React arrives a
+      frame or two after the page does and a wrong frame on this is a white
+      flash in a dark room. The player's own answer outranks the word above:
+      it is their screen. src/lights.ts keeps it true from here on.
+    -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var chosen = null;
+        try {
+          chosen = localStorage.getItem("cambio.mode");
+        } catch (e) {
+          /* A private window still plays; it just starts from the device. */
+        }
+        var want = chosen === "light" || chosen === "dark" ? chosen : root.dataset.mode;
+        if (want !== "light" && want !== "dark") {
+          want = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        root.dataset.mode = want;
+      })();
+    </script>
+    <!--
       The page is painted before the stylesheet lands, so it starts the right
-      colour. This is the flat middle of the chosen ground - keep it in step
-      with --gl-ground-flat if you change data-tint above.
+      colour. These are the flat middle of the chosen ground under each light -
+      keep them in step with --gl-ground-flat if you change data-tint above.
+      The address bar follows from the body once the stylesheet is in, so the
+      meta above only has to be right for the light the page opens under.
     -->
     <style>
       html {
         background: #d4d4d7;
+      }
+      html[data-mode="dark"] {
+        background: #343437;
       }
     </style>
   </head>

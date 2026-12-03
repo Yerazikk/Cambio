@@ -75,7 +75,7 @@ export function RulesHelp({ open, onOpenChange, optionalPowers, chainSlaps }: Ru
 
         <button
           type="button"
-          className="help__button"
+          className="pip help__button"
           onClick={() => onOpenChange(!open)}
           aria-expanded={open}
           aria-label="How to play"

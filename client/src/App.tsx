@@ -7,6 +7,7 @@ import { Home } from "./screens/Home.js";
 import { Lobby } from "./screens/Lobby.js";
 import { Table } from "./screens/Table.js";
 import { Confetti, type Burst } from "./components/Confetti.js";
+import { Lights } from "./components/Lights.js";
 import { RulesHelp } from "./components/RulesHelp.js";
 import { Toasts } from "./components/Toasts.js";
 import { useGame, type GameStore } from "./state/useGame.js";
@@ -112,6 +113,13 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
         <span className="version" data-testid="app-version">
           v{APP_VERSION}
         </span>
+
+        {/*
+          The lights, between the two. Outside every screen, like the rule book,
+          because which light the table is under is about the room the player is
+          sitting in and not about the game.
+        */}
+        <Lights />
 
         {/* The rule book sits in the corner of every screen, lobby included. */}
         <RulesHelp

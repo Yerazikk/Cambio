@@ -111,11 +111,11 @@ for one you have chosen - chosen is never a colour - and ember for a slap or a
 penalty. Whose turn it is, and who won the round, are said the kit's way: one
 row is lit at a time, and it is the brightest thing on the screen.
 
-**Changing the theme is two words.** `client/src/theme.css` is the only file in
-the client with a colour in it, and `client/index.html` picks from it:
+**Changing the theme is three words.** `client/src/theme.css` is the only file
+in the client with a colour in it, and `client/index.html` picks from it:
 
 ```html
-<html lang="en" data-tint="moss" data-ground="sheet">
+<html lang="en" data-tint="moss" data-ground="sheet" data-mode="auto">
 ```
 
 `data-tint` is the colourway - `moss`, `blue`, `gold`, `violet`, `rose`, `sea`
@@ -123,6 +123,24 @@ or `slate` - and `data-ground` is the surface the page stands on: `sheet`,
 `air` or `cool`. A colourway is six hex values; everything else on the page,
 from the ground ramp to every shadow, is worked out from those six, so a new
 theme is a seven-line block in part 1 of that file.
+
+`data-mode` is which light the page is under - `auto`, `light` or `dark` - and
+it is the one of the three a player gets an opinion about, because it is about
+the room they are sitting in rather than about the game. `auto` follows the
+device and goes on following it, so a phone that turns itself dark at sunset
+turns the table with it mid-round; the pip beside the rule book is a player's
+own answer, and once given it outranks both. The dark theme is not a second
+palette. It is the same six colours of whichever colourway is in force under a
+light that comes up out of the page instead of down onto it, which is why there
+is not one new hex value in part 4 and why all seven colourways have a dark one
+without being asked.
+
+What does not turn round after dark is anything printed: a playing card keeps
+its paper, its red and its hairlines at midnight, ember and leaf go on meaning
+"needs you" and "working" in the same two colours, and the lit row is still the
+brightest thing on the screen - which makes it the one pale surface on a dark
+page, so the words on it are the only ones in the interface that do not follow
+the theme.
 
 A card is an object with two sides rather than two pieces of markup. Face up or
 face down is one class on its frame, and inside the frame the two faces sit back

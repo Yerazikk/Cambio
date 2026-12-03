@@ -38,6 +38,16 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  /*
+   * The bottom-right corner is laid out from these three: how far in it sits,
+   * how wide a pip is, and how far apart two of them stand. Three pieces of
+   * furniture share the corner and each one counts pips from the edge, so the
+   * numbers are declared once here and narrowed once for a phone. See the
+   * corner section at the foot of this file.
+   */
+  --corner: 1.1rem;
+  --pip: 42px;
+  --pip-gap: 0.55rem;
 }
 
 /* One Light title to a screen, at 32 and above; everything smaller is 500. */
@@ -112,10 +122,10 @@ h3 {
 
 .button--primary {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 .button--primary:hover:not(:disabled) {
-  background: color-mix(in srgb, #fff 10%, var(--ink));
+  background: var(--ink-hover);
 }
 
 /*
@@ -180,7 +190,7 @@ h3 {
 }
 .field__input:focus {
   outline: none;
-  background: rgba(255, 255, 255, 0.86);
+  background: var(--gl-well-lit);
   box-shadow: var(--e1), 0 0 0 2px color-mix(in srgb, var(--active) 55%, transparent);
 }
 .field__input--code {
@@ -272,7 +282,7 @@ kbd {
 }
 .chip--team-mine {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 /*
@@ -346,7 +356,7 @@ kbd {
   padding: 2px 7px;
   border-radius: var(--r-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font: 500 10px/14px var(--sans);
   letter-spacing: 0;
   white-space: nowrap;
@@ -409,7 +419,7 @@ kbd {
   box-shadow: none;
 }
 .banner--bad .button:hover:not(:disabled) {
-  background: #fff;
+  background: var(--gl-well-lit);
 }
 @keyframes banner-in {
   from {
@@ -523,9 +533,14 @@ kbd {
 }
 .card__face--front {
   background: var(--card-paper);
-  color: var(--suit, var(--ink));
-  /* The hairline a printed card has, just inside its own edge. */
-  border: 1px solid var(--gl-hair);
+  /*
+   * The near-black a card is printed in rather than the page's ink, and the
+   * card's own hairline rather than the page's. Both for the same reason: the
+   * paper is white at midnight too, so a spade that followed ink into a dark
+   * theme would be a white spade on white paper.
+   */
+  color: var(--suit, var(--card-ink));
+  border: 1px solid var(--card-edge);
 }
 .card__face--back {
   transform: rotateY(180deg);
@@ -534,7 +549,7 @@ kbd {
    * or a table with none set - still reads as a card rather than a hole.
    */
   background: var(--card-back-ground);
-  border: 1px solid var(--gl-hair-strong);
+  border: 1px solid var(--card-edge-strong);
 }
 .card__art {
   position: absolute;
@@ -604,10 +619,12 @@ kbd {
   display: grid;
   place-items: center;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.92);
+  /* Printed on the card, so it is paper and card ink and not page and page
+     ink - the same reason the face above it is. */
+  background: color-mix(in srgb, var(--card-paper) 92%, transparent);
   box-shadow: var(--e1);
   font: 500 0.58rem/1 var(--sans);
-  color: var(--muted);
+  color: color-mix(in srgb, var(--card-ink) 80%, transparent);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   z-index: 3;
@@ -1098,7 +1115,9 @@ kbd {
   position: absolute;
   inset: clamp(8px, 2.2%, 20px);
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  /* The kit's rim on glass: light at an alpha, and it comes down with the
+     rest of them when the light does. */
+  border: 1px solid var(--gl-line);
 }
 
 /*
@@ -1189,8 +1208,8 @@ kbd {
   inset: 0;
   z-index: -1;
   border-radius: max(3px, calc(var(--card-w) * 0.09));
-  background: color-mix(in srgb, #fff 62%, var(--card-back-ground));
-  border: 1px solid var(--gl-hair);
+  background: color-mix(in srgb, var(--card-paper) 62%, var(--card-back-ground));
+  border: 1px solid var(--card-edge);
   box-shadow: var(--e1);
 }
 .pile__stack::before {
@@ -1578,7 +1597,7 @@ kbd {
   gap: 0.6rem;
   font: 500 15px/20px var(--sans);
   letter-spacing: 0.02em;
-  color: #fff;
+  color: var(--on-ink);
   background: var(--ink);
   border: 0;
   border-radius: var(--r-pill);
@@ -1595,7 +1614,7 @@ kbd {
     box-shadow 160ms var(--ease-out);
 }
 .slapbar__button:hover:not(:disabled) {
-  background: color-mix(in srgb, #fff 10%, var(--ink));
+  background: var(--ink-hover);
 }
 .slapbar__button:active:not(:disabled) {
   opacity: 0.86;
@@ -1981,6 +2000,40 @@ kbd {
   -webkit-tap-highlight-color: transparent;
   transition: color 120ms var(--ease-io);
 }
+/*
+ * The row that holds two steppers: the size of your hand, and how much of it
+ * you see. They are one decision, so they share a line - which costs the row
+ * every pixel it can spare. The first name keeps the label column, because
+ * the column is what lines this row up with the five below it; everything
+ * after it gives ground instead.
+ */
+.setting--hand {
+  gap: 0.45rem;
+}
+/* A name and the stepper it names, kept together when the row wraps. */
+.setting__pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.setting--hand .decks__choice--step {
+  min-width: 28px;
+}
+.setting--hand .setting__count {
+  min-width: 0;
+  padding: 0 6px;
+}
+
+/*
+ * A second name on a row that already has one. It gives up the fixed column
+ * the first name holds and takes only the width of the word, so two steppers
+ * sit side by side on one line - which is how they are read, since the one
+ * on the right counts a hand the one on the left sizes.
+ */
+.setting__name--inline {
+  flex: 0 0 auto;
+  margin-left: 0.15rem;
+}
 .setting__name:hover,
 .setting__name:focus-visible {
   color: var(--ink);
@@ -2009,7 +2062,7 @@ kbd {
   padding: 6px 12px;
   border-radius: var(--r-pill);
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   font: 400 11px/15px var(--sans);
   letter-spacing: 0;
   text-align: left;
@@ -2117,7 +2170,8 @@ kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 68px;
+  /* Two steppers share a row now, so the counts give up what they can. */
+  min-width: 58px;
   height: 32px;
   padding: 0 10px;
   color: var(--ink);
@@ -2156,7 +2210,7 @@ kbd {
 }
 .decks__choice--on {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .backs {
@@ -2174,7 +2228,7 @@ kbd {
   position: relative;
   aspect-ratio: 5 / 7;
   padding: 0;
-  border: 1px solid var(--gl-hair-strong);
+  border: 1px solid var(--card-edge-strong);
   border-radius: 6px;
   background-color: var(--card-back-ground);
   background-size: cover;
@@ -2209,6 +2263,14 @@ kbd {
 .backs__choice--on {
   box-shadow: 0 0 0 2px var(--ink);
 }
+/*
+ * The mark is two pseudo-elements rather than one because the check has to be
+ * cut out of the disc instead of drawn on it: an SVG loaded as a background
+ * image cannot be told what colour to use, and the colour a word on ink is
+ * printed in is white under one light and near-black under the other. So the
+ * disc is the ink and the check is a mask through it.
+ */
+.backs__choice--on::before,
 .backs__choice--on::after {
   content: "";
   position: absolute;
@@ -2216,10 +2278,17 @@ kbd {
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  background: var(--ink)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
-    center / 11px no-repeat;
   animation: pop 240ms var(--ease-back);
+}
+.backs__choice--on::before {
+  background: var(--ink);
+}
+.backs__choice--on::after {
+  background: var(--on-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / 11px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+    center / 11px no-repeat;
 }
 @keyframes pop {
   from {
@@ -2308,8 +2377,40 @@ kbd {
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
-.over__row--win .over__rank {
-  color: var(--ink);
+/*
+ * Lit is the brightest thing on the screen under either light, which after
+ * dark makes the winner's row the only pale surface on a dark page - so the
+ * whole row is printed in the colour a word on lit takes, at the alphas the
+ * rest of the list uses. By day that is ink and this changes nothing; it is
+ * the one row in the interface that does not follow the page.
+ */
+.over__row--win,
+.over__row--win .over__rank,
+.over__row--win .over__name,
+.over__row--win .over__score {
+  color: var(--on-lit);
+}
+.over__row--win .over__cards {
+  color: color-mix(in srgb, var(--on-lit) 72%, transparent);
+}
+.over__row--win .over__member .over__name,
+.over__row--win .over__memberScore {
+  color: color-mix(in srgb, var(--on-lit) 80%, transparent);
+}
+.over__row--win .over__members {
+  border-left-color: color-mix(in srgb, var(--on-lit) 9%, transparent);
+}
+/* The caller's chip goes with the row: on a pale surface the maroon is deep. */
+.over__row--win .chip--red {
+  background: linear-gradient(
+      color-mix(in srgb, var(--called-on-lit) 14%, transparent),
+      color-mix(in srgb, var(--called-on-lit) 14%, transparent)
+    ),
+    color-mix(in srgb, var(--card-paper) 58%, transparent);
+  color: var(--called-on-lit);
+}
+.over__row--win .chip--red::before {
+  background: var(--called-on-lit);
 }
 .over__name {
   display: flex;
@@ -2440,18 +2541,132 @@ kbd {
   }
 }
 
-/* ------------------------------------------------------------------- help */
+/* ----------------------------------------------------------------- corner */
 
 /*
- * The rule book, folded into the corner of the table.
+ * The bottom-right corner, where the furniture lives.
  *
- * It is a single mark until you want it - the one piece of furniture on the
- * screen that is not part of the game - and it opens upwards out of its own
- * corner rather than over the middle, so the table you are asking about is
- * still there behind it.
+ * Three things stand in it and none of them is part of the game: the rule
+ * book's pip in the very corner, the lights stacked above it, and the build
+ * number beside it. They are laid out from one inset and one pip width - set
+ * on `.app` and narrowed once, for a phone - so each one counts pips from the
+ * edge rather than carrying a number of its own.
+ *
+ * The lights go up rather than along because the row along the bottom is not
+ * the corner's to spend: the table's own controls end there, and Call Cambio
+ * is the widest of them. A column costs nothing - the screen above the corner
+ * is empty on every one of the four screens.
+ *
+ * The order is not arbitrary either. The corner is the easiest place on the
+ * screen to hit, so what is wanted mid-round goes in it; the lights are wanted
+ * once an evening; the build number is wanted when something has gone wrong,
+ * which is when a player will go looking for it anyway.
  */
+
 /*
- * The build number, in the bottom corner.
+ * A pip: a veil circle, 42 across, with its target out to 48. It is the kit's
+ * icon button, and the two in the corner are the same button, so they are the
+ * same rules. One that is on is ink - chosen is never a colour.
+ */
+.pip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--pip);
+  height: var(--pip);
+  border-radius: 50%;
+  border: 0;
+  background: var(--gl-well);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: var(--e1);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 140ms var(--ease-io),
+    background 140ms var(--ease-io),
+    box-shadow 160ms var(--ease-out),
+    opacity 110ms var(--ease-io),
+    transform 90ms var(--ease-out);
+}
+.pip::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+}
+.pip:hover {
+  background: var(--gl-well-light);
+  box-shadow: var(--e2);
+}
+.pip:active {
+  opacity: 0.86;
+  transform: scale(0.95);
+}
+.pip:focus-visible {
+  outline: none;
+  box-shadow: var(--gl-ring);
+}
+.pip[aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/*
+ * What a pip will do, for anyone who would rather be told - the same label the
+ * crown and the table settings wear. It grows leftwards out of the pip's right
+ * edge rather than centring on it, because a centred label on the pip nearest
+ * the corner would hang off the side of the screen.
+ */
+.pip__say {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.45em);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font: 500 10px/14px var(--sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms var(--ease-io);
+}
+.pip:hover > .pip__say,
+.pip:focus-visible > .pip__say {
+  opacity: 1;
+}
+
+/*
+ * The lights. A mark drawn in the current ink, so it is the one thing in the
+ * corner that says which light is on by being painted in it.
+ */
+.lights {
+  position: fixed;
+  right: var(--corner);
+  bottom: calc(var(--corner) + var(--pip) + var(--pip-gap));
+  /*
+   * Under the rule book's scrim rather than over it, like the build number
+   * beside it: the sheet opens into exactly this space, and furniture behind a
+   * sheet recedes with everything else rather than staying lit and clickable.
+   */
+  z-index: 29;
+}
+.lights__art {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+/* The sun's eight hairs are drawn rather than filled, so they stay hairs. */
+.lights__rays {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+/*
+ * The build number.
  *
  * Beside the rule book's pip rather than under it: the pip already owns the
  * very corner, and a line of text behind a floating button is a line nobody
@@ -2461,12 +2676,12 @@ kbd {
  */
 .version {
   position: fixed;
-  right: calc(1.1rem + 42px + 0.55rem);
-  bottom: 1.1rem;
+  right: calc(var(--corner) + var(--pip) + var(--pip-gap));
+  bottom: var(--corner);
   z-index: 29;
   display: flex;
   align-items: center;
-  height: 42px;
+  height: var(--pip);
   color: var(--faint);
   font: 400 11px/1 var(--sans);
   font-variant-numeric: tabular-nums;
@@ -2474,10 +2689,18 @@ kbd {
   pointer-events: none;
 }
 
+/*
+ * The rule book, folded into the corner of the table.
+ *
+ * It is a single mark until you want it - the one piece of furniture on the
+ * screen that is not part of the game - and it opens upwards out of its own
+ * corner rather than over the middle, so the table you are asking about is
+ * still there behind it.
+ */
 .help {
   position: fixed;
-  right: 1.1rem;
-  bottom: 1.1rem;
+  right: var(--corner);
+  bottom: var(--corner);
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -2501,49 +2724,12 @@ kbd {
   }
 }
 
-/* An icon button: a veil circle, 42 across, with its target out to 48. */
+/*
+ * The rule book's pip is a pip and nothing else, so all that is left of it
+ * here is the one letter it carries.
+ */
 .help__button {
-  position: relative;
-  display: grid;
-  place-items: center;
   font: 500 1rem/1 var(--sans);
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 0;
-  background: var(--gl-well);
-  color: var(--ink);
-  cursor: pointer;
-  box-shadow: var(--e1);
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    color 140ms var(--ease-io),
-    background 140ms var(--ease-io),
-    box-shadow 160ms var(--ease-out),
-    opacity 110ms var(--ease-io),
-    transform 90ms var(--ease-out);
-}
-.help__button::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-}
-.help__button:hover {
-  background: var(--gl-well-light);
-  box-shadow: var(--e2);
-}
-.help__button:active {
-  opacity: 0.86;
-  transform: scale(0.95);
-}
-.help__button:focus-visible {
-  outline: none;
-  box-shadow: var(--gl-ring);
-}
-.help__button[aria-expanded="true"] {
-  background: var(--ink);
-  color: #fff;
 }
 
 /*
@@ -2584,7 +2770,7 @@ kbd {
   bottom: 0;
   height: 3rem;
   pointer-events: none;
-  background: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.92));
+  background: var(--gl-sheet-foot);
 }
 
 .help__head {
@@ -2813,9 +2999,8 @@ kbd {
     padding: 0 9px;
   }
   /* On a phone the panel is the screen, so it stops pretending to be a corner. */
-  .help {
-    right: 0.7rem;
-    bottom: 0.7rem;
+  .app {
+    --corner: 0.7rem;
   }
   .help__panel {
     max-height: calc(100vh - 4.5rem);

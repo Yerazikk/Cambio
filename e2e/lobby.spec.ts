@@ -211,8 +211,8 @@ test.describe("the lobby", () => {
       await expect(player.page.getByTestId("extra-of-Bo")).toHaveText("+2");
       await expect(player.page.getByTestId("extra-of-Ana")).toHaveCount(0);
     }
-    // It is a handicap, and the line behind the name says the cost of it.
-    await expect(bo!.page.getByTestId("extra-hint")).toContainText("6 to remember");
+    // It is a handicap, and the line behind the name says what it does.
+    await expect(bo!.page.getByTestId("extra-hint")).toContainText("Adds more cards");
 
     // Given back, and the row stops saying so.
     await bo!.page.getByTestId("extra-fewer").click();
@@ -280,7 +280,7 @@ test.describe("the lobby", () => {
 
     for (const player of players) {
       await expect(player.page.getByTestId("fun-off")).toHaveAttribute("aria-pressed", "true");
-      await expect(player.page.getByTestId("fun-hint")).toContainText("Plain printed cards");
+      await expect(player.page.getByTestId("fun-on")).toHaveAttribute("aria-pressed", "false");
     }
 
     for (const player of players) await player.close();

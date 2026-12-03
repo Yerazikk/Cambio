@@ -5,10 +5,8 @@ import {
   HAND_SIZE,
   INITIAL_PEEKS,
   MAX_EXTRA_CARDS,
-  bottomRowSize,
   MIN_PLAYERS,
   TEAMS,
-  dealBudget,
   dealFits,
   teamsInPlay,
   type GameView,
@@ -67,38 +65,27 @@ export function Lobby({
   const teamed = teamsInPlay(view.players);
 
   /*
-   * Extra cards, and whether the deck can stand any more of them.
+   * Extra cards, the hand they add up to, and whether the deck can stand any
+   * more of them - extras come off the same pack everybody draws from, so a
+   * table that loads up on them is also shortening its own round.
    *
-   * `left` is what the deal would leave to play the round out of, which is
-   * worth saying: extra cards come off the same deck everybody draws from,
-   * so a table that loads up on them is also shortening the round.
+   * The study is capped by the hand rather than by a constant: ask for four
+   * extra cards and you may start the round knowing all eight.
    */
   const myExtra = view.players.find((p) => p.id === me)?.extraCards ?? 0;
-  /*
-   * The hand you will be dealt, and how much of it you have asked to see
-   * before the first turn. The study is capped by the hand rather than by a
-   * constant: ask for four extra cards and you may study all eight of them.
-   */
   const myHand = HAND_SIZE + myExtra;
   const myPeeks = view.players.find((p) => p.id === me)?.initialPeeks ?? INITIAL_PEEKS;
   /*
-   * Said four ways, because the two ends of the range are the whole point of
-   * the control and a count in the middle says nothing about where it sits.
-   * Past the bottom row the study climbs into the far row, so the wording
-   * stops pointing at the cards nearest the player and says where it starts.
+   * Said three ways: the two ends of the range are the whole point of the
+   * control, and everything between them is a count.
    */
   const studySay =
     myPeeks === 0
       ? "Start without seeing your cards"
       : myPeeks >= myHand
         ? "See your entire hand before playing"
-        : myPeeks > bottomRowSize(myHand)
-          ? `Study ${myPeeks} cards, starting with the nearest`
-          : myPeeks === 1
-            ? "Study your nearest card"
-            : `Study your ${myPeeks} nearest cards`;
+        : `See ${myPeeks} card${myPeeks === 1 ? "" : "s"} before playing`;
   const hands = view.players.map((p) => HAND_SIZE + p.extraCards);
-  const { left } = dealBudget(hands, view.decks);
   const roomForMore = dealFits(
     view.players.map((p) => HAND_SIZE + p.extraCards + (p.id === me ? 1 : 0)),
     view.decks,
@@ -231,20 +218,15 @@ export function Lobby({
       </section>
 
       {/*
-        Your own handicap. A stepper rather than a row of stops: it is a count
-        you nudge up until the hand feels hard enough, and the two buttons say
-        which way without needing to read a number off a track first.
+        Your own hand: how big it is, and how much of it you start the round
+        knowing. Two steppers on one line because they are one decision - the
+        second is bounded by the first, and nudging either moves the same
+        hand. Steppers rather than rows of stops: these are counts you push
+        until the hand feels right, and the two buttons say which way without
+        needing to read a number off a track first.
       */}
-      <section className="setting" aria-label="Your extra cards">
-        <SettingName
-          label="Extras"
-          say={
-            myExtra === 0
-              ? "Extra cards mean more cards to remember"
-              : `${myHand} to remember, ${left} left in the deck`
-          }
-          testId="extra-hint"
-        />
+      <section className="setting setting--hand" aria-label="Your hand">
+        <SettingName label="Extras" say="Adds more cards to your starting hand" testId="extra-hint" />
         <div className="decks__choices" role="group">
           <button
             type="button"
@@ -271,6 +253,45 @@ export function Lobby({
           </button>
         </div>
         {/*
+          The half of the hand you start the round knowing, and the half that
+          can run the generous way: two is the game as it is played, none is a
+          round played from a memory you never had, and all of it is the whole
+          hand in front of you before the first turn.
+        */}
+        {/*
+          Name and stepper in one box, so that when the row runs out of width
+          the two of them go over the fold together rather than leaving the
+          word "Study" stranded on the line above its own control.
+        */}
+        <span className="setting__pair">
+          <SettingName label="Study" say={studySay} testId="peeks-hint" inline />
+          <div className="decks__choices" role="group">
+            <button
+              type="button"
+              className="decks__choice decks__choice--step"
+              disabled={myPeeks <= 0}
+              onClick={() => onPeeks(myPeeks - 1)}
+              aria-label="study one fewer card"
+              data-testid="peeks-fewer"
+            >
+              &minus;
+            </button>
+            <span className="setting__count" data-testid="peeks-count">
+              {myPeeks} of {myHand}
+            </span>
+            <button
+              type="button"
+              className="decks__choice decks__choice--step"
+              disabled={myPeeks >= myHand}
+              onClick={() => onPeeks(myPeeks + 1)}
+              aria-label="study one more card"
+              data-testid="peeks-more"
+            >
+              +
+            </button>
+          </div>
+        </span>
+        {/*
           The one line that does not go behind a name. Everything else here
           describes a setting, and a description is read once; this is the
           reason the round will not start, and a reason you have to point at
@@ -281,41 +302,6 @@ export function Lobby({
             Not enough cards — add a deck or reduce hand sizes
           </p>
         )}
-      </section>
-
-      {/*
-        How much of your own hand you start the round knowing. The other half
-        of the handicap above, and the half that can run the generous way: two
-        is the game as it is played, none is a round from memory you never had,
-        and all of it is the whole hand in front of you before the first turn.
-      */}
-      <section className="setting" aria-label="Your study">
-        <SettingName label="Study" say={studySay} testId="peeks-hint" />
-        <div className="decks__choices" role="group">
-          <button
-            type="button"
-            className="decks__choice decks__choice--step"
-            disabled={myPeeks <= 0}
-            onClick={() => onPeeks(myPeeks - 1)}
-            aria-label="study one fewer card"
-            data-testid="peeks-fewer"
-          >
-            &minus;
-          </button>
-          <span className="setting__count" data-testid="peeks-count">
-            {myPeeks} of {myHand}
-          </span>
-          <button
-            type="button"
-            className="decks__choice decks__choice--step"
-            disabled={myPeeks >= myHand}
-            onClick={() => onPeeks(myPeeks + 1)}
-            aria-label="study one more card"
-            data-testid="peeks-more"
-          >
-            +
-          </button>
-        </div>
       </section>
 
       <section className="setting" aria-label="Decks in play">
@@ -349,19 +335,12 @@ export function Lobby({
       </section>
 
       {/*
-        Whether a power you trigger is a power you have to use. It is the one
-        setting that changes how a turn is played rather than what the table
-        looks like, so it says what each choice means rather than leaving the
-        host to find out mid-round.
+        Whether a power you trigger is a power you have to use. No sentence
+        behind the name: "Must use" and "Optional" are the sentence, and the
+        rule book has the long version.
       */}
       <section className="setting" aria-label="Powers">
-        <SettingName
-          label="Powers"
-          say={
-            view.optionalPowers ? "Powers may be skipped" : "Powers drawn from the deck must be used"
-          }
-          testId="powers-hint"
-        />
+        <span className="setting__label">Powers</span>
         <div className="decks__choices" role="group">
           <button
             type="button"
@@ -454,15 +433,7 @@ export function Lobby({
         it is the result.
       */}
       <section className="setting" aria-label="Fun mode">
-        <SettingName
-          label="Fun"
-          say={
-            view.funMode
-              ? "Character cards, and confetti for a six and a seven"
-              : "Plain printed cards, and confetti only for the winner"
-          }
-          testId="fun-hint"
-        />
+        <span className="setting__label">Fun</span>
         <div className="decks__choices" role="group">
           <button
             type="button"
@@ -535,11 +506,17 @@ export type SettingNameProps = {
   say: string;
   /** Goes on the pill, because the pill is where the sentence now lives. */
   testId: string;
+  /**
+   * A second name on a row that already has one. It gives up the fixed column
+   * the first name holds, so the two controls sit side by side rather than
+   * the second one starting a third of the way across the row.
+   */
+  inline?: boolean;
 };
 
-function SettingName({ label, say, testId }: SettingNameProps): React.JSX.Element {
+function SettingName({ label, say, testId, inline = false }: SettingNameProps): React.JSX.Element {
   return (
-    <button type="button" className="setting__name">
+    <button type="button" className={`setting__name${inline ? " setting__name--inline" : ""}`}>
       {label}
       <span className="setting__say" data-testid={testId}>
         {say}
