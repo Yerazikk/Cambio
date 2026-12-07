@@ -1,0 +1,679 @@
+/*
+ * The rules page, wearing the same kit as the table.
+ *
+ * It shares nothing with styles.css on purpose - that file dresses an
+ * application, this one dresses a document, and the two have almost no
+ * furniture in common. What they do share is theme.css, which is still the
+ * only file with colours in it: every value below is a token.
+ *
+ * The page is one column with a measure on it. Reading is the whole job here,
+ * so the width is set by the line length rather than by the viewport, and the
+ * section rhythm is the only structure it needs.
+ */
+
+@import "./theme.css";
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font: 400 16px/1.68 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--text);
+  background: var(--bg);
+  background-image: var(--gl-page);
+  background-attachment: fixed;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* The measure. Everything on the page is laid out against this one number. */
+:root {
+  --measure: 46rem;
+  --gutter: 1.5rem;
+}
+
+/* ----------------------------------------------------------------- skip link */
+
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 10;
+  padding: 0.7rem 1.1rem;
+  border-radius: 24px;
+  background: var(--ink);
+  color: var(--on-ink);
+  text-decoration: none;
+}
+
+.skip:focus {
+  left: var(--gutter);
+  top: var(--gutter);
+}
+
+/* ------------------------------------------------------------------ masthead */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 1.5rem var(--gutter) 0;
+}
+
+.masthead__home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--ink);
+  text-decoration: none;
+  letter-spacing: -0.02em;
+}
+
+.masthead__home:hover {
+  color: var(--active);
+}
+
+.masthead__mark {
+  font-size: 1.05rem;
+  color: var(--faint);
+}
+
+/* ------------------------------------------------------------------- buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  border: 0;
+  border-radius: 24px;
+  font: 500 0.9rem/1 var(--sans);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  background: var(--gl-veil);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    transform 140ms ease;
+}
+
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button--ink {
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: var(--e1);
+}
+
+.button--ink:hover {
+  background: var(--ink-hover);
+}
+
+.button--big {
+  padding: 0.95rem 1.7rem;
+  font-size: 1rem;
+}
+
+/* ---------------------------------------------------------------------- page */
+
+.page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 2.5rem var(--gutter) 5rem;
+}
+
+/* ---------------------------------------------------------------------- hero */
+
+.eyebrow {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+h1 {
+  margin: 0 0 1.4rem;
+  font: 300 clamp(2.1rem, 7vw, 3.1rem) / 1.08 var(--sans);
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+
+.lede {
+  font-size: 1.18rem;
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+/*
+ * When the rules were last touched. A rule book that does not say how old it
+ * is asks the reader to guess whether it still matches the game, and the
+ * machine-readable <time> next to it is what a search result shows as a date.
+ * Both halves come from the same edit - change one, change the other, and the
+ * dateModified in the structured data at the foot of the page.
+ */
+.updated {
+  margin: 1.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--faint);
+}
+
+/* The anchor rail. Pills rather than a list, because it is a set of places to
+   go rather than a table of contents to read. */
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 2rem 0 1.5rem;
+  padding: 1.1rem;
+  border-radius: 24px;
+  background: var(--gl-veil);
+}
+
+.jump a {
+  padding: 0.38rem 0.8rem;
+  border-radius: 24px;
+  /* Its own line-height: the page's 1.68 is for reading, and this is a rail. */
+  font: 500 0.85rem/1.2 var(--sans);
+  letter-spacing: -0.015em;
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.jump a:hover {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* The one standing caveat on the page: all of this moves. */
+.stamp {
+  margin: 0;
+  padding: 0.95rem 1.2rem;
+  border-radius: 24px;
+  border-left: 3px solid var(--active);
+  background: var(--gl-veil);
+  font-size: 0.93rem;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ sections */
+
+section {
+  margin-top: 4rem;
+  scroll-margin-top: 1.5rem;
+}
+
+h2 {
+  margin: 0 0 1.1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+  font: 500 clamp(1.35rem, 3.6vw, 1.7rem) / 1.2 var(--sans);
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+  font: 500 1.02rem/1.35 var(--sans);
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+h3.sub {
+  margin-top: 2.4rem;
+  margin-bottom: 0.7rem;
+  font-size: 1.1rem;
+}
+
+p {
+  margin: 0 0 1.05rem;
+}
+
+/* The direct answer to the heading's question, pulled up in weight so a reader
+   who only reads one paragraph per section reads the right one. Search engines
+   lift these too, which is the same thing by a different route. */
+.answer {
+  font-size: 1.07rem;
+  line-height: 1.6;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+a {
+  color: var(--ink);
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--active);
+  text-decoration-color: var(--active);
+}
+
+strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+em {
+  font-style: italic;
+}
+
+/* ----------------------------------------------------------- notes and asides */
+
+.note,
+.aside {
+  margin: 1.5rem 0;
+  padding: 1.05rem 1.25rem;
+  border-radius: 24px;
+  font-size: 0.95rem;
+}
+
+.note {
+  background: var(--gl-veil);
+  border-left: 3px solid var(--line-strong);
+  color: var(--muted);
+}
+
+.aside {
+  background: var(--gl-veil);
+  border-left: 3px solid var(--working);
+  color: var(--muted);
+}
+
+/* A setting, named inline wherever a rule says it can move. */
+.pill {
+  display: inline-block;
+  margin-right: 0.3rem;
+  padding: 0.16rem 0.6rem;
+  border-radius: 24px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+kbd {
+  display: inline-block;
+  padding: 0.1rem 0.42rem;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--gl-veil);
+  font: 500 0.85em/1.4 var(--sans);
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------------- lists */
+
+.steps,
+.list {
+  margin: 0 0 1.05rem;
+  padding-left: 1.5rem;
+}
+
+.steps li,
+.list li {
+  margin-bottom: 0.7rem;
+  padding-left: 0.2rem;
+}
+
+.steps {
+  list-style: decimal;
+}
+
+.steps li::marker,
+.list li::marker {
+  color: var(--faint);
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------------- cards */
+
+.grid {
+  display: grid;
+  gap: 0.85rem;
+  margin: 1.5rem 0;
+}
+
+.grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.card {
+  padding: 1.15rem 1.2rem;
+  border-radius: 24px;
+  background: var(--gl-veil);
+  box-shadow: var(--e1);
+}
+
+.card p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.card p + p {
+  margin-top: 0.5rem;
+}
+
+/*
+ * The four powers, which are the one place on the page worth a little display.
+ * The icon and the two headings are centred; the sentence underneath is not -
+ * centred body copy in a column this narrow is ragged on both edges and reads
+ * badly, which is the opposite of what a rule book is for.
+ */
+.card--power {
+  text-align: center;
+}
+
+.card--power p:last-child {
+  text-align: left;
+}
+
+.power__icon {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1;
+  margin-bottom: 0.6rem;
+}
+
+.power__name {
+  font-weight: 500;
+  color: var(--ink) !important;
+  margin-bottom: 0.45rem !important;
+}
+
+/* Good and bad outcomes of a slap, marked with the two status colours the kit
+   allows: leaf for something that worked, ember for something that costs you. */
+.card--good {
+  border-left: 3px solid var(--working);
+}
+
+.card--bad {
+  border-left: 3px solid var(--needs);
+}
+
+/* --------------------------------------------------------------------- tables */
+
+.table-wrap {
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  border-radius: 24px;
+  background: var(--gl-veil);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+caption {
+  padding: 1rem 1.2rem 0.4rem;
+  text-align: left;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+th,
+td {
+  padding: 0.72rem 1.2rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  font-weight: 500;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+td:first-child {
+  font-weight: 500;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.suit {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.suit--red {
+  color: var(--needs);
+}
+
+.score {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* The two ends of the scoring table. Best is the accent because a red king is
+   the thing you want; bad is ember because it is the thing that costs you. */
+.score--best {
+  color: var(--active);
+}
+
+.score--good {
+  color: var(--working);
+}
+
+.score--bad {
+  color: var(--needs);
+}
+
+/* ------------------------------------------------------------------------ faq */
+
+details {
+  margin-bottom: 0.55rem;
+  padding: 0 1.2rem;
+  border-radius: 24px;
+  background: var(--gl-veil);
+}
+
+summary {
+  padding: 0.95rem 0;
+  cursor: pointer;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  list-style: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The disclosure arrow, drawn rather than imported. */
+summary::before {
+  content: "+";
+  flex: none;
+  width: 1ch;
+  color: var(--faint);
+  font-weight: 500;
+}
+
+details[open] > summary::before {
+  content: "\2212";
+  color: var(--active);
+}
+
+details p {
+  margin: 0 0 1rem;
+  padding-left: calc(1ch + 0.6rem);
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------- footer */
+
+.cta {
+  margin: 2rem 0 0;
+}
+
+.foot {
+  margin-top: 4.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.foot__note {
+  margin: 1.4rem 0 0;
+  font-size: 0.88rem;
+  color: var(--faint);
+}
+
+/* ---------------------------------------------------------------------- phone */
+
+@media (max-width: 40rem) {
+  :root {
+    --gutter: 1.1rem;
+  }
+
+  body {
+    font-size: 15px;
+  }
+
+  /* Four power cards side by side is unreadable on a phone; two is fine, and
+     the slap outcomes stack entirely so each one keeps its full line. */
+  .grid--3,
+  .grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lede {
+    font-size: 1.08rem;
+  }
+
+  section {
+    margin-top: 3rem;
+  }
+
+  .jump {
+    padding: 0.8rem;
+  }
+}
+
+@media (max-width: 26rem) {
+  .grid--3,
+  .grid--4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ----------------------------------------------------------------- print it out */
+
+/*
+ * People print rules pages and put them on the table, which is the whole point
+ * of a rule book. Strip the furniture and let it reflow onto paper.
+ */
+@media print {
+  body {
+    background: #fff;
+    background-image: none;
+    color: #000;
+    font-size: 11pt;
+  }
+
+  .masthead,
+  .jump,
+  .skip,
+  .cta,
+  .foot .button {
+    display: none;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  details {
+    background: none;
+    padding: 0;
+  }
+
+  /* A printed FAQ with its answers folded away is a printed FAQ with no
+     answers in it. */
+  details > p {
+    display: block !important;
+    padding-left: 0;
+  }
+
+  .card,
+  .note,
+  .aside,
+  .stamp,
+  .table-wrap {
+    background: none;
+    box-shadow: none;
+    border: 1px solid #bbb;
+  }
+
+  section {
+    margin-top: 1.6rem;
+    break-inside: avoid;
+  }
+
+  h2 {
+    break-after: avoid;
+  }
+}
+
+/* ------------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .jump a {
+    transition: none;
+  }
+
+  .button:hover {
+    transform: none;
+  }
+}

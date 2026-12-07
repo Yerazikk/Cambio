@@ -15,8 +15,64 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#d4d4d7" />
-    <meta name="description" content="Cambio - the card game where the lowest hand wins and you do not know your own cards." />
-    <title>Cambio</title>
+
+    <!--
+      The game is a React shell, so there is not much here for a crawler to
+      read - the rule book at /how-to-play is the page that carries the words,
+      and this one carries the name. What it does need is to be findable under
+      what people actually search for, which is the game's four names and the
+      word "online".
+    -->
+    <title>Cambio Online — Play the Card Game Free with Friends</title>
+    <meta
+      name="description"
+      content="Play Cambio online free with 2-8 friends - also known as Cabo, Pablo or Cactus. The lowest hand wins and you do not know your own cards. Teams, up to 4 decks, customisable rules, no account needed."
+    />
+    <link rel="canonical" href="https://www.onlinecambio.com/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Online Cambio" />
+    <meta property="og:title" content="Cambio Online — Play the Card Game Free with Friends" />
+    <meta
+      property="og:description"
+      content="The lowest hand wins and you do not know your own cards. Play Cambio (Cabo, Pablo, Cactus) with 2-8 friends, in teams, free and with no account."
+    />
+    <meta property="og:url" content="https://www.onlinecambio.com/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Cambio Online — Play the Card Game Free with Friends" />
+    <meta
+      name="twitter:description"
+      content="The lowest hand wins and you do not know your own cards. Play Cambio with 2-8 friends, in teams, free and with no account."
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://www.onlinecambio.com/#website",
+            "url": "https://www.onlinecambio.com/",
+            "name": "Online Cambio",
+            "description": "Play the card game Cambio online with friends, free and with no account."
+          },
+          {
+            "@type": "VideoGame",
+            "name": "Cambio Online",
+            "url": "https://www.onlinecambio.com/",
+            "description": "A free online version of the card game Cambio, also known as Cabo, Pablo or Cactus. Two to eight players, one to four decks, optional teams and customisable house rules. The lowest hand wins and you do not know your own cards.",
+            "genre": ["Card game", "Memory game", "Strategy game"],
+            "playMode": "MultiPlayer",
+            "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 2, "maxValue": 8 },
+            "applicationCategory": "GameApplication",
+            "browserRequirements": "Requires a modern browser with JavaScript and WebSocket support.",
+            "operatingSystem": "Any",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
     <!--
       The two weights the first screen is set in. 300 is used in two places
       and can afford to arrive with the stylesheet.
@@ -57,7 +113,7 @@
         background: #d4d4d7;
       }
       html[data-mode="dark"] {
-        background: #343437;
+        background: #1c1c1e;
       }
     </style>
   </head>

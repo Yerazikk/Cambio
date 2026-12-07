@@ -103,6 +103,16 @@ export function Home({ onCreate, onJoin, disabled }: HomeProps): React.JSX.Eleme
           </button>
         </div>
       </form>
+
+      {/*
+        A real link to a real page, not a panel: the rule book has its own URL,
+        which is how somebody sends it to the friend who has never played. The
+        in-game help on `I` is still the one to reach for mid-round, since it
+        prints the settings this table actually chose.
+      */}
+      <a className="home__rules" href="/how-to-play">
+        New to Cambio? Read the rules &rarr;
+      </a>
     </main>
   );
 }

@@ -1765,6 +1765,24 @@ kbd {
 }
 
 /*
+ * The way out to the rule book, under the form rather than beside the title:
+ * somebody who already knows the game is here to type a code, and this is for
+ * the one person at the table who has never played.
+ */
+.home__rules {
+  display: inline-block;
+  margin-top: 1.6rem;
+  font-size: 0.88rem;
+  color: var(--faint);
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.2em;
+}
+.home__rules:hover {
+  color: var(--active);
+  text-decoration-color: var(--active);
+}
+
+/*
  * Three cards fanned out above the title: the only decoration in the whole
  * interface, and it is the thing the game is made of.
  *

@@ -1,0 +1,8 @@
+# Everything here is public and worth indexing. The one thing that is not a
+# page is the socket.
+User-agent: *
+Allow: /
+Disallow: /ws
+Disallow: /health
+
+Sitemap: https://www.onlinecambio.com/sitemap.xml
