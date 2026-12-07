@@ -1,3 +1,14 @@
+# NOT THE LIVE DEPLOYMENT. Cambio runs on Render - see render.yaml and
+# CLAUDE.md. This file is kept only so the Railway path still works if Render
+# is ever abandoned.
+#
+# Railway is nonetheless still wired to this repo's GitHub and still builds
+# every push to main, so GitHub's deployment records show an unbroken run of
+# successful Railway deploys and nothing from Render whatsoever. Do not read
+# that as evidence of where the site is served: the Railway service has no
+# domain attached and answers no one. Disconnect it in Railway's dashboard if
+# you want the deploy records to stop lying.
+#
 # One service: the Node server builds the client and then serves it alongside
 # the WebSocket endpoint, so the page and its socket always share an origin.
 #

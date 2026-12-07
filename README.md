@@ -326,10 +326,33 @@ npm run build
 npm start       # serves the client and the socket on :8080
 ```
 
+### Where it is deployed
+
+Live at **<https://cambio-p68f.onrender.com>**, and at **www.onlinecambio.com**
+once that domain's DNS is in place. The host is **Render**, on the free plan,
+configured by `render.yaml`; it builds the client and runs the single server
+process that serves both the page and the socket.
+
+Being on the free plan, the service **sleeps after about fifteen minutes idle**,
+and whoever opens the link next waits out a cold start of roughly a minute. That
+is tolerable for a link you paste to one friend and bad for a domain you hand
+out, so it is the first thing to pay for.
+
+DNS lives at Cloudflare, and the zone is checked in as `onlinecambio.com.zone`
+— `www` is the canonical name and CNAMEs to the Render service, while the bare
+domain is a parked record Cloudflare redirects to `www`. Edit that file and
+re-import it rather than clicking records into the Cloudflare UI, so the repo
+stays the record of what the zone should be.
+
+`railway.toml` is a dormant second path, not the live one. Railway is still
+connected to this repo and still builds every push, so GitHub's deployment
+records show nothing but successful Railway deploys and no Render at all — a
+decoy, since that service has no domain and answers no one.
+
 ## Testing
 
 ```bash
-npm test         # 234 unit + integration tests (vitest)
+npm test         # 350 unit + integration tests (vitest)
 npm run test:e2e # browser tests (playwright)
 npm run test:all # both
 npm run typecheck

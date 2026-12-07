@@ -1,0 +1,42 @@
+; ===========================================================================
+; BIND zone file for onlinecambio.com  ->  Cambio on Render
+; Origin service: cambio-p68f.onrender.com
+;
+; Complete as written - nothing to fill in. Upload as-is.
+;
+; Shape of this zone: www.onlinecambio.com is the real site, a CNAME to
+; Render. Render's docs are explicit that Cloudflare users must point at
+; Render with a CNAME and never an A record, since Render's load balancer IP
+; is not a stable contract.
+;
+; The bare domain is a parked, proxied A record that exists only so a
+; Cloudflare Redirect Rule can bounce it to www. 192.0.2.1 is a reserved
+; documentation address that routes nowhere on purpose - Cloudflare answers
+; at its edge and redirects before any origin is contacted, so that IP is
+; never actually dialled. It is an A record rather than a CNAME so that it
+; can legally coexist with the apex TXT record further down.
+;
+; TTL is 300s (5 min) on purpose, so mistakes are cheap to fix today. Raise it
+; to 3600 once the site is up and you are happy with it.
+; ===========================================================================
+
+$ORIGIN onlinecambio.com.
+$TTL 300
+
+; --- the site --------------------------------------------------------------
+; Import this DNS only (grey cloud). Render cannot verify the domain or issue
+; its TLS certificate while Cloudflare proxies in front of it. Turn the orange
+; cloud on only after Render reports the domain verified and the cert issued.
+www               300  IN  CNAME  cambio-p68f.onrender.com.
+
+; --- bare domain, redirected to www ---------------------------------------
+; This one DOES need the orange cloud on, or the Redirect Rule never runs.
+@                 300  IN  A      192.0.2.1
+
+; --- stop people spoofing mail from this domain ----------------------------
+; onlinecambio.com sends no mail, so say so. Nothing may send as this domain
+; (SPF), there is no DKIM key (the wildcard), and reject anything that tries
+; anyway (DMARC). Delete this block if you ever want mail @onlinecambio.com.
+@                 300  IN  TXT    "v=spf1 -all"
+*._domainkey      300  IN  TXT    "v=DKIM1; p="
+_dmarc            300  IN  TXT    "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s"
