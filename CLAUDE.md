@@ -51,3 +51,16 @@ players** who share a room code across copies. Keep it single-instance.
 Do not set `NODE_ENV=production` as a build-time env var on the host. `npm`
 would skip `devDependencies`, and `typescript` and `vite` are what build the
 bundle, so the build fails.
+
+The free plan **spins the service down after 15 idle minutes**, and the next
+visitor pays the cold start. `.github/workflows/keep-warm.yml` hits the Render
+origin every five minutes to stop that; it deliberately calls
+`cambio-p68f.onrender.com` and not `www`, since a request Cloudflare can answer
+from its edge would let the origin sleep right through it. Note that an
+always-awake service uses ~730 of the account's 750 free instance-hours a
+month, so this only works while `cambio` is the only free service here.
+
+Caching the site at Cloudflare's edge is worth doing for `/how-to-play` and the
+assets, and does nothing for `/`. The game page is a React shell that is
+useless without its socket, and a socket needs the origin awake — so the
+landing page's speed is a keep-warm problem, not a caching one.
