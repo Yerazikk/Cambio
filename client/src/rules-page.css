@@ -30,9 +30,18 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* The measure. Everything on the page is laid out against this one number. */
+/*
+ * Two measures, and the page needs both.
+ *
+ * --measure is the frame: the masthead, and the hero, which has cards beside
+ * its title and is the reason the frame is this wide at all. --prose is the
+ * line length everything that is actually read sits on, which is a different
+ * and much smaller question - at this type size 46rem is already a hundred
+ * characters a line, so the frame is not a target for text to grow into.
+ */
 :root {
   --measure: 62rem;
+  --prose: 46rem;
   --gutter: 1.5rem;
 }
 
@@ -394,18 +403,30 @@ section {
 }
 
 /*
- * The measure above is set by the hero, which is two columns wide. Running
- * text is one column and wants far less than that - a line this long is one a
- * reader loses their place in on the way back - so prose keeps the measure the
- * page had before the hero needed a wider one. Headings, tables and figures
- * are not prose and take the full width.
+ * A section and everything in it share one right edge.
+ *
+ * Capping the prose alone was the bug this replaces. An h2 here carries a
+ * border-bottom, so a heading left at the full frame drew its rule 208px past
+ * the last word of every paragraph beneath it, and the text underneath read
+ * as clumped into a column far narrower than the one the headings had just
+ * promised. Nothing was wrong with the line length - the rule was writing a
+ * cheque the paragraphs could not cash.
+ *
+ * So the section carries the measure and the headings inherit it. There is no
+ * `margin: auto` on purpose: the left edge stays where the masthead and the
+ * hero put it, and the page is narrower below the hero rather than centred
+ * under it.
+ *
+ * The exception is a section with a picture beside the words. That one really
+ * is two columns - prose plus a 17rem figure - so it keeps the frame, and it
+ * identifies itself by containing the figure rather than by being told.
  */
-section > p,
-section > ul,
-section > ol,
-section > .powers,
-.cheat-list {
-  max-width: 46rem;
+section {
+  max-width: var(--prose);
+}
+
+section:has(.aside-figure) {
+  max-width: var(--measure);
 }
 
 h2 {
