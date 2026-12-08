@@ -69,7 +69,7 @@
         background: #d4d4d7;
       }
       html[data-mode="dark"] {
-        background: #343437;
+        background: #101011;
       }
     </style>
 
@@ -84,190 +84,341 @@
         <span class="masthead__mark" aria-hidden="true">&spades;</span>
         <span>Online Cambio</span>
       </a>
-      <a class="button button--ink" href="/">Play a round &rarr;</a>
+      <div class="masthead__right">
+        <!--
+          The lights. Same contract as the app: the attribute on <html> and the
+          same localStorage key, so turning them down here keeps them down when
+          you go and play. Hidden until the script at the foot finds it, like
+          the print button - a switch that cannot switch is worse than none.
+        -->
+        <button type="button" class="pip" id="lights" aria-label="Turn the lights down" title="lights down" hidden>
+          <svg class="pip__art" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-mark="moon">
+            <path d="M20.6 15.2A8.4 8.4 0 0 1 9.3 3.9 8.9 8.9 0 1 0 20.6 15.2Z" />
+          </svg>
+          <svg class="pip__art" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-mark="sun">
+            <circle cx="12" cy="12" r="4.4" />
+            <path
+              class="pip__rays"
+              d="M12 1.9v2.5M12 19.6v2.5M1.9 12h2.5M19.6 12h2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"
+            />
+          </svg>
+        </button>
+        <a class="button button--ink" href="/">Play a round &rarr;</a>
+      </div>
     </header>
+
+    <!--
+      ================================================== the cheat sheet
+
+      What the Print button actually prints.
+
+      The page is four sides of prose and the thing a table wants beside the
+      cards is one side they can look across in a second, so this is not the
+      page with bits hidden - it is a second, shorter document, written for
+      paper, that lives here and is shown only when printing. Screen never sees
+      it; print sees only it. Keep it to one side of A4: that is the whole
+      specification, and it is why everything here is a fragment rather than a
+      sentence.
+    -->
+    <aside class="cheat" aria-hidden="true">
+      <header class="cheat__head">
+        <h2>Cambio &mdash; Cheat Sheet</h2>
+        <p>Lowest total wins &middot; 2&ndash;8 players &middot; Play online at <strong>www.onlinecambio.com</strong></p>
+      </header>
+
+      <div class="cheat__cols">
+        <section class="cheat__box">
+          <h3>Setup</h3>
+          <ul>
+            <li>Shuffle a 52-card deck plus 2 jokers.</li>
+            <li>Deal <strong>4 cards face down</strong> to each player, in a 2&times;2 pattern.</li>
+            <li>Each player memorizes the <strong>2 cards closest to them</strong>.</li>
+            <li>Rest of the deck in the middle, room for a discard pile.</li>
+            <li>Random player goes first.</li>
+          </ul>
+        </section>
+
+        <section class="cheat__box">
+          <h3>Your turn &mdash; pick one</h3>
+          <ul>
+            <li><strong>Draw from the deck</strong>, then either swap it into your hand, or discard it to use its power.</li>
+            <li><strong>Take the discard top</strong> and swap it in. No power.</li>
+            <li><strong>Call Cambio.</strong> Everyone else gets one last turn.</li>
+          </ul>
+        </section>
+
+        <section class="cheat__box cheat__box--values">
+          <h3>Card values</h3>
+          <table>
+            <tbody>
+              <tr><td>Ace</td><td>1</td></tr>
+              <tr><td>2 &ndash; 10</td><td>Face value</td></tr>
+              <tr><td>Jack, Queen</td><td>10</td></tr>
+              <tr><td>Black King</td><td>10</td></tr>
+              <tr><td>Red King</td><td>&minus;1</td></tr>
+              <tr><td>Joker</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="cheat__box cheat__box--wide">
+          <h3>Powers &mdash; only when drawn from the deck and discarded</h3>
+          <div class="cheat__powers">
+            <p><strong>7 or 8</strong> Look at one of your own cards.</p>
+            <p><strong>9 or 10</strong> Look at one of another player&rsquo;s cards.</p>
+            <p><strong>Jack or Queen</strong> Swap any two cards, blind.</p>
+            <p><strong>King</strong> Look at any two cards, then choose whether to swap.</p>
+          </div>
+        </section>
+
+        <section class="cheat__box cheat__box--wide">
+          <h3>Slapping &mdash; any time, even on someone else&rsquo;s turn</h3>
+          <ul>
+            <li>Match the <strong>rank</strong> of the discard top. Suits do not matter; jokers match jokers.</li>
+            <li><strong>Your card:</strong> put it on the pile. You are a card lighter.</li>
+            <li><strong>Their card:</strong> it goes on the pile and you give them one of yours, your choice.</li>
+            <li><strong>Wrong:</strong> put it back, take a face-down penalty card on the end of your hand.</li>
+            <li>Every slapped card is shown to everyone, right or wrong. Play pauses until it is settled.</li>
+            <li><strong>Two at once:</strong> resolved in the order made. First one right cancels the rest, no penalty. One attempt each.</li>
+            <li>A slapped card cannot be slapped again until another card is played on it.</li>
+            <li>Removing a card leaves a <strong>hole</strong> &mdash; never slide the rest along.</li>
+          </ul>
+        </section>
+
+        <section class="cheat__box">
+          <h3>Ending the round</h3>
+          <ul>
+            <li>Call Cambio, everyone else takes one final turn, then all hands are revealed.</li>
+            <li><strong>Lowest total wins. The caller wins ties</strong>; other ties go by seat order.</li>
+            <li>No extra penalty for calling and losing.</li>
+            <li>Also ends if someone draws from an <strong>empty deck</strong>. The discard pile is never reshuffled.</li>
+          </ul>
+        </section>
+
+        <section class="cheat__box">
+          <h3>Out of cards?</h3>
+          <ul>
+            <li>You keep playing. An empty hand is 0 points.</li>
+            <li>Draw, discard, use powers, slap and call as normal. You cannot take the discard top.</li>
+            <li>Slap someone correctly and they get the <strong>top of the deck</strong> instead of your card.</li>
+          </ul>
+        </section>
+      </div>
+
+      <p class="cheat__foot">
+        Full rules, teams and house rules at <strong>www.onlinecambio.com/how-to-play</strong>
+      </p>
+    </aside>
 
     <main class="page" id="top">
       <!-- ================================================== hero -->
       <div class="hero">
-        <p class="eyebrow">The rules</p>
-        <h1>Cambio Card Game Rules</h1>
+        <div class="hero__text">
+          <h1>Cambio Card Game Rules</h1>
 
-        <p class="lede">
-          We love this game. We have played it for hours and hours, in a dozen different
-          houses, under a dozen slightly different sets of rules &mdash; arguing about
-          every one of them. This page is where we landed: the version we think is the
-          best one. Then we built it, so you can play it.
-        </p>
+          <!--
+            The three facts a reader checks before reading anything: how many of
+            them, how long, how much kit. Straight under the title, because the
+            answer to "is this the game we can play right now" should not need
+            a paragraph. The marks are drawn here rather than loaded, so the
+            page still costs one request.
+          -->
+          <p class="facts">
+            <span class="fact">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="9" cy="8" r="3.1" />
+                <path d="M3.4 19.2a5.6 5.6 0 0 1 11.2 0" />
+                <path d="M16.2 5.3a3.1 3.1 0 0 1 0 5.6" />
+                <path d="M17.6 14.3a5.6 5.6 0 0 1 3.4 4.9" />
+              </svg>
+              2&ndash;8 players
+            </span>
+            <span class="fact">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="8.6" />
+                <path d="M12 7.1V12l3.3 2.1" />
+              </svg>
+              10 minutes
+            </span>
+            <span class="fact">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <rect x="4" y="9.4" width="16" height="10.2" rx="2.2" />
+                <path d="M6.1 6.9h11.8" />
+                <path d="M8.2 4.4h7.6" />
+              </svg>
+              1&ndash;4 decks
+            </span>
+          </p>
 
-        <p>
-          <strong>Cambio</strong> &mdash; also known as <strong>Cabo</strong>,
-          <strong>Pablo</strong> or <strong>Cactus</strong> &mdash; is a fast-paced
-          memory and strategy card game for two or more players. It is played with a
-          standard 52-card deck plus jokers, and the goal is to finish with the
-          <strong>lowest total points</strong>. The catch is the part everybody
-          remembers: you are dealt four cards face down, you get one look at two of
-          them, and after that <em>you do not know your own hand</em>. A round takes
-          about ten minutes.
-        </p>
+          <p>
+            <strong>Cambio</strong> (also known as <strong>Cabo</strong>,
+            <strong>Pablo</strong>, or <strong>Cactus</strong>) is a fast-paced memory and
+            strategy card game for 2 or more players where the goal is to finish with the
+            fewest points.
+          </p>
 
-        <p class="updated">
-          Last updated <time datetime="2026-12-06">6 December 2026</time>
-        </p>
+          <p>
+            We wanted to play Cambio even when we couldn&rsquo;t all get together. We tried
+            every online version we could find, but none felt quite like playing around a
+            table with friends.
+          </p>
 
-        <nav class="jump" aria-label="Jump to a section">
-          <a href="#players">Players</a>
-          <a href="#objective">Objective</a>
-          <a href="#setup">Setup</a>
-          <a href="#turn">Your turn</a>
-          <a href="#points">Points</a>
-          <a href="#powers">Special cards</a>
-          <a href="#slapping">Slapping</a>
-          <a href="#penalties">Penalties</a>
-          <a href="#cambio">Calling Cambio</a>
-          <a href="#teams">Teams</a>
-          <a href="#settings">House rules</a>
-          <a href="#strategy">Strategy</a>
-          <a href="#why">Why we built this</a>
-          <a href="#faq">FAQ</a>
-        </nav>
+          <p>So we made our own.</p>
 
-        <p class="stamp">
-          Every rule below is the <strong>default</strong>. A table can change a good
-          number of them before the deal &mdash; each section says which setting moves
-          it, and <a href="#settings">House rules</a> lists them all.
-        </p>
+          <p>
+            Learn how to play with a standard deck of cards, or jump straight into a free
+            online game with friends. The following are our default rules.
+          </p>
+
+          <p class="cta">
+            <a class="button button--ink button--big" href="/">Play Online Now &rarr;</a>
+            <button type="button" class="button button--big" id="print-rules" hidden>
+              Print cheat sheet &rarr;
+            </button>
+          </p>
+
+          <p class="print-only">Play online at <strong>www.onlinecambio.com</strong></p>
+
+          <p class="updated">Last updated <time datetime="2026-12-07">7 December 2026</time></p>
+        </div>
+
+        <!--
+          Two cards, thrown down the way two cards land. They turn over when you
+          press them, like the fan on the front page - the same joke in the same
+          place, and the only thing on this page that plays rather than explains.
+          Decoration, so the whole thing is hidden from a screen reader and the
+          page reads exactly the same without it.
+        -->
+        <div class="hero__cards" aria-hidden="true">
+          <button type="button" class="flip flip--back" data-flip tabindex="-1">
+            <span class="flip__inner">
+              <span class="flip__side flip__side--back"></span>
+              <span class="flip__side flip__side--face"></span>
+            </span>
+          </button>
+          <button type="button" class="flip flip--front" data-flip tabindex="-1">
+            <span class="flip__inner">
+              <span class="flip__side flip__side--back"></span>
+              <span class="flip__side flip__side--face"></span>
+            </span>
+          </button>
+        </div>
       </div>
 
       <!-- ================================================== players -->
       <section id="players">
-        <h2>How many players can play Cambio?</h2>
-        <p class="answer">
-          Cambio is played by <strong>2 to 8 players</strong> here, and it is at its
-          best with 3 to 6. You need nothing but the page &mdash; the table deals from
-          <strong>1 to 4 packs of 54 cards</strong>, and the host picks how many before
-          the round starts.
-        </p>
-        <p>
-          More packs means more of every rank in play, which means
-          <a href="#slapping">slaps</a> come up far more often and the deck runs down
-          more slowly. A table of six playing on one pack is a short, tight round; the
-          same six on three packs is a long, loud one. Four packs is 216 cards.
-        </p>
-        <p>
-          You can also round up more people than a physical table comfortably holds.
-          Everyone joins with a four-character table code, and a seat is held for
-          anybody whose connection drops.
-          <span class="pill">Setting: Packs, 1&ndash;4</span>
-        </p>
+        <h2>How Many Players Can Play Cambio?</h2>
+        <!--
+          The one section on this page with a picture beside it, because it is
+          the one question a picture answers faster than a sentence: how four
+          players sit around a table and what each of them can see. The words
+          stay the answer and the picture stands next to them, so a reader who
+          has images turned off loses nothing.
+        -->
+        <div class="aside-figure">
+          <div class="aside-figure__words">
+            <p class="answer">
+              Cambio can be played with <strong>2 or more players</strong> and is best played
+              with 3&ndash;6. All you need is a standard 52-card deck with two jokers.
+            </p>
+            <p>
+              Playing with a larger group? <strong>Add more decks.</strong> More decks mean more
+              cards to match, more opportunities to <a href="#slapping">slap</a>, and longer
+              rounds.
+            </p>
+            <p>
+              Our online version supports up to <strong>8 players</strong> and
+              <strong>4 decks</strong>. It deals a table of up to four from
+              <strong>one deck</strong> and a table of five or more from
+              <strong>two</strong>, which the host can change in the lobby under
+              <em>Game rules &rarr; Decks</em>.
+            </p>
+          </div>
+          <figure class="aside-figure__shot">
+            <img
+              src="/table-four-players.png"
+              width="463"
+              height="463"
+              loading="lazy"
+              decoding="async"
+              alt="A four-player Cambio table online: Annika, Sam, Mane and Fred each hold four face-down cards, with the deck and the face-up discard in the middle."
+            />
+            <figcaption>Four players, one deck, four cards each.</figcaption>
+          </figure>
+        </div>
       </section>
 
       <!-- ================================================== objective -->
       <section id="objective">
-        <h2>What is the objective of Cambio?</h2>
+        <h2>What Is the Objective of Cambio?</h2>
         <p class="answer">
-          End the round with the <strong>fewest points in your hand</strong>. You are
-          dealt four cards face down, you may study two of them before play starts, and
-          from then on remembering what you are holding is entirely your problem.
+          The goal is to finish the round with the
+          <strong>lowest total point value</strong> in your hand.
         </p>
         <p>
-          A round ends in exactly two ways and no others: somebody
-          <a href="#cambio">calls Cambio</a>, or somebody reaches for a card and the
-          <strong>deck has nothing left in it</strong>. The discard pile is never
-          shuffled back in, so every turn spent drawing is a turn off the round's
-          length &mdash; running the deck dry is a real way for a round to finish, not a
-          footnote.
+          You start with four face-down cards and get to memorize two of them. Throughout
+          the game you swap cards, use <a href="#powers">special abilities</a>, and
+          <a href="#slapping">slap</a> matching cards to reduce your points.
         </p>
       </section>
 
       <!-- ================================================== setup -->
       <section id="setup">
-        <h2>How do you set up a game of Cambio?</h2>
+        <h2>How Do You Set Up a Game of Cambio?</h2>
         <ol class="steps">
-          <li>The host picks the number of packs (1&ndash;4) and the card back, and everyone sits down with a name.</li>
-          <li><strong>Four cards each</strong>, face down, dealt two by two.</li>
-          <li>
-            A hand is laid out in two columns, so it reads positions
-            <strong>1&nbsp;&nbsp;3</strong> across the top and
-            <strong>2&nbsp;&nbsp;4</strong> across the bottom.
-          </li>
-          <li>
-            <strong>Study the bottom row</strong> &mdash; cards 2 and 4, the two nearest
-            you. The same two positions for every player, so the opening is the same
-            deal for everybody.
-          </li>
-          <li>Hit <strong>Ready</strong>. When the last player is ready, every studied card turns face down at once.</li>
+          <li>Shuffle the deck, including the jokers.</li>
+          <li>Deal four cards face down to each player, two at a time, in a 2&times;2 pattern.</li>
+          <li>Place the remaining deck face down in the center, leaving room for a discard pile.</li>
+          <li>Each player looks at and memorizes the two cards closest to them.</li>
+          <li>Randomly select a player to go first.</li>
         </ol>
         <p>
-          You cannot hit Ready until you have looked at both. They are not an optional
-          extra &mdash; they are the hand you play from, and a player who skipped them
-          has thrown the round away before the first turn. There is
-          <strong>no timer</strong> on the study either; a clock there only punished
-          whoever was slowest to find the table.
-        </p>
-        <p class="note">
-          <strong>Who opens is drawn at random</strong> each round, rather than going to
-          whoever made the table. Opening is worth something &mdash; you act on a table
-          nobody has touched, and you can call Cambio before anyone has improved a hand
-          &mdash; so it moves.
+          There is <strong>no time limit</strong> for memorizing your starting cards. Once
+          the game begins you cannot look at your cards unless a
+          <a href="#powers">special ability</a> allows you to.
         </p>
         <p>
-          <span class="pill">Setting: Cards dealt</span> Any player may ask to be dealt
-          <strong>up to four extra cards</strong>, for themselves, in the lobby. It is a
-          handicap and nothing else: more points to shed, more places to remember them
-          in, and <em>the study does not grow with them</em>. You still look at two. An
-          eight-card hand opens as six unknowns where a four-card hand opens as two. It
-          is there so a table of uneven players can even itself up without house-ruling
-          the scoring.
+          Players who want an extra challenge can start with up to
+          <strong>four additional cards</strong>, or skip looking at their starting cards
+          altogether.
         </p>
       </section>
 
       <!-- ================================================== turn -->
       <section id="turn">
-        <h2>How do you play a turn in Cambio?</h2>
-        <p class="answer">On your turn you do exactly one of three things.</p>
-        <div class="grid grid--3">
-          <article class="card">
-            <h3>Draw from the deck</h3>
-            <p>
-              Then either <strong>swap it into your hand</strong> &mdash; the card it
-              displaces goes face up on the discard pile &mdash; or
-              <strong>discard it outright</strong>. Discarding a card you drew from the
-              deck is what <a href="#powers">triggers its power</a>.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Take the discard top</h3>
-            <p>
-              It must go into your hand, and it grants <strong>no power</strong> &mdash;
-              it was face up, so the whole table already knows what you took. With an
-              empty hand there is nothing to swap it against, so this one closes and the
-              deck is your move.
-            </p>
-          </article>
-          <article class="card">
-            <h3>Call Cambio</h3>
-            <p>
-              Instead of drawing at all. Everyone else gets one final turn, then every
-              hand is revealed and scored. See <a href="#cambio">Calling Cambio</a>.
-            </p>
-          </article>
-        </div>
-        <p class="note">
-          <strong>The turn clock gives time back.</strong> A turn starts on 45 seconds,
-          and <strong>every move you make puts 15 seconds back on it</strong>. A turn is
-          not one decision but a chain of them &mdash; draw, decide what to do with it,
-          play out whatever power fired &mdash; and running all of that off a single
-          budget punished exactly the turns with the most to think about. The clock is
-          there to move along a seat nobody is sitting in, and somebody who is plainly
-          playing is not that seat.
-          <span class="pill">Setting: Turn clock</span>
+        <h2>How Do You Play a Turn in Cambio?</h2>
+        <p class="answer">On your turn you have three options.</p>
+
+        <h3 class="sub">Draw from the deck</h3>
+        <p>Draw the top card and choose to:</p>
+        <ul class="list">
+          <li>
+            <strong>Swap it</strong> with one of your face-down cards, placing your old card
+            face up on the discard pile.
+          </li>
+          <li>
+            <strong>Discard it directly</strong> and use its
+            <a href="#powers">special ability</a>, if it has one.
+          </li>
+        </ul>
+
+        <h3 class="sub">Take from the discard pile</h3>
+        <p>
+          Take the top card from the discard pile and swap it with one of your own cards.
+          Taking from the discard pile <strong>does not activate special abilities</strong>.
+        </p>
+
+        <h3 class="sub">Call Cambio</h3>
+        <p>
+          Instead of drawing a card, call Cambio. Every other player gets
+          <strong>one final turn</strong> before the round ends. See
+          <a href="#cambio">Winning</a>.
         </p>
       </section>
 
       <!-- ================================================== points -->
       <section id="points">
-        <h2>How much is each card worth in Cambio?</h2>
+        <h2>How Much Is Each Card Worth in Cambio?</h2>
         <div class="table-wrap">
           <table>
             <caption>Card values &mdash; lowest total wins</caption>
@@ -278,661 +429,448 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td>Red King <span class="suit suit--red">&hearts; &diams;</span></td><td><span class="score score--best">&minus;1</span></td></tr>
-              <tr><td>Joker</td><td><span class="score score--good">0</span></td></tr>
               <tr><td>Ace</td><td><span class="score score--good">1</span></td></tr>
               <tr><td>2 &ndash; 10</td><td><span class="score">Face value</span></td></tr>
-              <tr><td>Jack, Queen</td><td><span class="score score--bad">10</span></td></tr>
+              <tr><td>Jack</td><td><span class="score score--bad">10</span></td></tr>
+              <tr><td>Queen</td><td><span class="score score--bad">10</span></td></tr>
               <tr><td>Black King <span class="suit">&clubs; &spades;</span></td><td><span class="score score--bad">10</span></td></tr>
+              <tr><td>Red King <span class="suit suit--red">&hearts; &diams;</span></td><td><span class="score score--best">&minus;1</span></td></tr>
+              <tr><td>Joker</td><td><span class="score score--good">0</span></td></tr>
             </tbody>
           </table>
         </div>
-        <p class="note">
-          <strong>A black king costs ten</strong> &mdash; what a jack, a queen or a ten
-          costs, and no more. This is one we changed on purpose. The split that matters
-          in Cambio is the one between the two colours of king, and pricing the black
-          one above every other card in the deck turned drawing it into a round lost
-          rather than a hand to be played out of.
-        </p>
-        <p class="aside">
-          <strong>Want the lowest score?</strong> Hold red kings, jokers and aces. Get
-          rid of face cards, black kings and high numbers the moment you can.
-        </p>
       </section>
 
       <!-- ================================================== powers -->
       <section id="powers">
-        <h2>What are the special cards in Cambio?</h2>
+        <h2>What Are the Special Cards in Cambio?</h2>
         <p class="answer">
-          Four card types have a power. A power fires only when the card was
-          <strong>drawn from the deck and then discarded</strong>. Swap it into your
-          hand instead, or take it off the discard pile, and nothing triggers.
+          Special abilities only activate when you <strong>draw a card from the deck and
+          discard it directly</strong>. Swapping it into your hand, or taking it from the
+          discard pile, does not activate its ability.
         </p>
-        <div class="grid grid--4">
-          <article class="card card--power">
-            <span class="power__icon" aria-hidden="true">&#128065;</span>
-            <h3>7 or 8</h3>
-            <p class="power__name">Look at your own</p>
+
+        <div class="powers">
+          <div class="power">
+            <h3>7 or 8 &mdash; Peek</h3>
             <p>Look at one of your own face-down cards, in secret.</p>
-          </article>
-          <article class="card card--power">
-            <span class="power__icon" aria-hidden="true">&#128269;</span>
-            <h3>9 or 10</h3>
-            <p class="power__name">Look at theirs</p>
-            <p>Look at one of another player's face-down cards, in secret.</p>
-          </article>
-          <article class="card card--power">
-            <span class="power__icon" aria-hidden="true">&#128260;</span>
-            <h3>Jack or Queen</h3>
-            <p class="power__name">Blind swap</p>
+          </div>
+          <div class="power">
+            <h3>9 or 10 &mdash; Spy</h3>
+            <p>Look at one of another player&rsquo;s face-down cards, in secret.</p>
+          </div>
+          <div class="power">
+            <h3>Jack or Queen &mdash; Blind Swap</h3>
+            <p>Swap any two cards on the table without looking at them first.</p>
+          </div>
+          <div class="power">
+            <h3>King &mdash; Look &amp; Swap</h3>
             <p>
-              Swap <strong>any two cards on the table</strong> &mdash; two of yours, two
-              of theirs, or one of each. No looking first.
+              Look at any two cards on the table at the same time, then decide whether to swap
+              them. Both Red and Black Kings have this ability.
             </p>
-          </article>
-          <article class="card card--power">
-            <span class="power__icon" aria-hidden="true">&#128081;</span>
-            <h3>King</h3>
-            <p class="power__name">Look at two, then choose</p>
-            <p>
-              Name <strong>any two cards</strong> on the table, see
-              <strong>both at once</strong>, and only then decide whether to trade them.
-            </p>
-          </article>
+          </div>
         </div>
 
-        <h3 class="sub">The king is the one we are proudest of</h3>
         <p>
-          A king names two cards anywhere on the table, is shown both at the same
-          moment, and <em>only then</em> is asked whether to trade them. The order
-          matters more than it sounds. Looking at one card and having to commit before
-          seeing the other was never the bargain &mdash; the whole value of a king is
-          that it gets to <strong>compare</strong>, and comparing means two faces up at
-          once.
+          When using a Jack, Queen or King you can choose two of your own cards, two cards
+          belonging to other players, or one of each.
         </p>
         <p>
-          Which makes the king the one power whose &ldquo;keep both&rdquo; is not a
-          refusal. Deciding <em>is</em> the power, so that choice is offered at every
-          table whatever else the host has set.
-        </p>
-        <p>
-          Either way, the table sees <strong>which</strong> card you looked at and
-          <strong>which two</strong> you swapped. Nobody but you ever sees a face you
-          were not entitled to.
-        </p>
-
-        <h3 class="sub">A power you trigger is a power you use</h3>
-        <p>
-          By default, discarding a seven from the deck is a decision and the look that
-          follows is its consequence. You do not get to trigger a power and leave it on
-          the table; a jack must swap something.
-        </p>
-        <p class="note">
-          <span class="pill">Setting: Powers &rarr; Optional</span> Turn this off and a
-          power becomes an offer instead &mdash; decline it and the turn simply ends. It
-          is the same game otherwise, and the rule book on the table always says
-          whichever one you are playing. The king is unaffected either way.
-        </p>
-      </section>
-
-      <!-- ================================================== slapping -->
-      <section id="slapping">
-        <h2>What does it mean to slap a card in Cambio?</h2>
-        <p class="answer">
-          Slapping &mdash; some tables call it <strong>sticking</strong> or
-          <strong>matching</strong> &mdash; is the most powerful move in Cambio and the
-          one beginners misunderstand first. <strong>At any time</strong>, even on
-          somebody else's turn, if a card in any hand matches the
-          <strong>rank</strong> of the discard top, you can slap it. Suit does not
-          matter. A joker matches only a joker.
-        </p>
-        <div class="grid grid--2">
-          <article class="card card--good">
-            <h3>Slap your own card</h3>
-            <p>It goes straight onto the discard pile, face up for the whole table to see. Your hand is one card lighter.</p>
-          </article>
-          <article class="card card--good">
-            <h3>Slap someone else's card</h3>
-            <p>
-              Theirs goes on the pile, but <strong>you owe them one of yours</strong>
-              &mdash; you choose which, and play stops until you hand it over. It goes
-              into the hole you just made in their hand.
-            </p>
-          </article>
-          <article class="card card--bad">
-            <h3>Slap the wrong rank</h3>
-            <p>
-              You take a <strong>penalty card</strong> off the deck, face down, on the
-              end of your hand. You do not get to see what you were given.
-            </p>
-          </article>
-          <article class="card card--bad">
-            <h3>Every slap turns its card over</h3>
-            <p>
-              Right or wrong. A wrong slap puts the card back where it came from, but it
-              cannot put the secret back &mdash; usually a steeper price than the penalty
-              card itself.
-            </p>
-          </article>
-        </div>
-
-        <h3 class="sub">The slap stops the table</h3>
-        <p>
-          Slapping is not something that happens alongside the game. It interrupts it.
-          The moment you slap, <strong>the table stops and waits for you</strong> to turn
-          a card over &mdash; nobody draws, nobody plays a power, nobody calls Cambio.
-          The clock on the turn you interrupted is held exactly where it was and handed
-          back afterwards, so nobody loses their turn to somebody else's slap.
-        </p>
-        <p>
-          And there is <strong>no clock on naming the card</strong>. The table waits.
-          Slapping is already the most frantic moment in the game, and a timer on top of
-          it was costing people cards for being half a second slow on a gesture they had
-          committed to the instant they hit the button.
-        </p>
-        <p>
-          Two ways to do it, and they are the same slap: press <kbd>S</kbd> to claim the
-          table and then click the card, or press <kbd>1</kbd>&ndash;<kbd>4</kbd> to claim
-          and name one of your own in a single stroke. There is no backing out &mdash;
-          pressing slap <em>is</em> the slap.
-        </p>
-
-        <h3 class="sub">Two people slapping at once is a queue, not a duel</h3>
-        <p class="answer">
-          <strong>A faster slap does not cancel a slower one. It only goes first.</strong>
-        </p>
-        <ol class="steps">
-          <li>Every slap made in the same instant is put in order, earliest first.</li>
-          <li>The first slap is played out while everyone else waits.</li>
-          <li>
-            <strong>If it was right, the queue stops.</strong> Everyone behind it keeps
-            their card and pays nothing &mdash; they are never even asked to turn one
-            over. Being second costs you nothing at all.
-          </li>
-          <li>
-            <strong>If it was wrong</strong>, that player takes their penalty and the
-            table turns to the next slap in the queue, judged against the very same
-            discard top. Then the third, until one is right or the queue runs out.
-          </li>
-        </ol>
-        <p>
-          So slapping just after someone else is never punished for being late. It is
-          only ever a bet that the player ahead of you got it wrong &mdash; and if they
-          did, your slap still stands. One slap per player per queue, so a double-tap
-          costs one card, not two.
-        </p>
-        <p class="note">
-          <strong>Latency does not decide it.</strong> This is the one part of Cambio
-          where a bad connection could have stolen a result, so it is not
-          first-packet-wins. The server pings each player and times the echo itself
-          &mdash; the browser never reports a clock, so there is nothing to misreport.
-          When the first slap lands a 200ms window opens, and everything inside it is
-          ordered by when the player actually <em>hit</em> the table, not when the packet
-          arrived. Compensation is capped at 150ms so an extreme round trip cannot buy a
-          head start. A player on hotel wifi and a player on fibre get the same game.
-        </p>
-
-        <h3 class="sub">A slapped card seals the pile</h3>
-        <p>
-          A card that got onto the discard pile by being <em>slapped</em> is not itself a
-          slap target. The slap answered the card underneath it, and what it put down
-          settles the matter &mdash; two players cannot pile onto the same spot one after
-          another. Play any card over it and the pile is live again at once.
-          <span class="pill">Setting: Slapping &rarr; Chained</span> turns this off, and
-          then a ten slapped onto a ten can be slapped onto in turn.
-        </p>
-
-        <h3 class="sub">A hand never closes up</h3>
-        <p>
-          A card that leaves a hand leaves a <strong>hole</strong> where it was, and the
-          hole stays for the rest of the round. Slap your card 1 away and your card 2 is
-          still your card 2.
-        </p>
-        <p>
-          This is not decoration, and it is one of the rules we feel strongest about.
-          Cambio is a memory game. Sliding the rest of a hand down to fill a gap moves
-          every card its owner had committed to memory, punishing them for something that
-          happened to a different card. Penalties grow the hand off the end for the same
-          reason, rather than filling a hole in.
-        </p>
-
-        <h3 class="sub">An empty hand keeps playing</h3>
-        <p>
-          <strong>Running out of cards does not end the round and does not end your
-          turn.</strong> You hold the best hand there is &mdash; nothing left to score
-          against you &mdash; and you hold it until Cambio is called or the deck runs
-          dry. Which means you sit through the rest of the round like everybody else, and
-          so do the risks.
-        </p>
-        <p>
-          Your turn still comes round: draw and discard it (there is nothing to swap it
-          into) and play out whatever power fires. Taking the discard top is closed to
-          you. Calling Cambio on nothing is as safe a call as the game has. And you can
-          still slap, which is the whole reason to be in the round &mdash; though slap a
-          wrong rank and the penalty puts you back in with one card to lose again.
-        </p>
-        <p>
-          Slap someone else's card correctly with an empty hand and you have nothing to
-          hand them in return, so <strong>the top of the deck pays instead</strong>, face
-          down into the hole. Neither of you sees what it is. That keeps the slap honest
-          &mdash; a player with no cards is the one player a debt could not touch, and
-          without this an empty hand would be the best place in the round to slap from.
+          Everyone can see <em>which</em> cards you look at or swap, but only you can see
+          their values when peeking.
         </p>
       </section>
 
       <!-- ================================================== penalties -->
       <section id="penalties">
-        <h2>What are the penalties in Cambio?</h2>
+        <h2>What Are the Penalties in Cambio?</h2>
         <p class="answer">
-          There is one penalty and one way to earn it: <strong>slap the wrong
-          rank</strong>. You take a card off the top of the deck, face down, onto the end
-          of your hand, and you do not get to see what it is.
+          You receive a penalty card when you <strong>incorrectly slap</strong> a card.
         </p>
         <p>
-          Note what is <em>not</em> on that list. There is no two-hands rule here,
-          because there are no hands &mdash; the physical game's one-hand rule exists to
-          stop you shuffling your cards around while nobody is looking, and a server that
-          deals the cards does not need it.
-        </p>
-        <p>
-          Note also what calling Cambio badly costs you, which is nothing extra: see
-          <a href="#cambio">below</a>.
+          Take one card from the top of the deck and place it face down at the
+          <strong>end of your hand</strong>. You cannot look at it.
         </p>
       </section>
 
-      <!-- ================================================== cambio -->
-      <section id="cambio">
-        <h2>How do you win a game of Cambio?</h2>
+      <!-- ================================================== slapping -->
+      <section id="slapping">
+        <h2>Slapping in Cambio</h2>
         <p class="answer">
-          Instead of drawing, <strong>call Cambio</strong>. Everyone else takes one final
-          turn, then every hand is revealed and scored. Lowest total wins.
+          Slapping (also known as <strong>sticking</strong> or <strong>matching</strong>) is
+          a way to get rid of cards at any point during the game, even when it isn&rsquo;t
+          your turn.
+        </p>
+        <p>
+          If any player&rsquo;s card matches the <strong>rank</strong> of the top card on the
+          discard pile, you can slap it. Suits do not matter, and Jokers only match other
+          Jokers.
+        </p>
+
+        <h3 class="sub">Slapping your own card</h3>
+        <p>If your card matches, place it on the discard pile. You now have one fewer card.</p>
+
+        <h3 class="sub">Slapping another player&rsquo;s card</h3>
+        <p>
+          If their card matches, place it on the discard pile and give them one of your own
+          cards to fill the empty spot. <strong>You choose</strong> which card to give them.
+        </p>
+
+        <h3 class="sub">Incorrect slaps</h3>
+        <p>
+          If the card does not match, return it to its original position and take a
+          <a href="#penalties">penalty card</a>.
+        </p>
+        <p>
+          All slapped cards are <strong>revealed to everyone</strong>, even when the slap is
+          incorrect.
+        </p>
+
+        <h3 class="sub">What happens when someone slaps?</h3>
+        <p>
+          Play <strong>pauses</strong> until the slap, and any required card transfers, are
+          completed.
+        </p>
+        <p>Once you commit to a slap, you cannot take it back.</p>
+
+        <h3 class="sub">What if two players slap at the same time?</h3>
+        <p class="answer">Slaps are resolved in the order they were made.</p>
+        <ul class="list">
+          <li>If the first player is correct, all remaining attempts are cancelled without penalty.</li>
+          <li>
+            If the first player is wrong, they receive a penalty and the next player&rsquo;s
+            slap is checked against the original discard.
+          </li>
+          <li>This continues until someone is correct, or there are no attempts left.</li>
+        </ul>
+        <p>
+          Each player gets <strong>one attempt per queue</strong>. Being second does not earn
+          you a penalty.
+        </p>
+
+        <h3 class="sub">Can you slap an already slapped card?</h3>
+        <p>
+          By default, no. Once a card has been slapped, another card must be played onto the
+          discard pile before anyone can slap again.
+        </p>
+        <p class="note">
+          <strong>House rule:</strong> you can allow <em>chained slaps</em>, where a card can
+          be slapped on top of another slapped card.
+        </p>
+
+      </section>
+
+      <!-- ================================================== winning -->
+      <section id="cambio">
+        <h2>How Do You Win a Game of Cambio?</h2>
+        <p class="answer">
+          Call Cambio at the beginning of your turn instead of drawing a card. Every other
+          player gets <strong>one final turn</strong>.
+        </p>
+        <p>
+          Once the round ends, everyone reveals their cards and adds up their points. The
+          player with the <strong>lowest total wins</strong>.
         </p>
         <ul class="list">
-          <li>
-            <strong>Calling costs you nothing.</strong> Your score is the hand you are
-            holding and nothing else, whether the call came off or not &mdash; a caller
-            sitting on ten finishes the round on ten.
-          </li>
-          <li>
-            <strong>What the call is worth is the tiebreak.</strong> The caller wins
-            ties, because taking the risk is what earns it. Call without the lowest hand
-            and you forfeit that, and a tie settles by seat order like anybody else's.
-          </li>
-          <li>
-            <strong>Being wrong is its own answer.</strong> A caller who was not lowest
-            has ended the round holding a hand that loses, which is the price of calling
-            badly. Charging them on top of it only punished the one move that makes a
-            round end.
-          </li>
+          <li>If the caller is tied for the lowest score, <strong>the caller wins</strong>.</li>
+          <li>All other ties are resolved by seat order.</li>
+          <li>There is no additional penalty if the caller loses.</li>
         </ul>
-        <p class="note">
-          <strong>No round ends on the move that ended it.</strong> Whether it was the
-          last turn after a call or a draw against an empty deck, the move is played out
-          in full and then the table stops with the cards still down. For
-          <strong>about four seconds</strong>, the only legal move is a slap.
-        </p>
         <p>
-          That window exists because the move that ends a round is the one most worth
-          slapping &mdash; the rank that just landed on the pile is still sitting there,
-          and settling up in the same breath took it away from everybody. Slap in it and
-          it counts, debts and all.
-          <span class="pill">Setting: Slap after Cambio</span>
-        </p>
-        <p>
-          Then every hand goes face up <strong>on the table</strong> and stays there until
-          the host ends the game. The scoreboard comes after that, not instead of it: the
-          one look at the hands everybody spent the round guessing at is worth more than
-          getting to the numbers half a second sooner.
+          The round also ends if someone attempts to
+          <strong>draw from an empty deck</strong>. The discard pile is never reshuffled.
         </p>
       </section>
 
       <!-- ================================================== teams -->
       <section id="teams">
-        <h2>Playing Cambio in teams</h2>
+        <h2>Can You Play Cambio in Teams?</h2>
         <p class="answer">
-          <strong>This one is ours.</strong> We could not find another version of Cambio,
-          online or in a box, that let you play as sides &mdash; so we added it, and it
-          has changed how our table plays more than anything else on this page.
+          Yes! We added teams to Cambio, and it&rsquo;s one of our favorite ways to play.
         </p>
         <p>
-          In the lobby each player picks a letter, <strong>A to D</strong>, or stays solo.
-          Everyone picks their own: the lobby prints the letter each seat holds, so
-          joining somebody is just tapping theirs.
-        </p>
-        <p>
-          <strong>Nothing inside the round changes.</strong> You hold your own cards, you
-          slap for yourself, you call Cambio for yourself. What changes is the count at
-          the end:
+          Gameplay stays the same, but <strong>teammates&rsquo; points are combined</strong> at
+          the end of the round. The team or solo player with the lowest total wins.
         </p>
         <ul class="list">
-          <li>The hands on a letter are <strong>added together</strong>, and the lowest total takes the round.</li>
+          <li>Solo players are scored individually.</li>
           <li>
-            A player on no letter is a side of one &mdash; which is why a table that picks
-            no teams needs no special case. The ordinary game is every player as their own
-            side.
+            The caller must have the lowest individual score to earn the tiebreaker for their
+            team.
           </li>
-          <li>A letter only one player holds is not a team either; it scores exactly as that player would alone.</li>
-          <li>Ties go to the caller's side, exactly as they go to a caller playing alone.</li>
           <li>
-            <strong>Calling Cambio is still a bet on your own hand.</strong> A caller who
-            was not lowest at the table forfeits the tiebreak for their whole side,
-            whether or not their partner's hand saved it.
+            Players with empty hands cannot slap their teammates&rsquo; cards. No penalty
+            applies.
           </li>
         </ul>
         <p>
-          What teams do to the game is turn every <a href="#powers">power</a> into a
-          question about two hands instead of one. A nine spent reading your partner is a
-          nine you did not spend on an opponent. A jack can move a red king from your hand
-          into theirs and the side's total does not care which of you ends up holding it.
-          And the one thing an empty hand cannot do is slap its own partner &mdash; the two
-          of you are one side, so it would be a way to shed your own side's points for
-          free. That slap is waved away and costs nothing.
+          <strong>Uneven teams?</strong> Give players on the smaller team an extra starting card
+          to balance things out.
         </p>
-        <p>Sides are kept between rounds, so a table that picked partners can play another hand without picking again.</p>
+        <p><em>Setting: Teams</em></p>
       </section>
 
       <!-- ================================================== settings -->
       <section id="settings">
-        <h2>House rules you can change</h2>
+        <h2>Cambio House Rules</h2>
         <p class="answer">
-          Everything above is the default &mdash; the version we settled on after all
-          those arguments. But your table has its own arguments, so most of it moves. The
-          host sets these in the lobby, before the deal, and the rule book on the table
-          always shows whichever game you are actually playing.
+          Everyone seems to play Cambio a little differently. Here are some of the rules you can
+          customize before starting a game.
         </p>
         <div class="table-wrap">
           <table>
             <caption>Set in the lobby, before the round</caption>
             <thead>
               <tr>
-                <th scope="col">Setting</th>
-                <th scope="col">Default</th>
-                <th scope="col">What it changes</th>
+                <th scope="col">Rule</th>
+                <th scope="col">Our default</th>
+                <th scope="col">Variations</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td>Packs</td>
-                <td>1</td>
-                <td>1 to 4 packs of 54. More packs, far more <a href="#slapping">slaps</a>, a longer round.</td>
-              </tr>
-              <tr>
-                <td>Powers</td>
-                <td>Must be used</td>
-                <td><em>Optional</em> makes every <a href="#powers">power</a> an offer you can decline.</td>
-              </tr>
-              <tr>
-                <td>Slapping</td>
-                <td>Sealed</td>
-                <td><em>Chained</em> lets a slapped card be slapped onto in turn.</td>
-              </tr>
-              <tr>
-                <td>Slap after Cambio</td>
-                <td>On</td>
-                <td>The few seconds of slap-only play before the hands go over.</td>
-              </tr>
-              <tr>
-                <td>Cards dealt</td>
-                <td>4</td>
-                <td>Any player may take up to 4 extra, for themselves, as a handicap.</td>
-              </tr>
-              <tr>
-                <td>Teams</td>
-                <td>Off</td>
-                <td>Letters A&ndash;D. Hands on a letter are <a href="#teams">totalled together</a>.</td>
-              </tr>
-              <tr>
-                <td>Turn clock</td>
-                <td>45s, +15s a move</td>
-                <td>How long a seat has before the table moves along without it.</td>
-              </tr>
-              <tr>
-                <td>Card back</td>
-                <td>Navy geometric</td>
-                <td>Eight of them. Cosmetic, and the table agrees on one.</td>
-              </tr>
+              <tr><td>Decks</td><td>1, or 2 with 5+ players</td><td>Up to 4 decks</td></tr>
+              <tr><td>Starting cards</td><td>4</td><td>4&ndash;8 cards per player</td></tr>
+              <tr><td>Starting peek</td><td>2 cards</td><td>None, up to your whole hand</td></tr>
+              <tr><td>Special abilities</td><td>Required</td><td>Required or optional</td></tr>
+              <tr><td>Slapping</td><td>One successful slap per discard</td><td>Allow chained slaps</td></tr>
+              <tr><td>Final slaps</td><td>Allowed</td><td>Allowed or disabled</td></tr>
+              <tr><td>Teams</td><td>Off</td><td>Solo or teams</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="note">
-          Two more that are not rules but are worth knowing about:
-          <strong>fun mode</strong>, which gives the jacks a face and throws paper across
-          the table when a round is won, and the <strong>lights</strong>, which any player
-          can turn down for themselves without touching anybody else's screen.
+        <p>
+          All of these gameplay variations can be used when playing in person, or customized when
+          playing online.
         </p>
       </section>
 
       <!-- ================================================== strategy -->
       <section id="strategy">
-        <h2>Hints and strategy</h2>
-        <p class="answer">
-          The goal is simple: shed points fast, while always knowing <em>where</em> your
-          remaining points are. A hand of four unknowns worth twelve is worse than a hand
-          of four known cards worth eighteen, because you can do something about the
-          second one.
-        </p>
+        <h2>Cambio Tips &amp; Strategies</h2>
         <ul class="list">
           <li>
-            <strong>Spend a blind swap on an opponent's unknowns.</strong> A jack or queen
-            given to somebody's unstudied top row plays defence twice over &mdash; you may
-            know the card you handed them, which means you can
-            <a href="#slapping">slap it</a> later, and they now know one fewer of their own
-            four.
+            <strong>Don&rsquo;t wait too long to call Cambio.</strong> Judging the moment to
+            call is where the game rewards skill most. Every extra turn gives your opponents
+            another opportunity to improve their hands. Remember, a successful caller wins
+            ties.
           </li>
           <li>
-            <strong>A card you drew and discarded is a card you can slap immediately.</strong>
-            You know its rank, it is sitting on top of the pile, and if you are holding its
-            twin somewhere you already know about, that is two cards gone in one turn.
+            <strong>Use Kings on your own cards.</strong> You don&rsquo;t have to swap cards
+            with another player. Use a King to look at two of your own unknown cards and learn
+            more about your hand.
           </li>
           <li>
-            <strong>Count the kings.</strong> A red king is &minus;1 and a black one is 10,
-            and on one pack there are two of each. Knowing which have already gone past
-            tells you what the pile is still capable of.
+            <strong>Don&rsquo;t be afraid to slap second.</strong> If the player ahead of you
+            is correct, your attempt is cancelled without penalty. If they&rsquo;re wrong, you
+            still get your chance.
           </li>
           <li>
-            <strong>Call Cambio earlier than feels comfortable.</strong> Calling costs
-            nothing, you win ties, and every extra turn you give the table is a turn
-            somebody uses to improve. The caller's edge is the whole reason the call exists.
+            <strong>Mess with your opponents&rsquo; memory.</strong> Use a Jack or Queen to
+            swap an opponent&rsquo;s cards. If you know the card you&rsquo;re giving them, you
+            might be able to slap it later.
           </li>
           <li>
-            <strong>Watch what people look at.</strong> The table sees which card a seven or
-            a nine was pointed at, even though it never sees the face. A player who peeks at
-            their own card 3 and then immediately swaps it away has told you something.
-          </li>
-          <li>
-            <strong>Being second to slap is free.</strong> If the player ahead of you is
-            right, you pay nothing at all. So slap when you think they might be wrong
-            &mdash; the <a href="#slapping">queue</a> is a bet with no downside unless you
-            are last in it.
+            <strong>Watch other players.</strong> Pay attention to which cards they peek at,
+            swap, and discard. You can learn about their hands without looking at their cards
+            yourself.
           </li>
         </ul>
       </section>
 
       <!-- ================================================== why -->
       <section id="why">
-        <h2>Why we built this</h2>
+        <h2>Why We Built the Best Online Cambio Game</h2>
         <p class="answer">
-          We tried <strong>every online Cambio we could find</strong>. Every one. Cambio,
-          Cabo, Pablo, Cactus &mdash; whatever it was filed under, we made an account and
-          played a round.
+          We&rsquo;ve spent hours playing Cambio with friends in person, and wanted a way to play
+          online when we couldn&rsquo;t all get together.
         </p>
         <p>
-          Not one of them felt like the game we play at a table. The thing that is missing
-          is almost always the same thing, and it is <a href="#slapping">slapping</a>.
-          Sites either leave it out, or bolt it on in a way that makes it a lottery: first
-          packet wins, so whoever has the better connection wins every race, and on a bad
-          night you simply stop trying. Half of them put a timer on naming your card, so
-          the most frantic moment in the game becomes the one where you are punished for
-          being flustered. The other half slide your hand up to close a gap, which quietly
-          destroys the memory game &mdash; you memorised <em>positions</em>, and they moved.
+          We tried every online Cambio game we could find, including versions of Cabo, Pablo and
+          Cactus. None of them quite felt like playing the actual card game.
         </p>
-        <p>So we built the one we wanted:</p>
-        <ul class="list">
-          <li>
-            <strong>Slapping that is actually fair.</strong> The server times your round
-            trip and orders slaps by when you <em>hit</em>, not by when your packet landed.
-            A slow slap joins a queue instead of losing, and being second costs nothing.
-          </li>
-          <li>
-            <strong>No clock where a clock ruins it.</strong> No timer on naming a slapped
-            card. No timer on the two cards you study before the deal.
-          </li>
-          <li><strong>Holes stay open</strong>, so the hand you memorised is the hand you are still looking at.</li>
-          <li><strong><a href="#teams">Teams</a></strong>, which we have not seen anywhere else.</li>
-          <li>
-            <strong>Up to 8 players and up to 4 packs</strong>, because a table of six on
-            three decks is a genuinely different and very loud game.
-          </li>
-          <li>
-            <strong>House rules that are actually settings</strong>, so the argument about
-            chained slaps can be settled in the lobby instead of in the middle of a round.
-          </li>
-          <li>
-            <strong>Your seat is yours.</strong> Close the tab, lose signal, hit Leave by
-            mistake &mdash; the seat waits, the turn order steps over the empty chair, and
-            you walk back in with the table code and the name you were playing under. Losing
-            a game to a flaky connection is the worst thing an online card game can do to
-            somebody, so this one does not do it.
-          </li>
-        </ul>
+        <p><strong>So we made our own.</strong></p>
         <p>
-          It is free, there is no account, and nothing about it is for sale. Make a table,
-          send four characters to your friends, and go.
+          Teams, more decks, more players, customizable rules and powers. Play the Cambio you know,
+          or try a completely different way to play.
         </p>
-        <p class="cta"><a class="button button--ink button--big" href="/">Start a table &rarr;</a></p>
+        <p>
+          It&rsquo;s completely free, there&rsquo;s no account required, and you can play with your
+          friends from anywhere.
+        </p>
+        <p class="cta"><a class="button button--ink button--big" href="/">Play Online Now &rarr;</a></p>
       </section>
 
       <!-- ================================================== faq -->
       <section id="faq">
-        <h2>Frequently asked questions</h2>
+        <h2>FAQ</h2>
 
         <details>
           <summary>How many players can play Cambio?</summary>
           <p>
-            Two to eight here, and it plays best with three to six. The table deals from one
-            to four packs of 54 cards, which the host picks before the round. A round takes
-            about ten minutes. Everyone joins with a four-character table code &mdash; no
-            account, no install.
-          </p>
-        </details>
-
-        <details>
-          <summary>How do you win Cambio?</summary>
-          <p>
-            Call &ldquo;Cambio&rdquo; on your turn instead of drawing. Every other player
-            takes one final turn, then all hands are revealed and the lowest total wins.
-            Calling costs you nothing &mdash; your score is just the hand you are holding
-            &mdash; and the caller wins ties, which is what the risk buys you. A round can
-            also end by the deck running out, with no call at all.
-          </p>
-        </details>
-
-        <details>
-          <summary>What does slapping (or sticking) a card mean in Cambio?</summary>
-          <p>
-            If a card in any hand matches the rank of the card on top of the discard pile,
-            you can slap it at any time, even during somebody else's turn. Slap your own and
-            it goes on the pile. Slap another player's and theirs goes on the pile, but you
-            owe them one of your cards in return. Slap the wrong rank and you take a
-            face-down penalty card you are not allowed to look at. Every slap turns its card
-            face up for the whole table, right or wrong.
-          </p>
-        </details>
-
-        <details>
-          <summary>What happens if two people slap at the same time?</summary>
-          <p>
-            They go in a queue rather than racing. The server times each player's connection
-            and orders slaps by when the player actually hit the button, not by which packet
-            arrived first, with compensation capped at 150ms. If the first slap in the queue
-            is right, everybody behind it pays nothing at all &mdash; they are never even
-            asked to turn a card over. Only if it was wrong does the next slap get judged,
-            against the same discard top.
-          </p>
-        </details>
-
-        <details>
-          <summary>What are the point values in Cambio?</summary>
-          <p>
-            Jokers are 0. Red kings are &minus;1, the best card in the deck. Aces are 1.
-            Number cards 2 to 10 are face value. Jacks, queens and black kings are all 10.
-            Lowest total wins, so red kings and jokers are what you want to be holding at
-            the end.
-          </p>
-        </details>
-
-        <details>
-          <summary>What are the special cards in Cambio?</summary>
-          <p>
-            Four of them, and they fire only when you draw the card from the deck and then
-            discard it. A 7 or 8 lets you look at one of your own cards. A 9 or 10 lets you
-            look at one of another player's. A jack or queen swaps any two cards on the table
-            without looking first. A king names two cards, shows you both at once, and then
-            asks whether you want to trade them.
-          </p>
-        </details>
-
-        <details>
-          <summary>Can you play Cambio in teams?</summary>
-          <p>
-            Here, yes &mdash; it is the biggest thing we added. Each player picks a letter
-            from A to D in the lobby, or stays solo, and the hands on a letter are totalled
-            together at the end. Nothing inside the round changes: you still hold your own
-            cards, slap for yourself and call for yourself. We have not found another version
-            of Cambio that supports it.
-          </p>
-        </details>
-
-        <details>
-          <summary>What is the difference between Cambio and Cabo?</summary>
-          <p>
-            They are the same game under different names &mdash; Cambio, Cabo, Pablo and
-            Cactus all describe four cards per player, a lowest-score goal, special card
-            powers, and a word you call to end the round. What varies between them is the
-            house detail: what a black king costs, whether powers are compulsory, whether you
-            can slap another player's card. Those are exactly the things this version turns
-            into settings, so you can play whichever one your table grew up with.
+            Cambio can be played with 2 or more players. We recommend 3&ndash;6, but you can add
+            decks for larger groups. Our online version supports up to 8 players.
           </p>
         </details>
 
         <details>
           <summary>Can you play Cambio with a normal deck of cards?</summary>
           <p>
-            Yes &mdash; a standard 52-card deck plus the two jokers, which is the 54-card
-            pack this game deals from. No special equipment. Online you can stack up to four
-            packs together, which is not something a physical table usually bothers with and
-            is well worth trying once.
+            Yes. All you need is a standard 52-card deck and two jokers. No special deck is
+            required.
+          </p>
+        </details>
+
+        <details>
+          <summary>What is the difference between Cambio and Cabo?</summary>
+          <p>
+            Cambio, Cabo, Pablo and Cactus are names for closely related card games. They share the
+            same basic memory and scoring mechanics, but special abilities, penalties and slapping
+            rules can vary.
           </p>
         </details>
 
         <details>
           <summary>How many cards do you start with in Cambio?</summary>
           <p>
-            Four, dealt face down in two columns of two. Before the first turn you look once
-            at the bottom two &mdash; the ones nearest you &mdash; and then they turn back
-            over and remembering them is your job. You can ask for up to four extra cards as
-            a handicap, but the study does not grow with them: you still only ever look at
-            two.
+            Each player normally starts with four face-down cards and gets to memorize the two
+            closest to them. Experienced players can start with additional cards, or change how many
+            they memorize &mdash; anywhere from none at all up to their whole hand.
           </p>
         </details>
 
         <details>
-          <summary>Is it free, and do I need an account?</summary>
+          <summary>What are the special cards in Cambio?</summary>
           <p>
-            Free, and no account. Make a table, send the four-character code to whoever you
-            are playing with, and that is the whole setup. If your connection drops mid-round
-            your seat is held until the round ends, and you get back in with the code and the
-            name you were using.
+            7s and 8s let you look at your own cards. 9s and 10s let you look at another
+            player&rsquo;s cards. Jacks and Queens let you blindly swap two cards. Kings let you look
+            at two cards before deciding whether to swap them.
           </p>
+        </details>
+
+        <details>
+          <summary>Can you slap your own discard in Cambio?</summary>
+          <p>
+            Yes. You can discard a card and immediately slap a matching card from your own hand, or
+            from another player&rsquo;s hand.
+          </p>
+        </details>
+
+        <details>
+          <summary>What happens if you call Cambio and lose?</summary>
+          <p>
+            There is no additional penalty. Your score is simply the total value of your remaining
+            cards.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can you have zero cards in Cambio?</summary>
+          <p>
+            Yes. An empty hand is worth zero points, but you continue playing until the round ends.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can you play Cambio in teams?</summary>
+          <p>
+            Yes. Teammates play with separate hands, and their points are combined at the end of the
+            round. The team with the lowest total wins.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can you play Cambio online with friends for free?</summary>
+          <p>
+            Yes. You can play our online version for free, customize the rules, add decks and play in
+            teams. No account is required.
+          </p>
+        </details>
+
+        <details>
+          <summary>What are the point values in Cambio?</summary>
+          <p>
+            Aces are 1, number cards are face value, Jacks, Queens and black Kings are 10, red
+            Kings are &minus;1, and Jokers are 0.
+          </p>
+        </details>
+
+        <details>
+          <summary>What does a King do in Cambio?</summary>
+          <p>
+            A King lets you look at any two cards on the table at the same time and then decide
+            whether to swap them.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can you look at your own cards in Cambio?</summary>
+          <p>
+            Only at the start, when you memorize the cards closest to you, or later in the round
+            by discarding a 7 or an 8.
+          </p>
+        </details>
+
+        <details>
+          <summary>What happens when two people slap at the same time?</summary>
+          <p>
+            Slaps are resolved in the order they were made, and if the first one is correct every
+            attempt behind it is cancelled without penalty.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can you take a card from the discard pile in Cambio?</summary>
+          <p>
+            Yes, you can swap the top card of the discard pile into your hand on your turn, but it
+            does not activate any special ability.
+          </p>
+        </details>
+
+        <details>
+          <summary>What happens when the deck runs out in Cambio?</summary>
+          <p>
+            The round ends the moment someone tries to draw from an empty deck, because the discard
+            pile is never reshuffled.
+          </p>
+        </details>
+
+        <details>
+          <summary>What happens when someone calls Cambio?</summary>
+          <p>
+            Every other player gets one final turn, then all hands are revealed and the lowest total
+            wins.
+          </p>
+        </details>
+
+        <details>
+          <summary>Can you play Cambio with two people?</summary>
+          <p>Yes, Cambio works with two players, though it is at its best with three to six.</p>
+        </details>
+
+        <details>
+          <summary>What happens if you run out of cards?</summary>
+          <p>You continue playing even if you have no cards left.</p>
+          <p>
+            You can still draw and discard cards, use special abilities, slap cards and call
+            Cambio. You cannot take from the discard pile, because you have nothing to swap.
+          </p>
+          <p>
+            If you correctly slap another player&rsquo;s card, give them the top card from the
+            deck instead. Neither of you can look at it.
+          </p>
+          <p>An incorrect slap still earns you a penalty card.</p>
         </details>
       </section>
 
       <footer class="foot">
-        <p><a class="button button--ink button--big" href="/">Play Cambio online &rarr;</a></p>
+        <p><a class="button button--ink button--big" href="/">Play Cambio Online &rarr;</a></p>
+        <p class="print-only print-only--end">
+          Play online with friends at <strong>www.onlinecambio.com</strong> &mdash; free, no account.
+        </p>
         <p class="foot__note">
-          Cambio is also known as Cabo, Pablo and Cactus. The rules on this page are the ones
-          this table plays by; the in-game rule book always shows the settings your table
-          actually chose.
+          Cambio is also known as Cabo, Pablo and Cactus. The rules on this page are our defaults;
+          the in-game rule book always shows the settings your table actually chose.
         </p>
       </footer>
     </main>
@@ -954,30 +892,60 @@
             "@id": "https://www.onlinecambio.com/how-to-play#webpage",
             "url": "https://www.onlinecambio.com/how-to-play",
             "name": "Cambio Card Game Rules — How to Play",
-            "isPartOf": { "@id": "https://www.onlinecambio.com/#website" },
+            "isPartOf": {
+              "@id": "https://www.onlinecambio.com/#website"
+            },
             "description": "The complete rules of Cambio, also known as Cabo, Pablo or Cactus: card values, special card powers, slapping, penalties, calling Cambio and team play.",
             "datePublished": "2026-12-06",
-            "dateModified": "2026-12-06",
-            "breadcrumb": { "@id": "https://www.onlinecambio.com/how-to-play#breadcrumb" },
-            "about": { "@id": "https://www.onlinecambio.com/#game" }
+            "dateModified": "2026-12-07",
+            "breadcrumb": {
+              "@id": "https://www.onlinecambio.com/how-to-play#breadcrumb"
+            },
+            "about": {
+              "@id": "https://www.onlinecambio.com/#game"
+            }
           },
           {
             "@type": "BreadcrumbList",
             "@id": "https://www.onlinecambio.com/how-to-play#breadcrumb",
             "itemListElement": [
-              { "@type": "ListItem", "position": 1, "name": "Online Cambio", "item": "https://www.onlinecambio.com/" },
-              { "@type": "ListItem", "position": 2, "name": "Cambio Card Game Rules" }
+              {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Online Cambio",
+                "item": "https://www.onlinecambio.com/"
+              },
+              {
+                "@type": "ListItem",
+                "position": 2,
+                "name": "Cambio Card Game Rules"
+              }
             ]
           },
           {
             "@type": "Game",
             "@id": "https://www.onlinecambio.com/#game",
             "name": "Cambio",
-            "alternateName": ["Cabo", "Pablo", "Cactus"],
+            "alternateName": [
+              "Cabo",
+              "Pablo",
+              "Cactus"
+            ],
             "description": "Cambio is a fast-paced memory and strategy card game for 2 or more players, played with a standard 52-card deck plus jokers. The goal is to finish the round with the lowest total points, and you do not get to see your own hand.",
-            "genre": ["Card game", "Memory game", "Strategy game"],
-            "numberOfPlayers": { "@type": "QuantitativeValue", "minValue": 2, "maxValue": 8 },
-            "gameItem": { "@type": "Thing", "name": "Standard 52-card deck plus 2 jokers (54 cards), 1 to 4 packs" },
+            "genre": [
+              "Card game",
+              "Memory game",
+              "Strategy game"
+            ],
+            "numberOfPlayers": {
+              "@type": "QuantitativeValue",
+              "minValue": 2,
+              "maxValue": 8
+            },
+            "gameItem": {
+              "@type": "Thing",
+              "name": "Standard 52-card deck plus 2 jokers (54 cards), 1 to 4 packs"
+            },
             "playMode": "MultiPlayer"
           },
           {
@@ -986,7 +954,12 @@
             "name": "How to play Cambio",
             "description": "Set up and play a round of the card game Cambio, from the deal to calling Cambio.",
             "totalTime": "PT10M",
-            "supply": [{ "@type": "HowToSupply", "name": "A standard 52-card deck plus jokers (or 1 to 4 packs online)" }],
+            "supply": [
+              {
+                "@type": "HowToSupply",
+                "name": "A standard 52-card deck plus jokers (or 1 to 4 packs online)"
+              }
+            ],
             "step": [
               {
                 "@type": "HowToStep",
@@ -1035,63 +1008,7 @@
                 "name": "How many players can play Cambio?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Two to eight players, and it plays best with three to six. The table deals from one to four packs of 54 cards, which the host picks before the round. A round takes about ten minutes, and everyone joins with a four-character table code."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "How do you win Cambio?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Call Cambio on your turn instead of drawing. Every other player takes one final turn, then all hands are revealed and the lowest total wins. Calling costs you nothing, and the caller wins ties. A round can also end by the deck running out, with no call at all."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What does slapping a card mean in Cambio?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "If a card in any hand matches the rank of the discard top, you can slap it at any time, even during another player's turn. Slapping your own card discards it. Slapping another player's discards theirs but you owe them one of yours. Slapping the wrong rank earns a face-down penalty card you cannot look at. Every slap turns its card face up for the whole table, right or wrong."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What happens if two people slap at the same time?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "They form a queue rather than racing. The server times each player's connection and orders slaps by when the player hit the button rather than when their packet arrived, with compensation capped at 150 milliseconds. If the first slap is right, everyone behind it pays nothing at all. Only if it was wrong is the next slap judged, against the same discard top."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What are the point values in Cambio?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Jokers are 0, red kings are minus 1, aces are 1, number cards 2 to 10 are face value, and jacks, queens and black kings are all 10. The lowest total wins, so red kings and jokers are the best cards to hold."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What are the special cards in Cambio?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Four card types have powers, and they fire only when you draw the card from the deck and then discard it. A 7 or 8 lets you look at one of your own cards, a 9 or 10 at another player's, a jack or queen swaps any two cards on the table without looking, and a king shows you two cards at once and then asks whether to trade them."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "Can you play Cambio in teams?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "Yes. Each player picks a letter from A to D in the lobby, or stays solo, and the hands on a letter are totalled together at the end. Nothing inside the round changes: you still hold your own cards, slap for yourself and call Cambio for yourself."
-                }
-              },
-              {
-                "@type": "Question",
-                "name": "What is the difference between Cambio and Cabo?",
-                "acceptedAnswer": {
-                  "@type": "Answer",
-                  "text": "They are the same game under different names. Cambio, Cabo, Pablo and Cactus all describe four cards per player, a lowest-score goal, special card powers and a word you call to end the round. What varies is house detail such as what a black king costs and whether powers are compulsory, which this version turns into settings."
+                  "text": "Cambio can be played with 2 or more players. We recommend 3–6, but you can add decks for larger groups. Our online version supports up to 8 players."
                 }
               },
               {
@@ -1099,7 +1016,15 @@
                 "name": "Can you play Cambio with a normal deck of cards?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes. Cambio uses a standard 52-card deck plus the two jokers, making a 54-card pack. No special equipment is needed. Online you can stack up to four packs together."
+                  "text": "Yes. All you need is a standard 52-card deck and two jokers. No special deck is required."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is the difference between Cambio and Cabo?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Cambio, Cabo, Pablo and Cactus are names for closely related card games. They share the same basic memory and scoring mechanics, but special abilities, penalties and slapping rules can vary."
                 }
               },
               {
@@ -1107,13 +1032,227 @@
                 "name": "How many cards do you start with in Cambio?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Four, dealt face down in two columns of two. Before the first turn you look once at the two nearest you, then they turn back over. You may ask for up to four extra cards as a handicap, but you still only ever study two."
+                  "text": "Each player normally starts with four face-down cards and gets to memorize the two closest to them. Experienced players can start with additional cards, or change how many they memorize — anywhere from none at all up to their whole hand."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What are the special cards in Cambio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "7s and 8s let you look at your own cards. 9s and 10s let you look at another player’s cards. Jacks and Queens let you blindly swap two cards. Kings let you look at two cards before deciding whether to swap them."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can you slap your own discard in Cambio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. You can discard a card and immediately slap a matching card from your own hand, or from another player’s hand."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens if you call Cambio and lose?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "There is no additional penalty. Your score is simply the total value of your remaining cards."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can you have zero cards in Cambio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. An empty hand is worth zero points, but you continue playing until the round ends."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can you play Cambio in teams?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Teammates play with separate hands, and their points are combined at the end of the round. The team with the lowest total wins."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can you play Cambio online with friends for free?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. You can play our online version for free, customize the rules, add decks and play in teams. No account is required."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What are the point values in Cambio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Aces are 1, number cards are face value, Jacks, Queens and black Kings are 10, red Kings are −1, and Jokers are 0."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What does a King do in Cambio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "A King lets you look at any two cards on the table at the same time and then decide whether to swap them."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can you look at your own cards in Cambio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Only at the start, when you memorize the cards closest to you, or later in the round by discarding a 7 or an 8."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens when two people slap at the same time?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Slaps are resolved in the order they were made, and if the first one is correct every attempt behind it is cancelled without penalty."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can you take a card from the discard pile in Cambio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes, you can swap the top card of the discard pile into your hand on your turn, but it does not activate any special ability."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens when the deck runs out in Cambio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The round ends the moment someone tries to draw from an empty deck, because the discard pile is never reshuffled."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens when someone calls Cambio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every other player gets one final turn, then all hands are revealed and the lowest total wins."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can you play Cambio with two people?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes, Cambio works with two players, though it is at its best with three to six."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens if you run out of cards?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You continue playing even if you have no cards left. You can still draw and discard cards, use special abilities, slap cards and call Cambio. You cannot take from the discard pile, because you have nothing to swap. If you correctly slap another player’s card, give them the top card from the deck instead. Neither of you can look at it. An incorrect slap still earns you a penalty card."
                 }
               }
             ]
           }
         ]
       }
+    </script>
+
+    <!--
+      The two switches, wired up only if there is script to wire them with. Neither
+      is part of reading the rules, which is why both are hidden in the markup and
+      revealed here: a page that must work without JavaScript must not show a
+      control that needs it.
+    -->
+    <script>
+      (function () {
+        var print = document.getElementById("print-rules");
+        if (print !== null && typeof window.print === "function") {
+          print.hidden = false;
+          print.addEventListener("click", function () {
+            window.print();
+          });
+        }
+
+        /*
+         * The two hero cards, which are the fan from the front page with the
+         * React taken out: press one and it turns over onto a card picked at
+         * random, and turns back a couple of seconds later. Nothing on the page
+         * depends on it - the markup is aria-hidden and the cards are blank
+         * backs until pressed - so if this never runs, nothing is missing.
+         */
+        var RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+        var SUITS = [
+          { glyph: "♠", red: false },
+          { glyph: "♥", red: true },
+          { glyph: "♦", red: true },
+          { glyph: "♣", red: false }
+        ];
+        var FACE_MS = 2600;
+
+        Array.prototype.forEach.call(document.querySelectorAll("[data-flip]"), function (card) {
+          var face = card.querySelector(".flip__side--face");
+          var timer = null;
+
+          card.addEventListener("click", function () {
+            if (card.classList.contains("is-turned")) return;
+            var rank = RANKS[Math.floor(Math.random() * RANKS.length)];
+            var suit = SUITS[Math.floor(Math.random() * SUITS.length)];
+            face.innerHTML = "";
+            var r = document.createElement("span");
+            r.className = "flip__rank";
+            r.textContent = rank;
+            var g = document.createElement("span");
+            g.className = "flip__suit";
+            g.textContent = suit.glyph;
+            face.appendChild(r);
+            face.appendChild(g);
+            face.classList.toggle("flip__side--red", suit.red);
+            card.classList.add("is-turned");
+            if (timer !== null) clearTimeout(timer);
+            timer = setTimeout(function () {
+              card.classList.remove("is-turned");
+            }, FACE_MS);
+          });
+        });
+
+        /*
+         * The lights. The attribute on <html> is the whole of the theme's
+         * contract and the head script has already settled it to light or dark,
+         * so this only ever flips it and writes the player's answer down under
+         * the same key the app reads. src/lights.ts is the other half of this.
+         */
+        var lights = document.getElementById("lights");
+        if (lights === null) return;
+        var root = document.documentElement;
+
+        /*
+         * Only the words. Which of the two marks is drawn is CSS's job, off the
+         * same attribute - so it is already right in the very first frame, with
+         * no flash of the wrong one while this file is still being fetched.
+         */
+        function draw() {
+          var down = root.dataset.mode !== "dark";
+          lights.title = down ? "lights down" : "lights up";
+          lights.setAttribute("aria-label", down ? "Turn the lights down" : "Turn the lights up");
+        }
+
+        lights.hidden = false;
+        draw();
+        lights.addEventListener("click", function () {
+          var next = root.dataset.mode === "dark" ? "light" : "dark";
+          root.dataset.mode = next;
+          try {
+            localStorage.setItem("cambio.mode", next);
+          } catch (e) {
+            /* A private window still reads; it just forgets by the next page. */
+          }
+          draw();
+        });
+      })();
     </script>
   </body>
 </html>

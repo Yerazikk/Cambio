@@ -91,6 +91,16 @@ export type GameState = {
   back: string;
   /** Whether the cards wear their portraits and the table throws confetti. */
   funMode: boolean;
+  /**
+   * Whether the host has picked the deck count themselves.
+   *
+   * While this is false the count follows `defaultDecks` as the table fills
+   * and empties - a fifth player arriving puts the table on two packs without
+   * the host having to think about it. The moment the host picks a count it is
+   * theirs, and seats coming and going stop moving it; the lobby's reset hands
+   * it back to the default.
+   */
+  decksChosen: boolean;
   phase: Phase;
   /** Bumped on every accepted mutation. See GameView.version. */
   version: number;

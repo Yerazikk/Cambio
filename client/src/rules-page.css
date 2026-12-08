@@ -32,7 +32,7 @@ body {
 
 /* The measure. Everything on the page is laid out against this one number. */
 :root {
-  --measure: 46rem;
+  --measure: 62rem;
   --gutter: 1.5rem;
 }
 
@@ -87,6 +87,72 @@ body {
   color: var(--faint);
 }
 
+.masthead__right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/*
+ * The lights, as the app draws them: a veil circle with a mark in the current
+ * ink, so it is the one control on the page that says which light is on by
+ * being painted in it. It rides in the masthead rather than fixed in the
+ * corner, because on this page that corner is already spoken for.
+ */
+.pip {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gl-veil);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.pip:hover {
+  background: var(--gl-well-light);
+}
+
+.pip:focus-visible {
+  outline: none;
+  box-shadow: var(--gl-ring);
+}
+
+.pip__art {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/*
+ * Which mark the pip wears, decided here rather than in script.
+ *
+ * The button says what it will do rather than what it is - the moon while the
+ * page is pale, because a dark page is what pressing it gets you - so each
+ * mark is hidden under the light it belongs to. It hangs off the attribute the
+ * head script has already settled, so the right one is there in the first
+ * frame; `hidden` cannot do this job, because an <svg> is not an HTMLElement
+ * and the attribute does not reach it.
+ */
+html[data-mode="dark"] .pip__art[data-mark="moon"],
+html:not([data-mode="dark"]) .pip__art[data-mark="sun"] {
+  display: none;
+}
+
+/* The sun's eight hairs are drawn rather than filled, so they stay hairs. */
+.pip__rays {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
 /* ------------------------------------------------------------------- buttons */
 
 .button {
@@ -137,81 +203,180 @@ body {
 
 /* ---------------------------------------------------------------------- hero */
 
-.eyebrow {
-  margin: 0 0 0.6rem;
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--faint);
+/*
+ * The hero splits in two: the words on the left at about half the window, and
+ * two cards thrown down on the right. It is the page's full width rather than
+ * a column of its own, so the title starts exactly where every paragraph
+ * under it starts - a hero indented differently from its own page reads as a
+ * mistake, however wide it is.
+ */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+  margin-bottom: 1rem;
 }
 
 h1 {
-  margin: 0 0 1.4rem;
-  font: 300 clamp(2.1rem, 7vw, 3.1rem) / 1.08 var(--sans);
+  margin: 0 0 0.9rem;
+  font: 300 clamp(2.1rem, 6vw, 3.1rem) / 1.08 var(--sans);
   letter-spacing: -0.045em;
   color: var(--ink);
 }
 
-.lede {
-  font-size: 1.18rem;
-  line-height: 1.55;
-  letter-spacing: -0.02em;
-  color: var(--ink);
+/*
+ * One size, one weight, one colour for the whole introduction. It is four
+ * short paragraphs of the same kind of sentence, and setting the first of them
+ * larger than the rest only asked the reader to work out why.
+ */
+.hero__text > p {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  line-height: 1.68;
+  color: var(--text);
+}
+
+/* The three facts, under the title. Marks and words on one line, wrapping as
+   a group rather than breaking a mark off its own label. */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0 0 1.3rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.fact svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /*
  * When the rules were last touched. A rule book that does not say how old it
  * is asks the reader to guess whether it still matches the game, and the
  * machine-readable <time> next to it is what a search result shows as a date.
- * Both halves come from the same edit - change one, change the other, and the
- * dateModified in the structured data at the foot of the page.
  */
 .updated {
-  margin: 1.5rem 0 0;
+  margin: 1.4rem 0 0;
   font-size: 0.85rem;
   color: var(--faint);
 }
 
-/* The anchor rail. Pills rather than a list, because it is a set of places to
-   go rather than a table of contents to read. */
-.jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 2rem 0 1.5rem;
-  padding: 1.1rem;
-  border-radius: 24px;
-  background: var(--gl-veil);
+/* ------------------------------------------------------------- the two cards */
+
+/*
+ * Two cards, dropped rather than placed: one back behind and one in front of
+ * it, each at its own angle, overlapping the way two cards actually land. They
+ * are decoration - aria-hidden, not in the tab order - but they turn over when
+ * pressed, which is the same joke the fan on the front page tells.
+ */
+.hero__cards {
+  position: relative;
+  min-height: 15rem;
+  align-self: center;
 }
 
-.jump a {
-  padding: 0.38rem 0.8rem;
-  border-radius: 24px;
-  /* Its own line-height: the page's 1.68 is for reading, and this is a rail. */
-  font: 500 0.85rem/1.2 var(--sans);
-  letter-spacing: -0.015em;
-  color: var(--muted);
-  text-decoration: none;
-  transition:
-    background 120ms ease,
-    color 120ms ease;
+.flip {
+  position: absolute;
+  width: 8.6rem;
+  aspect-ratio: 1 / 1.42;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 900px;
 }
 
-.jump a:hover {
-  background: var(--ink);
-  color: var(--on-ink);
+.flip--back {
+  left: 6%;
+  top: 8%;
+  rotate: -13deg;
 }
 
-/* The one standing caveat on the page: all of this moves. */
-.stamp {
-  margin: 0;
-  padding: 0.95rem 1.2rem;
-  border-radius: 24px;
-  border-left: 3px solid var(--active);
-  background: var(--gl-veil);
-  font-size: 0.93rem;
-  color: var(--muted);
+.flip--front {
+  left: 36%;
+  top: 20%;
+  rotate: 8deg;
+}
+
+.flip:hover {
+  z-index: 2;
+}
+
+.flip__inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.45, 0.04, 0.25, 1);
+}
+
+.flip.is-turned .flip__inner {
+  transform: rotateY(180deg);
+}
+
+.flip__side {
+  position: absolute;
+  inset: 0;
+  border-radius: 10%;
+  backface-visibility: hidden;
+  box-shadow: var(--e2);
+  display: grid;
+  place-items: center;
+}
+
+.flip__side--back {
+  background: var(--card-back-ground) url("/backs/navy-geometric.svg") center / cover no-repeat;
+  box-shadow:
+    inset 0 0 0 1px var(--card-edge-strong),
+    var(--e2);
+}
+
+.flip__side--face {
+  transform: rotateY(180deg);
+  background: var(--card-paper);
+  color: var(--card-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--card-edge),
+    var(--e2);
+  /* The card's own near-black, which is the printed one: paper does not go
+     dark after dark, so a spade on it must not either. */
+  --card-ink: #202022;
+}
+
+.flip__side--red {
+  color: var(--card-red);
+}
+
+.flip__rank {
+  font: 300 2.5rem/1 var(--sans);
+  letter-spacing: -0.05em;
+}
+
+.flip__suit {
+  font-size: 1.3rem;
+  line-height: 1;
+  margin-top: 0.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip__inner {
+    transition: none;
+  }
 }
 
 /* ------------------------------------------------------------------ sections */
@@ -219,6 +384,21 @@ h1 {
 section {
   margin-top: 4rem;
   scroll-margin-top: 1.5rem;
+}
+
+/*
+ * The measure above is set by the hero, which is two columns wide. Running
+ * text is one column and wants far less than that - a line this long is one a
+ * reader loses their place in on the way back - so prose keeps the measure the
+ * page had before the hero needed a wider one. Headings, tables and figures
+ * are not prose and take the full width.
+ */
+section > p,
+section > ul,
+section > ol,
+section > .powers,
+.cheat-list {
+  max-width: 46rem;
 }
 
 h2 {
@@ -300,20 +480,6 @@ em {
   color: var(--muted);
 }
 
-/* A setting, named inline wherever a rule says it can move. */
-.pill {
-  display: inline-block;
-  margin-right: 0.3rem;
-  padding: 0.16rem 0.6rem;
-  border-radius: 24px;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
 kbd {
   display: inline-block;
   padding: 0.1rem 0.42rem;
@@ -348,78 +514,85 @@ kbd {
   font-weight: 500;
 }
 
-/* ---------------------------------------------------------------------- cards */
+/* --------------------------------------------------------------------- powers */
 
-.grid {
+/*
+ * The four powers. Four parallel one-liners of the same shape is the one place
+ * on this page worth a panel each: as running text they read as four more
+ * paragraphs among thirty, and they are really a reference card the reader
+ * comes back to mid-game. Two across, because four across puts three words on
+ * a line at this measure.
+ */
+.powers {
   display: grid;
-  gap: 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
   margin: 1.5rem 0;
 }
 
-.grid--2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.grid--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.grid--4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.card {
-  padding: 1.15rem 1.2rem;
+.power {
+  padding: 1rem 1.15rem;
   border-radius: 24px;
   background: var(--gl-veil);
-  box-shadow: var(--e1);
 }
 
-.card p {
+.power h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.power p {
   margin: 0;
   font-size: 0.92rem;
   color: var(--muted);
 }
 
-.card p + p {
-  margin-top: 0.5rem;
+/* ------------------------------------------------------------ a picture beside */
+
+/*
+ * Words with a picture alongside them. One section uses it - how many players
+ * can play - because that is the question a picture of a table answers in a
+ * glance, and the only one on this page where a picture would not just be
+ * decoration beside prose that already said it.
+ *
+ * The words come first in the source and keep the full measure when there is
+ * no room beside them, so the picture is an addition to the section rather
+ * than a thing the section is laid out around.
+ */
+.aside-figure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 17rem);
+  align-items: start;
+  gap: 1.6rem;
+}
+
+.aside-figure__words > :first-child {
+  margin-top: 0;
+}
+
+.aside-figure__shot {
+  margin: 0.35rem 0 0;
 }
 
 /*
- * The four powers, which are the one place on the page worth a little display.
- * The icon and the two headings are centred; the sentence underneath is not -
- * centred body copy in a column this narrow is ragged on both edges and reads
- * badly, which is the opposite of what a rule book is for.
+ * The screenshot is a round table on a pale ground, so it is cut square and
+ * left to sit on the page rather than boxed - a border round a picture that
+ * is already a circle draws a corner that is not there.
  */
-.card--power {
-  text-align: center;
-}
-
-.card--power p:last-child {
-  text-align: left;
-}
-
-.power__icon {
+.aside-figure__shot img {
   display: block;
-  font-size: 1.5rem;
-  line-height: 1;
-  margin-bottom: 0.6rem;
+  width: 100%;
+  height: auto;
+  border-radius: 24px;
+  background: var(--gl-veil);
 }
 
-.power__name {
-  font-weight: 500;
-  color: var(--ink) !important;
-  margin-bottom: 0.45rem !important;
-}
-
-/* Good and bad outcomes of a slap, marked with the two status colours the kit
-   allows: leaf for something that worked, ember for something that costs you. */
-.card--good {
-  border-left: 3px solid var(--working);
-}
-
-.card--bad {
-  border-left: 3px solid var(--needs);
+.aside-figure__shot figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-align: center;
 }
 
 /* --------------------------------------------------------------------- tables */
@@ -547,8 +720,20 @@ details p {
 
 /* --------------------------------------------------------------------- footer */
 
+/* The hero and footer calls to action. Two of them sit side by side in the
+   hero - play, and print - so the row wraps rather than overflowing a phone. */
 .cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
   margin: 2rem 0 0;
+}
+
+/* Lines that exist only on paper: a printed sheet cannot be clicked, so it
+   carries the address in words instead of a button. */
+.print-only,
+.cheat {
+  display: none;
 }
 
 .foot {
@@ -564,6 +749,38 @@ details p {
   color: var(--faint);
 }
 
+/* ------------------------------------------------------------ narrow screens */
+
+/*
+ * The cards come out of the hero's second column and lie under the words.
+ * 56rem is where the text column stops being a comfortable measure, not where
+ * any particular device is: below it the words want the whole width.
+ */
+@media (max-width: 56rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .hero__cards {
+    min-height: 12.5rem;
+    order: -1;
+    align-self: start;
+  }
+
+  .flip {
+    width: 7.2rem;
+  }
+
+  .flip--back {
+    left: 2%;
+  }
+
+  .flip--front {
+    left: 28%;
+  }
+}
+
 /* ---------------------------------------------------------------------- phone */
 
 @media (max-width: 40rem) {
@@ -575,93 +792,162 @@ details p {
     font-size: 15px;
   }
 
-  /* Four power cards side by side is unreadable on a phone; two is fine, and
-     the slap outcomes stack entirely so each one keeps its full line. */
-  .grid--3,
-  .grid--4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .grid--2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lede {
-    font-size: 1.08rem;
-  }
-
   section {
     margin-top: 3rem;
   }
 
-  .jump {
-    padding: 0.8rem;
-  }
-}
-
-@media (max-width: 26rem) {
-  .grid--3,
-  .grid--4 {
+  /*
+   * No room for a column beside the words on a phone, so the picture goes
+   * under them - where it is still the same picture of the same table, and
+   * narrower than the text it belongs to so it reads as an aside rather than
+   * as the next thing on the page.
+   */
+  .aside-figure {
     grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+
+  .aside-figure__shot {
+    max-width: 20rem;
+    margin-inline: auto;
   }
 }
 
 /* ----------------------------------------------------------------- print it out */
 
 /*
- * People print rules pages and put them on the table, which is the whole point
- * of a rule book. Strip the furniture and let it reflow onto paper.
+ * Printing gives you the cheat sheet, not the page.
+ *
+ * The page is four sides of prose, and four sides is not what anybody wants
+ * next to the cards: they want one side they can look across mid-hand. Those
+ * are different documents, not one document at two sizes, so the markup
+ * carries both and this swaps them - everything on screen goes, and `.cheat`,
+ * which the screen never shows, is all that is left.
+ *
+ * One side of A4 is the whole specification. It is held to that by two
+ * columns, by fragments instead of sentences, and by leaving out everything a
+ * player can look up afterwards - teams, the house rules, the strategy, the
+ * FAQ and the reasoning. Measured at A4 after every change to it.
  */
 @media print {
+  @page {
+    margin: 10mm;
+  }
+
+  html,
   body {
     background: #fff;
     background-image: none;
     color: #000;
-    font-size: 11pt;
   }
 
+  /* The website, all of it. */
   .masthead,
-  .jump,
   .skip,
-  .cta,
-  .foot .button {
-    display: none;
-  }
-
   .page {
-    max-width: none;
+    display: none !important;
+  }
+
+  .cheat {
+    /* Sized to fill the sheet, not to survive it: measured at A4 and grown
+       until one page was full, because a cheat sheet is read at arm's length
+       across a table and every spare millimetre should be in the type. */
+    display: block;
+    font: 400 10pt/1.42 var(--sans);
+    color: #000;
+  }
+
+  .cheat__head {
+    margin: 0 0 2.5mm;
+    padding-bottom: 1.5mm;
+    border-bottom: 1.2pt solid #000;
+  }
+
+  .cheat__head h2 {
+    margin: 0;
+    font: 500 20pt/1.1 var(--sans);
+    letter-spacing: -0.03em;
+    border: 0;
     padding: 0;
+    color: #000;
   }
 
-  details {
-    background: none;
-    padding: 0;
+  .cheat__head p {
+    margin: 1.4mm 0 0;
+    font-size: 10.5pt;
   }
 
-  /* A printed FAQ with its answers folded away is a printed FAQ with no
-     answers in it. */
-  details > p {
-    display: block !important;
-    padding-left: 0;
+  /*
+   * Two columns, and here they work where they did not on the prose page:
+   * every block is a short list that fits in a column whole, so nothing runs
+   * down one side and back up the other.
+   */
+  .cheat__cols {
+    columns: 2;
+    column-gap: 6mm;
   }
 
-  .card,
-  .note,
-  .aside,
-  .stamp,
-  .table-wrap {
-    background: none;
-    box-shadow: none;
-    border: 1px solid #bbb;
-  }
-
-  section {
-    margin-top: 1.6rem;
+  .cheat__box {
     break-inside: avoid;
+    margin: 0 0 4mm;
+    padding: 0;
   }
 
-  h2 {
-    break-after: avoid;
+  .cheat__box h3 {
+    margin: 0 0 1mm;
+    font: 500 11pt/1.2 var(--sans);
+    color: #000;
+    border-bottom: 0.5pt solid #999;
+    padding-bottom: 0.6mm;
+  }
+
+  .cheat__box ul {
+    margin: 0;
+    padding-left: 3.6mm;
+    list-style: disc;
+  }
+
+  .cheat__box li {
+    margin: 0 0 1.2mm;
+    padding: 0;
+  }
+
+  .cheat__box li::marker {
+    color: #777;
+  }
+
+  .cheat__box table {
+    width: 100%;
+    font-size: 10pt;
+    border-collapse: collapse;
+  }
+
+  .cheat__box td {
+    padding: 0.7mm 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .cheat__box td:last-child {
+    text-align: right;
+    font-weight: 500;
+  }
+
+  .cheat__powers p {
+    margin: 0 0 1.2mm;
+  }
+
+  .cheat__foot {
+    margin: 2.5mm 0 0;
+    padding-top: 1.5mm;
+    border-top: 0.5pt solid #999;
+    text-align: center;
+    font-size: 9.5pt;
+  }
+
+  .cheat strong {
+    font-weight: 500;
+    color: #000;
   }
 }
 
@@ -669,7 +955,7 @@ details p {
 
 @media (prefers-reduced-motion: reduce) {
   .button,
-  .jump a {
+  .pip {
     transition: none;
   }
 

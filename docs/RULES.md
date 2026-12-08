@@ -35,6 +35,14 @@ A pack is 54 cards. The host picks one to four packs before the round
 starts; more packs means more of every rank in play, so slaps come up far more
 often and the deck runs down more slowly.
 
+A table of up to four plays with **one pack**, and a table of five or more with
+**two**. That is a default rather than a rule - it follows the table as players
+sit down and stand up, and the host may set any count they like instead, which
+then stays put. One pack is the game at four: the deal leaves a long deck to
+draw down and ranks scarce enough that a slap is something you spot. A fifth
+seat takes more off the deck at the deal and more off it per lap, and the
+round is over before it has been played.
+
 **The deck is dealt once and never comes back.** The discard pile is not
 shuffled back into it, so every turn spent drawing is a turn off the round's
 length, and running the deck dry is one of the two things that ends a round.
@@ -57,9 +65,19 @@ opening is the same deal for everyone.
 Four cards each, unless somebody asked for more: see
 [Extra cards](#extra-cards).
 
-You cannot hit **Ready** until you have looked at both. They are not an
-optional extra, they are the hand you play from, and a player who skipped them
-had thrown the round away before the first turn.
+**How many you study is each player's own choice**, set in the lobby beside
+their name and running from **none to the whole hand**. Two is the default and
+what the game is balanced around; the two ends of the range are the point of
+the control. Start on none and you play the round blind from the first turn;
+start on your whole hand and you begin knowing every card you hold. Either way
+the slots are fixed rather than chosen — the bottom row first, then the top row
+from the left — so a study is always the cards nearest you, and nobody gets to
+pick which of their unknowns to learn.
+
+You cannot hit **Ready** until you have looked at all of the ones you asked
+for. They are not an optional extra, they are the hand you play from, and a
+player who skipped them had thrown the round away before the first turn. A
+player who set their study to none has nothing to look at and is ready at once.
 
 Both cards **stay face up until the whole table has hit Ready**. There is no
 timer on them: they are what you play the round from, and a clock there only
@@ -362,9 +380,11 @@ the hand is plainly wider on the felt.
 It is a handicap and nothing else. More cards is strictly worse:
 
 - More points to shed, and more places to remember them in.
-- **The study does not grow with them.** You still look at two cards before the
-  first turn — the same bottom two, in the same positions — so an eight-card
-  hand opens as six unknowns where a four-card hand opens as two.
+- **The study does not grow with them on its own.** It stays at two unless that
+  player also moves it, so an eight-card hand opens as six unknowns where a
+  four-card hand opens as two. The study is its own setting and it can go up to
+  the whole hand — but it is a second decision, taken separately, and a player
+  who takes the extra cards without touching it is simply playing six unknowns.
 - The extras come off the same deck everybody draws from, so asking for them
   shortens the round for the whole table.
 

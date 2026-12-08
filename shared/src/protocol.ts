@@ -99,6 +99,15 @@ export type EngineAction = Action | ResolvedAction;
 
 /* ------------------------------------------------------- client -> server */
 
+/**
+ * Which group of lobby settings a reset puts back.
+ *
+ * `seat` is yours - your side, your hand, your study. `rules` is what the
+ * table plays by, and `appearance` is what it looks like; both of those are
+ * the host's.
+ */
+export type LobbyReset = "seat" | "rules" | "appearance";
+
 export type ClientMsg =
   | { t: "room.create"; name: string }
   | { t: "room.join"; code: RoomCode; name: string }
@@ -150,6 +159,17 @@ export type ClientMsg =
    * what, in a game whose whole record is who did what.
    */
   | { t: "lobby.name"; name: string }
+  /**
+   * Put one group of the lobby's settings back to its defaults.
+   *
+   * Scoped rather than one button for the whole screen, because the lobby is
+   * two people's settings in one list: "seat" is the player's own and anyone
+   * may reset theirs, while "rules" and "appearance" are the table's and only
+   * the host may. One message rather than a handful of setters so a reset
+   * lands as a single change - a half-applied reset would be a table nobody
+   * chose.
+   */
+  | { t: "lobby.reset"; what: LobbyReset }
   | { t: "lobby.start" }
   /**
    * Host only: leave the showdown and put the scores up. The cards stay face

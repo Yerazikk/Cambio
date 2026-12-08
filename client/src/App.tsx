@@ -71,6 +71,7 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
             onExtraCards={game.setExtraCards}
             onPeeks={game.setPeeks}
             onRename={game.setName}
+            onReset={game.resetSettings}
             onStart={game.start}
             onLeave={game.leave}
             onNotify={game.notify}

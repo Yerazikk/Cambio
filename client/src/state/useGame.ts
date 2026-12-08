@@ -5,6 +5,7 @@ import type {
   ClientMsg,
   ErrorCode,
   GameView,
+  LobbyReset,
   Phase,
   PlayerId,
   ServerEvent,
@@ -90,6 +91,11 @@ export type GameStore = {
   setPeeks: (peeks: number) => void;
   /** Lobby only, anyone: the name you are playing under. */
   setName: (name: string) => void;
+  /**
+   * Lobby only: put one group of settings back to its defaults. Your own seat
+   * is yours to reset; the table's rules and its look are the host's.
+   */
+  resetSettings: (what: LobbyReset) => void;
   start: () => void;
   /** Host only: leave the showdown and put the scores up. */
   endGame: () => void;
@@ -560,6 +566,7 @@ export function useGame(): GameStore {
       setExtraCards: (extra) => send({ t: "lobby.extraCards", extra }),
       setPeeks: (peeks) => send({ t: "lobby.peeks", peeks }),
       setName: (name) => send({ t: "lobby.name", name }),
+      resetSettings: (what) => send({ t: "lobby.reset", what }),
       start: () => send({ t: "lobby.start" }),
       endGame: () => send({ t: "lobby.endGame" }),
       restart: () => send({ t: "lobby.restart" }),

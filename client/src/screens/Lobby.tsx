@@ -1,17 +1,23 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   CARDS_PER_DECK,
   CARD_BACKS,
+  CHAIN_SLAPS,
   DECK_CHOICES,
+  DEFAULT_BACK,
+  FUN_MODE,
   HAND_SIZE,
   INITIAL_PEEKS,
   MAX_EXTRA_CARDS,
   MAX_NAME_LENGTH,
   MIN_PLAYERS,
+  OPTIONAL_POWERS,
   TEAMS,
   dealFits,
+  defaultDecks,
   teamsInPlay,
   type GameView,
+  type LobbyReset,
   type PlayerId,
   type TeamId,
 } from "@cambio/shared";
@@ -37,6 +43,11 @@ export type LobbyProps = {
   onPeeks: (peeks: number) => void;
   /** Anyone, lobby only: the name you play under. Yours alone - see `MyName`. */
   onRename: (name: string) => void;
+  /**
+   * Put one group of settings back to its defaults. Your own seat is yours to
+   * reset whoever you are; the table's rules and its look are the host's.
+   */
+  onReset: (what: LobbyReset) => void;
   onStart: () => void;
   onLeave: () => void;
   /** Says the code has been copied, in the place every other notice appears. */
@@ -56,6 +67,7 @@ export function Lobby({
   onExtraCards,
   onPeeks,
   onRename,
+  onReset,
   onStart,
   onLeave,
   onNotify,
@@ -99,6 +111,20 @@ export function Lobby({
   const dealFitsNow = dealFits(hands, view.decks);
 
   /*
+   * Whether each group is already as it comes, which is what decides whether
+   * it has a reset at all. Worked out here rather than asked of the server:
+   * every default is a constant both ends share, and the deck's is a function
+   * of how many are sitting down - so the screen can tell there is nothing to
+   * put back without a round trip to find out.
+   */
+  const seatIsDefault = myTeam === null && myExtra === 0 && myPeeks === INITIAL_PEEKS;
+  const rulesAreDefault =
+    view.decks === defaultDecks(view.players.length) &&
+    view.optionalPowers === OPTIONAL_POWERS &&
+    view.chainSlaps === CHAIN_SLAPS;
+  const lookIsDefault = view.funMode === FUN_MODE && view.back === DEFAULT_BACK;
+
+  /*
    * How this table has been set, said in words.
    *
    * These are the host's four, and they are the host's alone: the same
@@ -110,9 +136,9 @@ export function Lobby({
    */
   const gameRules = [
     { what: "Decks", is: `${view.decks} (${view.decks * CARDS_PER_DECK} cards)`, testId: "rule-decks" },
-    { what: "Powers", is: view.optionalPowers ? "Optional" : "Must use", testId: "rule-powers" },
-    { what: "Slapping", is: view.chainSlaps ? "Chained" : "One at a time", testId: "rule-slaps" },
-    { what: "Fun", is: view.funMode ? "On" : "Off", testId: "rule-fun" },
+    { what: "Powers", is: view.optionalPowers ? "Optional" : "Required", testId: "rule-powers" },
+    { what: "Slapping", is: view.chainSlaps ? "Chained" : "Single", testId: "rule-slaps" },
+    { what: "Fun mode", is: view.funMode ? "On" : "Off", testId: "rule-fun" },
   ];
 
   /**
@@ -133,13 +159,11 @@ export function Lobby({
   return (
     <main className="lobby">
       <header className="lobby__head">
-        <h1 className="lobby__title">Table</h1>
-        <button type="button" className="code" onClick={copy} data-testid="room-code" title="Copy code">
+        <h1 className="lobby__title">Lobby</h1>
+        <button type="button" className="code" onClick={copy} data-testid="room-code" title="Copy invite code">
           <span className="code__value">{view.code}</span>
         </button>
       </header>
-
-      <p className="lobby__blurb">Share the room code</p>
 
       <ul className="lobby__players">
         {view.players.map((player) => (
@@ -186,7 +210,7 @@ export function Lobby({
               */}
               {player.initialPeeks !== INITIAL_PEEKS && (
                 <span className="chip chip--quiet" data-testid={`peeks-of-${player.name}`}>
-                  studies {player.initialPeeks}
+                  peeks {player.initialPeeks}
                 </span>
               )}
               {player.id === me && <span className="chip chip--quiet">you</span>}
@@ -199,7 +223,7 @@ export function Lobby({
                 onClick={() => onKick(player.id)}
                 data-testid={`kick-${player.name}`}
               >
-                Remove
+                Kick player
               </button>
             )}
           </li>
@@ -207,122 +231,139 @@ export function Lobby({
       </ul>
 
       {/*
-        Your side. Everyone sets their own rather than the host assigning them,
-        because the letters are on the rows above: joining a partner is tapping
-        the one they already hold.
+        Your own settings: the side you play for, the hand you are dealt, and
+        how much of it you start the round knowing. Three settings that are
+        nobody else's business, which is why they are a group of their own and
+        why every screen has this one - the host included, who sets their own
+        exactly as a player does.
       */}
-      <section className="setting" aria-label="Your team">
-        <SettingName
-          label="Team"
-          say={
-            teamed
-              ? "Scores are combined at the end of each round"
-              : "Match a player's letter to combine scores"
-          }
-          testId="team-hint"
-        />
-        <div className="decks__choices" role="group">
-          <button
-            type="button"
-            className={`decks__choice decks__choice--wide${myTeam === null ? " decks__choice--on" : ""}`}
-            aria-pressed={myTeam === null}
-            onClick={() => onTeam(null)}
-            data-testid="team-solo"
-          >
-            Solo
-          </button>
-          {TEAMS.map((team) => {
-            const chosen = myTeam === team;
-            return (
+      <SettingGroup
+        title="Your settings"
+        testId="group-yours"
+        reset={{ what: "seat", changed: !seatIsDefault, onReset, testId: "reset-seat" }}
+      >
+        {/*
+          Everyone sets their own side rather than the host assigning them,
+          because the letters are on the rows above: joining a partner is
+          tapping the one they already hold.
+        */}
+        <div className="setting">
+          <SettingName
+            label="Team"
+            say={
+              teamed
+                ? "Scores are combined at the end of each round"
+                : "Match a player's letter to combine scores"
+            }
+            testId="team-hint"
+          />
+          <div className="setting__control">
+            <div className="decks__choices" role="group" aria-label="Team">
               <button
-                key={team}
                 type="button"
-                className={`decks__choice decks__choice--team${chosen ? " decks__choice--on" : ""}`}
-                aria-pressed={chosen}
-                onClick={() => onTeam(team)}
-                data-testid={`team-${team}`}
+                className={`decks__choice decks__choice--wide${myTeam === null ? " decks__choice--on" : ""}`}
+                aria-pressed={myTeam === null}
+                onClick={() => onTeam(null)}
+                data-testid="team-solo"
               >
-                {team}
+                Solo
               </button>
-            );
-          })}
+              {TEAMS.map((team) => {
+                const chosen = myTeam === team;
+                return (
+                  <button
+                    key={team}
+                    type="button"
+                    className={`decks__choice decks__choice--team${chosen ? " decks__choice--on" : ""}`}
+                    aria-pressed={chosen}
+                    onClick={() => onTeam(team)}
+                    data-testid={`team-${team}`}
+                  >
+                    {team}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      </section>
 
-      {/*
-        Your own hand: how big it is, and how much of it you start the round
-        knowing. Two steppers on one line because they are one decision - the
-        second is bounded by the first, and nudging either moves the same
-        hand. Steppers rather than rows of stops: these are counts you push
-        until the hand feels right, and the two buttons say which way without
-        needing to read a number off a track first.
-      */}
-      <section className="setting setting--hand" aria-label="Your hand">
-        <SettingName label="Extras" say="Adds more cards to your starting hand" testId="extra-hint" />
-        <div className="decks__choices" role="group">
-          <button
-            type="button"
-            className="decks__choice decks__choice--step"
-            disabled={myExtra <= 0}
-            onClick={() => onExtraCards(myExtra - 1)}
-            aria-label="one fewer extra card"
-            data-testid="extra-fewer"
-          >
-            &minus;
-          </button>
-          <span className="setting__count" data-testid="extra-count">
-            {HAND_SIZE + myExtra} cards
-          </span>
-          <button
-            type="button"
-            className="decks__choice decks__choice--step"
-            disabled={myExtra >= MAX_EXTRA_CARDS || !roomForMore}
-            onClick={() => onExtraCards(myExtra + 1)}
-            aria-label="one more extra card"
-            data-testid="extra-more"
-          >
-            +
-          </button>
+        {/*
+          How big your hand is. A stepper rather than a row of stops: this is a
+          count you push until the hand feels right, and the two buttons say
+          which way without needing to read a number off a track first.
+        */}
+        <div className="setting">
+          <SettingName label="Starting cards" say="Adds more cards to your starting hand" testId="extra-hint" />
+          <div className="setting__control">
+            <div className="decks__choices" role="group" aria-label="Starting cards">
+              <button
+                type="button"
+                className="decks__choice decks__choice--step"
+                disabled={myExtra <= 0}
+                onClick={() => onExtraCards(myExtra - 1)}
+                aria-label="one fewer starting card"
+                data-testid="extra-fewer"
+              >
+                &minus;
+              </button>
+              <span className="setting__count" data-testid="extra-count">
+                {myHand} cards
+              </span>
+              <button
+                type="button"
+                className="decks__choice decks__choice--step"
+                disabled={myExtra >= MAX_EXTRA_CARDS || !roomForMore}
+                onClick={() => onExtraCards(myExtra + 1)}
+                aria-label="one more starting card"
+                data-testid="extra-more"
+              >
+                +
+              </button>
+            </div>
+          </div>
         </div>
+
         {/*
           The half of the hand you start the round knowing, and the half that
           can run the generous way: two is the game as it is played, none is a
           round played from a memory you never had, and all of it is the whole
           hand in front of you before the first turn.
+
+          The ceiling is the hand above rather than a constant, so the stepper
+          stops where your own deal does - and what the count means is behind
+          the name, since the count itself says only how many.
         */}
-        {/*
-          Name and stepper in one box, so that when the row runs out of width
-          the two of them go over the fold together rather than leaving the
-          word "Study" stranded on the line above its own control.
-        */}
-        <span className="setting__pair">
-          <SettingName label="Study" say={studySay} testId="peeks-hint" inline />
-          <div className="decks__choices" role="group">
-            <button
-              type="button"
-              className="decks__choice decks__choice--step"
-              disabled={myPeeks <= 0}
-              onClick={() => onPeeks(myPeeks - 1)}
-              aria-label="study one fewer card"
-              data-testid="peeks-fewer"
-            >
-              &minus;
-            </button>
-            <span className="setting__count" data-testid="peeks-count">
-              {myPeeks} of {myHand}
-            </span>
-            <button
-              type="button"
-              className="decks__choice decks__choice--step"
-              disabled={myPeeks >= myHand}
-              onClick={() => onPeeks(myPeeks + 1)}
-              aria-label="study one more card"
-              data-testid="peeks-more"
-            >
-              +
-            </button>
+        <div className="setting">
+          <SettingName label="Starting peek" say={studySay} testId="peeks-hint" />
+          <div className="setting__control">
+            <div className="decks__choices" role="group" aria-label="Starting peek">
+              <button
+                type="button"
+                className="decks__choice decks__choice--step"
+                disabled={myPeeks <= 0}
+                onClick={() => onPeeks(myPeeks - 1)}
+                aria-label="peek at one fewer card"
+                data-testid="peeks-fewer"
+              >
+                &minus;
+              </button>
+              <span className="setting__count" data-testid="peeks-count">
+                {myPeeks} {myPeeks === 1 ? "card" : "cards"}
+              </span>
+              <button
+                type="button"
+                className="decks__choice decks__choice--step"
+                disabled={myPeeks >= myHand}
+                onClick={() => onPeeks(myPeeks + 1)}
+                aria-label="peek at one more card"
+                data-testid="peeks-more"
+              >
+                +
+              </button>
+            </div>
           </div>
-        </span>
+        </div>
+
         {/*
           The one line that does not go behind a name. Everything else here
           describes a setting, and a description is read once; this is the
@@ -331,23 +372,22 @@ export function Lobby({
         */}
         {!dealFitsNow && (
           <p className="setting__warn" data-testid="deal-warning">
-            Not enough cards — add a deck or reduce hand sizes
+            Not enough cards &mdash; add a deck or reduce hand sizes
           </p>
         )}
-      </section>
+      </SettingGroup>
 
       {/*
         The table as it has been set, for the players who did not set it. The
         host's controls are not here at all, because a control a player cannot
         move is the screen asking a question and then refusing the answer - so
         what is left on a player's screen is exactly the things they get to
-        press, and everything else is read. The back is the one host setting
-        with no line of its own: it is printed on every card they are about to
-        hold, which says it better than a word would.
+        press, and everything else is read. The card backs are the one host
+        setting with no line of their own: they are printed on every card the
+        table is about to hold, which says it better than a word would.
       */}
       {!amHost && (
-        <section className="setting setting--rules" aria-label="Game rules">
-          <span className="setting__label setting__label--over">Game rules</span>
+        <SettingGroup title="Game rules" testId="group-rules">
           <ul className="rules" data-testid="game-rules">
             {gameRules.map((rule) => (
               <li key={rule.what} className="rules__rule">
@@ -358,170 +398,198 @@ export function Lobby({
               </li>
             ))}
           </ul>
-        </section>
+        </SettingGroup>
       )}
 
       {/*
-        The host's end of the lobby: the rules of the table, which one player
-        sets for everybody. Every control below moves something the whole
-        table plays by, which is why this is the host's screen and not
-        everyone's with the buttons dimmed.
+        The host's end of the lobby, in two groups: what the table plays by,
+        and what it looks like. Every control in them moves something for
+        everybody, which is why this is the host's screen and not everyone's
+        with the buttons dimmed - and why the two are kept apart, since one
+        group changes the game and the other only changes the view of it.
       */}
       {amHost && (
         <>
-          <section className="setting" aria-label="Decks in play">
+          <SettingGroup
+            title="Game rules"
+        testId="group-rules"
+            reset={{ what: "rules", changed: !rulesAreDefault, onReset, testId: "reset-rules" }}
+          >
+            <div className="setting">
+              {/*
+                The one setting whose sentence stays on the screen. It is not a
+                description that is read once and done with - it is a count
+                that moves when the control does, and a number you are
+                choosing against, so it sits beside the stops rather than
+                behind the name.
+              */}
+              <span className="setting__label">Decks</span>
+              <div className="setting__control">
+                <span className="setting__hint" data-testid="decks-hint">
+                  {view.decks * CARDS_PER_DECK} cards
+                </span>
+                <div className="decks__choices" role="group" aria-label="Decks">
+                  {DECK_CHOICES.map((count) => {
+                    const chosen = view.decks === count;
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        className={`decks__choice${chosen ? " decks__choice--on" : ""}`}
+                        aria-pressed={chosen}
+                        onClick={() => onDecks(count)}
+                        data-testid={`decks-${count}`}
+                      >
+                        {count}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             {/*
-              The one setting whose sentence stays on the screen. It is not a
-              description that is read once and done with - it is a count that
-              moves when the control does, and a number you are choosing
-              against.
+              Whether a power you trigger is a power you have to use. No
+              sentence behind the name: "Required" and "Optional" are the
+              sentence, and the rule book has the long version.
             */}
-            <span className="setting__label">Decks</span>
-            <div className="decks__choices" role="group">
-              {DECK_CHOICES.map((count) => {
-                const chosen = view.decks === count;
-                return (
+            <div className="setting">
+              <span className="setting__label">Powers</span>
+              <div className="setting__control">
+                <div className="decks__choices" role="group" aria-label="Powers">
                   <button
-                    key={count}
                     type="button"
-                    className={`decks__choice${chosen ? " decks__choice--on" : ""}`}
-                    aria-pressed={chosen}
-                    onClick={() => onDecks(count)}
-                    data-testid={`decks-${count}`}
+                    className={`decks__choice decks__choice--wide${view.optionalPowers ? "" : " decks__choice--on"}`}
+                    aria-pressed={!view.optionalPowers}
+                    onClick={() => onPowers(false)}
+                    data-testid="powers-required"
                   >
-                    {count}
+                    Required
                   </button>
-                );
-              })}
-            </div>
-            <p className="setting__hint" data-testid="decks-hint">
-              {view.decks * CARDS_PER_DECK} cards
-            </p>
-          </section>
-
-          {/*
-            Whether a power you trigger is a power you have to use. No sentence
-            behind the name: "Must use" and "Optional" are the sentence, and the
-            rule book has the long version.
-          */}
-          <section className="setting" aria-label="Powers">
-            <span className="setting__label">Powers</span>
-            <div className="decks__choices" role="group">
-              <button
-                type="button"
-                className={`decks__choice decks__choice--wide${view.optionalPowers ? "" : " decks__choice--on"}`}
-                aria-pressed={!view.optionalPowers}
-                onClick={() => onPowers(false)}
-                data-testid="powers-required"
-              >
-                Must use
-              </button>
-              <button
-                type="button"
-                className={`decks__choice decks__choice--wide${view.optionalPowers ? " decks__choice--on" : ""}`}
-                aria-pressed={view.optionalPowers}
-                onClick={() => onPowers(true)}
-                data-testid="powers-optional"
-              >
-                Optional
-              </button>
-            </div>
-          </section>
-
-          {/*
-            Whether a card a slap puts on the pile is itself a live target. Off
-            is the plainer game: one slap settles one card, and the next one has
-            to wait for a card played off somebody's turn.
-          */}
-          <section className="setting" aria-label="Slapping">
-            <SettingName
-              label="Slapping"
-              say={
-                view.chainSlaps
-                  ? "Slapped cards can be slapped again"
-                  : "Slapped cards cannot be slapped again"
-              }
-              testId="slaps-hint"
-            />
-            <div className="decks__choices" role="group">
-              <button
-                type="button"
-                className={`decks__choice decks__choice--wide${view.chainSlaps ? "" : " decks__choice--on"}`}
-                aria-pressed={!view.chainSlaps}
-                onClick={() => onChainSlaps(false)}
-                data-testid="slaps-sealed"
-              >
-                One at a time
-              </button>
-              <button
-                type="button"
-                className={`decks__choice decks__choice--wide${view.chainSlaps ? " decks__choice--on" : ""}`}
-                aria-pressed={view.chainSlaps}
-                onClick={() => onChainSlaps(true)}
-                data-testid="slaps-chain"
-              >
-                Chained
-              </button>
-            </div>
-          </section>
-
-          {/*
-            The table with its character on: portraits on the jacks, the jokers
-            and the red kings, and a shower of sixes and sevens for whoever ends
-            the round holding both. Off is the plain deck, set in type end to
-            end - and the round is still won with confetti, because that one is
-            not decoration, it is the result.
-
-            Under Slapping rather than under the card backs, because it belongs
-            with the rules of the table: it is a word the host says once for
-            everybody, and it changes what is printed on the cards they all
-            play with.
-          */}
-          <section className="setting" aria-label="Fun mode">
-            <span className="setting__label">Fun</span>
-            <div className="decks__choices" role="group">
-              <button
-                type="button"
-                className={`decks__choice decks__choice--wide${view.funMode ? " decks__choice--on" : ""}`}
-                aria-pressed={view.funMode}
-                onClick={() => onFunMode(true)}
-                data-testid="fun-on"
-              >
-                On
-              </button>
-              <button
-                type="button"
-                className={`decks__choice decks__choice--wide${view.funMode ? "" : " decks__choice--on"}`}
-                aria-pressed={!view.funMode}
-                onClick={() => onFunMode(false)}
-                data-testid="fun-off"
-              >
-                Off
-              </button>
-            </div>
-          </section>
-
-          <section className="backs" aria-label="Card back">
-            <span className="setting__label">Cards</span>
-            <div className="backs__choices" role="group">
-              {CARD_BACKS.map((back) => {
-                const chosen = view.back === back.id;
-                return (
                   <button
-                    key={back.id}
                     type="button"
-                    className={`backs__choice${chosen ? " backs__choice--on" : ""}`}
-                    style={{ backgroundImage: `url("${backImageUrl(back.id)}")` }}
-                    aria-pressed={chosen}
-                    aria-label={back.label}
-                    title={back.label}
-                    onClick={() => onBack(back.id)}
-                    data-testid={`back-${back.id}`}
-                  />
-                );
-              })}
+                    className={`decks__choice decks__choice--wide${view.optionalPowers ? " decks__choice--on" : ""}`}
+                    aria-pressed={view.optionalPowers}
+                    onClick={() => onPowers(true)}
+                    data-testid="powers-optional"
+                  >
+                    Optional
+                  </button>
+                </div>
+              </div>
             </div>
-          </section>
+
+            {/*
+              Whether a card a slap puts on the pile is itself a live target.
+              Single is the plainer game: one slap settles one card, and the
+              next one has to wait for a card played off somebody's turn.
+            */}
+            <div className="setting">
+              <SettingName
+                label="Slapping"
+                say={
+                  view.chainSlaps
+                    ? "Slapped cards can be slapped again"
+                    : "Slapped cards cannot be slapped again"
+                }
+                testId="slaps-hint"
+              />
+              <div className="setting__control">
+                <div className="decks__choices" role="group" aria-label="Slapping">
+                  <button
+                    type="button"
+                    className={`decks__choice decks__choice--wide${view.chainSlaps ? "" : " decks__choice--on"}`}
+                    aria-pressed={!view.chainSlaps}
+                    onClick={() => onChainSlaps(false)}
+                    data-testid="slaps-sealed"
+                  >
+                    Single
+                  </button>
+                  <button
+                    type="button"
+                    className={`decks__choice decks__choice--wide${view.chainSlaps ? " decks__choice--on" : ""}`}
+                    aria-pressed={view.chainSlaps}
+                    onClick={() => onChainSlaps(true)}
+                    data-testid="slaps-chain"
+                  >
+                    Chained
+                  </button>
+                </div>
+              </div>
+            </div>
+          </SettingGroup>
+
+          {/*
+            What the table looks like, which is the other kind of host setting
+            entirely: neither of these changes a legal move, so both are
+            allowed at any point and both sit away from the rules that are not.
+          */}
+          <SettingGroup
+            title="Appearance"
+        testId="group-appearance"
+            reset={{ what: "appearance", changed: !lookIsDefault, onReset, testId: "reset-appearance" }}
+          >
+            {/*
+              The table with its character on: portraits on the jacks, the
+              jokers and the red kings, and a shower of sixes and sevens for
+              whoever ends the round holding both. Off is the plain deck, set
+              in type end to end - and the round is still won with confetti,
+              because that one is not decoration, it is the result.
+            */}
+            <div className="setting">
+              <SettingName label="Fun mode" say="Adds visual chaos" testId="fun-hint" />
+              <div className="setting__control">
+                <div className="decks__choices" role="group" aria-label="Fun mode">
+                  <button
+                    type="button"
+                    className={`decks__choice decks__choice--wide${view.funMode ? " decks__choice--on" : ""}`}
+                    aria-pressed={view.funMode}
+                    onClick={() => onFunMode(true)}
+                    data-testid="fun-on"
+                  >
+                    On
+                  </button>
+                  <button
+                    type="button"
+                    className={`decks__choice decks__choice--wide${view.funMode ? "" : " decks__choice--on"}`}
+                    aria-pressed={!view.funMode}
+                    onClick={() => onFunMode(false)}
+                    data-testid="fun-off"
+                  >
+                    Off
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/*
+              The back every face-down card wears. Eight pictures rather than
+              eight words, and the only control on this screen wider than the
+              row it sits in - so it takes the line under its own name instead
+              of being squeezed in beside it.
+            */}
+            <div className="setting setting--stack">
+              <span className="setting__label setting__label--over">Card backs</span>
+              <div className="backs__choices" role="group" aria-label="Card backs">
+                {CARD_BACKS.map((back) => {
+                  const chosen = view.back === back.id;
+                  return (
+                    <button
+                      key={back.id}
+                      type="button"
+                      className={`backs__choice${chosen ? " backs__choice--on" : ""}`}
+                      style={{ backgroundImage: `url("${backImageUrl(back.id)}")` }}
+                      aria-pressed={chosen}
+                      aria-label={back.label}
+                      title={back.label}
+                      onClick={() => onBack(back.id)}
+                      data-testid={`back-${back.id}`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </SettingGroup>
         </>
       )}
 
@@ -554,13 +622,112 @@ export function Lobby({
 }
 
 /**
+ * A titled group of settings that folds away, with the one button that puts
+ * them all back.
+ *
+ * The lobby used to be a flat run of rows divided by hairlines, every setting
+ * cut off from the one above it whether or not the two had anything to do with
+ * each other - which left the screen reading as eight unrelated questions
+ * rather than the three decisions it actually is: your own settings, the rules
+ * of the table, and the look of it. So the hairline moved out one level. It
+ * divides groups, and inside a group the rows sit together with nothing drawn
+ * between them.
+ *
+ * Folding is the other half of that. A host's lobby is three groups and eight
+ * card backs, which is more screen than the list of players it is supposed to
+ * sit under - and most of it is settled before the second round. A group is
+ * open to begin with, because a setting nobody can see is a setting nobody
+ * changes, and shut it once and it stays shut while you are at this table.
+ *
+ * The reset stays on the title's line at the far end of it, visible whether
+ * the group is open or shut: it belongs to the group rather than to any row in
+ * it, and a folded group that has been changed is exactly when you want to be
+ * told so. It is there only while there is something to put back - a
+ * greyed-out reset is a button advertising an action nobody can take, and its
+ * appearing the moment you move something is the clearest thing the lobby says
+ * about what the defaults are.
+ */
+export type SettingGroupProps = {
+  title: string;
+  /** Left off a group that is only read - a player's copy of the rules. */
+  reset?: {
+    what: LobbyReset;
+    /** Whether anything in the group has been moved off its default. */
+    changed: boolean;
+    onReset: (what: LobbyReset) => void;
+    testId: string;
+  };
+  /** Names the fold, so a test can reach for it by what it opens. */
+  testId: string;
+  children: React.ReactNode;
+};
+
+function SettingGroup({ title, reset, testId, children }: SettingGroupProps): React.JSX.Element {
+  const [open, setOpen] = useState(true);
+  /*
+   * The panel needs a name the toggle can point at, and there are three of
+   * these on a screen - so it is generated rather than written down, which is
+   * also what keeps it unique if a fourth group is ever added.
+   */
+  const panelId = useId();
+
+  return (
+    <section className={`group${open ? "" : " group--shut"}`} aria-label={title}>
+      <header className="group__head">
+        <button
+          type="button"
+          className="group__toggle"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((was) => !was)}
+          data-testid={`${testId}-toggle`}
+        >
+          {/*
+            A chevron that turns rather than two different marks, because what
+            it says is which way this group is about to go - and a mark that
+            moves says that where a swapped glyph only says which state it is
+            in. `aria-hidden`: the button already announces itself as expanded
+            or collapsed, and a second voice saying the same thing is noise.
+          */}
+          <svg className="group__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M8 5l7 7-7 7"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <h2 className="group__title">{title}</h2>
+        </button>
+        {reset !== undefined && reset.changed && (
+          <button
+            type="button"
+            className="group__reset"
+            onClick={() => reset.onReset(reset.what)}
+            title={`Put ${title.toLowerCase()} back to its defaults`}
+            data-testid={reset.testId}
+          >
+            Reset
+          </button>
+        )}
+      </header>
+      <div className="group__settings" id={panelId} hidden={!open}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/**
  * A setting's name, with what the setting does kept behind it.
  *
  * Every one of these settings used to print its sentence under its control,
  * which is five lines of explanation on a screen whose real content is a list
  * of names - and a sentence you have read once you do not need again. So the
- * name holds it: point at "Extras" and it says what extras are, in the same
- * ink pill the crown wears to say "host".
+ * name holds it: point at "Starting cards" and it says what they do, in the
+ * same ink pill the crown wears to say "host".
  *
  * It is a button so a keyboard can reach it and a tap can open it, and it
  * does nothing at all when pressed - there is nothing here to press, only
@@ -573,17 +740,11 @@ export type SettingNameProps = {
   say: string;
   /** Goes on the pill, because the pill is where the sentence now lives. */
   testId: string;
-  /**
-   * A second name on a row that already has one. It gives up the fixed column
-   * the first name holds, so the two controls sit side by side rather than
-   * the second one starting a third of the way across the row.
-   */
-  inline?: boolean;
 };
 
-function SettingName({ label, say, testId, inline = false }: SettingNameProps): React.JSX.Element {
+function SettingName({ label, say, testId }: SettingNameProps): React.JSX.Element {
   return (
-    <button type="button" className={`setting__name${inline ? " setting__name--inline" : ""}`}>
+    <button type="button" className="setting__name">
       {label}
       <span className="setting__say" data-testid={testId}>
         {say}

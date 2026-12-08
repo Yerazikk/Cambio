@@ -240,27 +240,29 @@ test.describe("the lobby", () => {
 
     // Two of four is the game as it is played, so nobody is marked for it.
     for (const player of players) {
-      await expect(player.page.getByTestId("peeks-count")).toHaveText("2 of 4");
+      await expect(player.page.getByTestId("peeks-count")).toHaveText("2 cards");
       await expect(player.page.getByTestId("peeks-of-Ana")).toHaveCount(0);
     }
 
     // The ceiling is the hand you will be dealt, extras included.
     await bo!.page.getByTestId("peeks-more").click();
     await bo!.page.getByTestId("peeks-more").click();
-    await expect(bo!.page.getByTestId("peeks-count")).toHaveText("4 of 4");
+    await expect(bo!.page.getByTestId("peeks-count")).toHaveText("4 cards");
     await expect(bo!.page.getByTestId("peeks-more")).toBeDisabled();
 
+    // A fifth card in the hand is a fifth card that can be peeked at, so the
+    // stepper that had run out has somewhere to go again.
     await bo!.page.getByTestId("extra-more").click();
-    await expect(bo!.page.getByTestId("peeks-count")).toHaveText("4 of 5");
+    await expect(bo!.page.getByTestId("extra-count")).toHaveText("5 cards");
     await expect(bo!.page.getByTestId("peeks-more")).toBeEnabled();
 
     // And Ana can read what Bo picked off their row.
-    await expect(ana!.page.getByTestId("peeks-of-Bo")).toHaveText("studies 4");
+    await expect(ana!.page.getByTestId("peeks-of-Bo")).toHaveText("peeks 4");
 
     // Nothing at all is a legal answer, and it needs no study to be ready.
     await ana!.page.getByTestId("peeks-fewer").click();
     await ana!.page.getByTestId("peeks-fewer").click();
-    await expect(ana!.page.getByTestId("peeks-count")).toHaveText("0 of 4");
+    await expect(ana!.page.getByTestId("peeks-count")).toHaveText("0 cards");
     await expect(ana!.page.getByTestId("peeks-fewer")).toBeDisabled();
 
     await ana!.page.getByTestId("start-button").click();
@@ -301,8 +303,8 @@ test.describe("the lobby", () => {
     await expect(ana!.page.getByTestId("powers-optional")).toBeEnabled();
 
     // Bo gets the rules in words - including the two nothing else covers.
-    await expect(bo!.page.getByTestId("rule-powers")).toHaveText("Must use");
-    await expect(bo!.page.getByTestId("rule-slaps")).toHaveText("One at a time");
+    await expect(bo!.page.getByTestId("rule-powers")).toHaveText("Required");
+    await expect(bo!.page.getByTestId("rule-slaps")).toHaveText("Single");
     await expect(bo!.page.getByTestId("powers-optional")).toHaveCount(0);
     await expect(bo!.page.getByTestId("slaps-chain")).toHaveCount(0);
 
@@ -316,6 +318,231 @@ test.describe("the lobby", () => {
     await ana!.page.getByTestId("slaps-chain").click();
     await expect(bo!.page.getByTestId("rule-powers")).toHaveText("Optional");
     await expect(bo!.page.getByTestId("rule-slaps")).toHaveText("Chained");
+
+    for (const player of players) await player.close();
+  });
+
+  /*
+   * The lobby is grouped rather than a flat run of settings: your own seat,
+   * the rules of the table, and the look of it. A player gets the first group
+   * and reads the rules off the second; the host gets all three.
+   */
+  test("groups the settings, and gives a player only the groups they can set", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    for (const title of ["Your settings", "Game rules", "Appearance"]) {
+      await expect(ana!.page.getByRole("region", { name: title })).toBeVisible();
+    }
+
+    // Bo sets their own settings and reads the rules. The look of the table
+    // is not a group on their screen at all - there is nothing in it for them
+    // to press.
+    await expect(bo!.page.getByRole("region", { name: "Your settings" })).toBeVisible();
+    await expect(bo!.page.getByRole("region", { name: "Game rules" })).toBeVisible();
+    await expect(bo!.page.getByRole("region", { name: "Appearance" })).toHaveCount(0);
+
+    for (const player of players) await player.close();
+  });
+
+  /*
+   * Three groups and eight card backs is more screen than the list of players
+   * they sit under, and most of it is settled after the first round - so a
+   * group folds away. Open to begin with, because a setting nobody can see is
+   * a setting nobody changes.
+   */
+  test("folds a group away, for the host and for a player alike", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    for (const player of [ana, bo]) {
+      const toggle = player!.page.getByTestId("group-yours-toggle");
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(player!.page.getByTestId("team-solo")).toBeVisible();
+
+      await toggle.click();
+
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(player!.page.getByTestId("team-solo")).toBeHidden();
+      // Only that group: the one below it is still open.
+      await expect(player!.page.getByTestId("group-rules-toggle")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+
+      await toggle.click();
+      await expect(player!.page.getByTestId("team-solo")).toBeVisible();
+    }
+
+    // And the host's own two fold as well.
+    await ana!.page.getByTestId("group-appearance-toggle").click();
+    await expect(ana!.page.getByTestId("back-red-grid")).toBeHidden();
+
+    for (const player of players) await player.close();
+  });
+
+  /* A folded group that has been changed still says so, and still resets. */
+  test("keeps a changed group's reset on the title while it is folded", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana] = players;
+
+    await ana!.page.getByTestId("decks-3").click();
+    await expect(ana!.page.getByTestId("reset-rules")).toBeVisible();
+
+    await ana!.page.getByTestId("group-rules-toggle").click();
+    await expect(ana!.page.getByTestId("decks-3")).toBeHidden();
+    await expect(ana!.page.getByTestId("reset-rules")).toBeVisible();
+
+    await ana!.page.getByTestId("reset-rules").click();
+    await expect(ana!.page.getByTestId("reset-rules")).toHaveCount(0);
+
+    for (const player of players) await player.close();
+  });
+
+  test("puts a player's own settings back to their defaults", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    // Nothing to put back yet, so there is no button to put it back with.
+    await expect(bo!.page.getByTestId("reset-seat")).toHaveCount(0);
+
+    await bo!.page.getByTestId("team-A").click();
+    await bo!.page.getByTestId("extra-more").click();
+    await bo!.page.getByTestId("peeks-fewer").click();
+    await expect(bo!.page.getByTestId("extra-count")).toHaveText("5 cards");
+    await expect(bo!.page.getByTestId("reset-seat")).toBeVisible();
+
+    await bo!.page.getByTestId("reset-seat").click();
+
+    await expect(bo!.page.getByTestId("extra-count")).toHaveText("4 cards");
+    await expect(bo!.page.getByTestId("peeks-count")).toHaveText("2 cards");
+    await expect(bo!.page.getByTestId("team-solo")).toHaveAttribute("aria-pressed", "true");
+    // ...and with nothing left to put back, the button goes with it.
+    await expect(bo!.page.getByTestId("reset-seat")).toHaveCount(0);
+
+    // Ana's row is where Bo's handicap was being read, so it clears there too
+    // - and Ana's own settings are untouched, because they are one player's.
+    await expect(ana!.page.getByTestId("extra-of-Bo")).toHaveCount(0);
+    await expect(ana!.page.getByTestId("team-of-Bo")).toHaveCount(0);
+
+    for (const player of players) await player.close();
+  });
+
+  test("puts the table's rules back in one press, and shows the table", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    await expect(ana!.page.getByTestId("reset-rules")).toHaveCount(0);
+
+    await ana!.page.getByTestId("decks-3").click();
+    await ana!.page.getByTestId("powers-optional").click();
+    await ana!.page.getByTestId("slaps-chain").click();
+    await expect(bo!.page.getByTestId("rule-slaps")).toHaveText("Chained");
+
+    await ana!.page.getByTestId("reset-rules").click();
+
+    await expect(ana!.page.getByTestId("decks-1")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("powers-required")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("slaps-sealed")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("reset-rules")).toHaveCount(0);
+
+    // Bo reads all three back off the same lines they read them off before.
+    await expect(bo!.page.getByTestId("rule-decks")).toHaveText("1 (54 cards)");
+    await expect(bo!.page.getByTestId("rule-powers")).toHaveText("Required");
+    await expect(bo!.page.getByTestId("rule-slaps")).toHaveText("Single");
+
+    for (const player of players) await player.close();
+  });
+
+  /*
+   * The look of the table is its own group, so its reset is its own too: the
+   * cards and the character go back, and what the table plays by does not
+   * move.
+   */
+  test("puts the look of the table back without touching the rules", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana, bo] = players;
+
+    await expect(ana!.page.getByTestId("reset-appearance")).toHaveCount(0);
+
+    await ana!.page.getByTestId("decks-3").click();
+    await ana!.page.getByTestId("fun-off").click();
+    await ana!.page.getByTestId("back-red-grid").click();
+    await expect(bo!.page.getByTestId("rule-fun")).toHaveText("Off");
+
+    await ana!.page.getByTestId("reset-appearance").click();
+
+    await expect(ana!.page.getByTestId("fun-on")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("back-navy-geometric")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("reset-appearance")).toHaveCount(0);
+    // The rules were a different group, so they stayed where they were put -
+    // and their own reset is still standing, because they are still changed.
+    await expect(ana!.page.getByTestId("decks-3")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("reset-rules")).toBeVisible();
+
+    for (const player of players) await player.close();
+  });
+
+  /*
+   * One pack is the game up to four players. A fifth seat takes too much of it
+   * at the deal, so the table starts on two - without the host having to know
+   * that, which is what a default is for.
+   */
+  test("starts a table of five on two decks", async ({ browser }) => {
+    const { players, code } = await seatTable(browser, ["Ana", "Bo", "Cy", "Di"]);
+    const [ana] = players;
+
+    await expect(ana!.page.getByTestId("decks-1")).toHaveAttribute("aria-pressed", "true");
+
+    const fifth = await Player.open(browser, "Ed");
+    await fifth.joinTable(code);
+
+    await expect(ana!.page.getByTestId("decks-2")).toHaveAttribute("aria-pressed", "true");
+    await expect(ana!.page.getByTestId("decks-hint")).toContainText("108 cards");
+    // Which is the default for a table this size, so there is nothing to reset.
+    await expect(ana!.page.getByTestId("reset-rules")).toHaveCount(0);
+
+    await fifth.close();
+    for (const player of players) await player.close();
+  });
+
+  /* And a count the host picked is theirs, whoever sits down afterwards. */
+  test("leaves the host's own deck count alone as the table fills", async ({ browser }) => {
+    const { players, code } = await seatTable(browser, ["Ana", "Bo", "Cy", "Di"]);
+    const [ana] = players;
+
+    await ana!.page.getByTestId("decks-4").click();
+    await expect(ana!.page.getByTestId("decks-4")).toHaveAttribute("aria-pressed", "true");
+
+    const fifth = await Player.open(browser, "Ed");
+    await fifth.joinTable(code);
+
+    await expect(ana!.page.getByTestId("lobby-player-Ed")).toBeVisible();
+    await expect(ana!.page.getByTestId("decks-4")).toHaveAttribute("aria-pressed", "true");
+
+    await fifth.close();
+    for (const player of players) await player.close();
+  });
+
+  /*
+   * Every setting whose name does not already say what it does keeps the
+   * sentence behind the name, fun mode included - what it changes is a look,
+   * which is the hardest kind of setting to name.
+   */
+  test("says what fun mode does when you point at it", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana] = players;
+
+    const say = ana!.page.getByTestId("fun-hint");
+    await expect(say).toHaveText("Adds visual chaos");
+
+    // The capsule stands out of the flow and is faded rather than removed, so
+    // what "shown" means here is opacity - it is painted either way.
+    const opacity = () => say.evaluate((el) => getComputedStyle(el).opacity);
+    expect(await opacity()).toBe("0");
+
+    await ana!.page.getByRole("button", { name: /^Fun mode/ }).hover();
+    await expect.poll(opacity).toBe("1");
 
     for (const player of players) await player.close();
   });

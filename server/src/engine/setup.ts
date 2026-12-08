@@ -2,6 +2,7 @@ import {
   DEFAULT_BACK,
   DEFAULT_RULES,
   FUN_MODE,
+  defaultDecks,
   type CardId,
   type PlayerId,
   type RoomCode,
@@ -19,6 +20,7 @@ export function emptyState(code: RoomCode, hostId: PlayerId, rules: RuleConfig =
     rules,
     back: DEFAULT_BACK,
     funMode: FUN_MODE,
+    decksChosen: false,
     phase: "lobby",
     version: 0,
     seats: [],
@@ -177,5 +179,22 @@ export function addSeat(state: GameState, spec: SeatSpec): GameState {
     extraCards: 0,
     initialPeeks: state.rules.initialPeeks,
   };
-  return { ...state, version: state.version + 1, seats: [...state.seats, seat] };
+  const seats = [...state.seats, seat];
+  return { ...state, version: state.version + 1, seats, rules: followDefaultDecks(state, seats.length) };
+}
+
+/**
+ * The deck count a table of `players` should be on, now that a seat has come
+ * or gone.
+ *
+ * Only moves while the host has not picked a count: a default that overrode a
+ * choice would be the lobby arguing with the person setting it. Called from
+ * both ends - a seat sitting down here, a seat standing up in the room manager
+ * - so that the count the host sees is the one the table would deal from, and
+ * not a number that only catches up when somebody presses something.
+ */
+export function followDefaultDecks(state: GameState, players: number): RuleConfig {
+  if (state.decksChosen) return state.rules;
+  const decks = defaultDecks(players);
+  return decks === state.rules.decks ? state.rules : { ...state.rules, decks };
 }

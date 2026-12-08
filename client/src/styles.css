@@ -48,6 +48,13 @@ body {
   --corner: 1.1rem;
   --pip: 42px;
   --pip-gap: 0.55rem;
+  /*
+   * The lights are smaller than the other two, because they are the only pip
+   * that shares a line with something. The table's top bar runs under them and
+   * closes with a hairline, and a 42 pip crosses it; 32 is the height of the
+   * small buttons in that bar, so it sits in the row rather than on top of it.
+   */
+  --pip-sm: 32px;
 }
 
 /* One Light title to a screen, at 32 and above; everything smaller is 500. */
@@ -1016,6 +1023,13 @@ kbd {
   flex-wrap: nowrap;
   min-width: 0;
   padding-bottom: 0.5rem;
+  /*
+   * The lights sit fixed in this corner, so Leave stops a pip short of the
+   * edge rather than disappearing under one. The rule stays on the bar rather
+   * than on the page, because the bar is the only row on any screen that
+   * reaches this far right.
+   */
+  padding-right: calc(var(--pip) + var(--pip-gap));
   border-bottom: 1px solid var(--line);
 }
 /*
@@ -1947,12 +1961,6 @@ kbd {
 }
 
 
-.lobby__blurb {
-  font: 400 14px/20px var(--sans);
-  color: var(--muted);
-  margin: 0.9rem 0 0;
-}
-
 /* A seating list, not a stack of boxes: names on hairlines. */
 .lobby__players {
   list-style: none;
@@ -2041,20 +2049,175 @@ kbd {
   box-shadow: var(--e1), 0 0 0 2px color-mix(in srgb, var(--active) 55%, transparent);
 }
 
+/*
+ * A group of settings under one name, with the button that puts them back.
+ *
+ * The lobby was a flat run of rows with a hairline under each one, which drew
+ * a line between settings that belong together as firmly as between settings
+ * that have nothing to do with each other. The line is a group boundary now:
+ * one between groups, none inside them, so the screen reads as the three
+ * decisions it is rather than eight questions in a column.
+ */
+.group {
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+/* The title's line, which the reset sits at the far end of. */
+.group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+/*
+ * The whole title is what folds the group, not a chevron off to one side: a
+ * target the width of the words is the one a thumb finds, and a heading that
+ * does something should say so by being the thing you press.
+ */
+.group__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  padding: 0;
+  margin-left: -2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.group__toggle:focus-visible {
+  outline: none;
+  border-radius: 8px;
+  box-shadow: var(--gl-ring);
+}
+.group__title {
+  margin: 0;
+  font: 600 13px/18px var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 120ms var(--ease-io);
+}
+.group__toggle:hover .group__title {
+  color: var(--ink);
+}
+/*
+ * Pointing down at the group it has opened, and right at the group it is
+ * holding shut - the same mark turned, so the fold is one thing moving rather
+ * than two glyphs swapping.
+ */
+.group__chevron {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--faint);
+  transform: rotate(90deg);
+  transition:
+    transform 200ms var(--ease-out),
+    color 120ms var(--ease-io);
+}
+.group--shut .group__chevron {
+  transform: rotate(0deg);
+}
+.group__toggle:hover .group__chevron {
+  color: var(--muted);
+}
+/*
+ * Back to defaults, for the group it is printed in. Quiet - it is the one
+ * thing on this screen nobody arrives looking for - and it is only here at
+ * all once something in the group has been moved, so its being here is the
+ * lobby saying this group is no longer as it came.
+ */
+.group__reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 12px/16px var(--sans);
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  text-decoration: underline dotted transparent;
+  text-underline-offset: 4px;
+  transition:
+    color 120ms var(--ease-io),
+    text-decoration-color 120ms var(--ease-io);
+}
+.group__reset:hover {
+  color: var(--ink);
+  text-decoration-color: var(--muted);
+}
+.group__reset:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--gl-ring);
+}
+/* Rows inside a group: close together, and nothing drawn between them. */
+.group__settings {
+  display: flex;
+  flex-direction: column;
+  padding-top: 0.2rem;
+}
+/*
+ * A folded group's rows are hidden with the attribute rather than a class, so
+ * the toggle's `aria-controls` points at something that is actually hidden -
+ * but `display: flex` above outranks the browser's own rule for `[hidden]`,
+ * so it has to be said again here or the fold does nothing at all.
+ */
+.group__settings[hidden] {
+  display: none;
+}
+/*
+ * A group that has been folded away is only its title, so the padding that
+ * holds its rows off the hairlines comes off with them - otherwise three shut
+ * groups are three bands of empty space.
+ */
+.group--shut {
+  padding-bottom: 0.7rem;
+}
+
 .setting {
   display: flex;
   align-items: center;
   gap: 0.8rem;
   flex-wrap: wrap;
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--line);
+  padding: 0.35rem 0;
+  min-height: 44px;
 }
+/*
+ * The name of a setting. Brighter than the hints and the chips around it,
+ * because this is the word you read to find the control - the sentence behind
+ * it can afford to be quiet, and the name cannot.
+ */
 .setting__label,
 .setting__name {
-  font: 500 12px/16px var(--sans);
+  font: 500 13px/18px var(--sans);
   letter-spacing: 0;
-  color: var(--muted);
-  flex: 0 0 4.5rem;
+  color: color-mix(in srgb, var(--ink) 92%, transparent);
+  flex: 0 1 auto;
+}
+/*
+ * Every control in the lobby hangs off the right edge, whatever the length of
+ * the name beside it: a column of tracks that all start in the same place is
+ * read as one control repeated, which is what these are. The hint rides in
+ * here too, so the deck's count stays beside the stops it counts.
+ */
+.setting__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+/*
+ * The exception: a control wider than the row it is in - the eight card backs
+ * - which takes the line under its own name rather than being squeezed in
+ * beside it.
+ */
+.setting--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.1rem;
 }
 /*
  * The name of a setting that has something to say.
@@ -2074,40 +2237,6 @@ kbd {
   cursor: help;
   -webkit-tap-highlight-color: transparent;
   transition: color 120ms var(--ease-io);
-}
-/*
- * The row that holds two steppers: the size of your hand, and how much of it
- * you see. They are one decision, so they share a line - which costs the row
- * every pixel it can spare. The first name keeps the label column, because
- * the column is what lines this row up with the five below it; everything
- * after it gives ground instead.
- */
-.setting--hand {
-  gap: 0.45rem;
-}
-/* A name and the stepper it names, kept together when the row wraps. */
-.setting__pair {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-.setting--hand .decks__choice--step {
-  min-width: 28px;
-}
-.setting--hand .setting__count {
-  min-width: 0;
-  padding: 0 6px;
-}
-
-/*
- * A second name on a row that already has one. It gives up the fixed column
- * the first name holds and takes only the width of the word, so two steppers
- * sit side by side on one line - which is how they are read, since the one
- * on the right counts a hand the one on the left sizes.
- */
-.setting__name--inline {
-  flex: 0 0 auto;
-  margin-left: 0.15rem;
 }
 .setting__name:hover,
 .setting__name:focus-visible {
@@ -2159,11 +2288,11 @@ kbd {
  * A line that stays on the screen rather than going behind a name. There are
  * two of them, and both for the same reason: they are not descriptions. The
  * deck's count is a number the control moves, read while you choose against
- * it, so it sits out at the end of its own row where the eye lands after the
- * stops.
+ * it, so it rides in the control's own box - immediately left of the stops
+ * rather than at the far side of the row from them.
  */
 .setting__hint {
-  margin: 0 0 0 auto;
+  margin: 0;
   font: 400 13px/18px var(--sans);
   color: var(--muted);
   text-align: right;
@@ -2181,6 +2310,15 @@ kbd {
 }
 
 /*
+ * A name over its control rather than beside it, for the one control too wide
+ * to sit beside anything. It gives up the right-aligning box the others use
+ * and takes the line above instead.
+ */
+.setting__label--over {
+  flex: 0 0 auto;
+  margin-left: 0;
+}
+/*
  * The table's rules, for the players who do not set them. The host has a row
  * of controls for each of these; a player has four short lines instead, and
  * lines are what they are - there is nothing here to aim at, so nothing is
@@ -2188,26 +2326,14 @@ kbd {
  *
  * Every rule reads left to right as the same sentence - what it is, then what
  * it has been set to - and the right edge lines them up, so the four of them
- * are read as one block in a single pass down the page.
+ * are read as one block in a single pass down the page. The same right edge
+ * every control in the lobby hangs off.
  */
-.setting--rules {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.5rem;
-}
-/*
- * A name over its block rather than beside it. The 4.5rem column holds a word
- * - "Decks", "Powers" - and this one is two; over the top it stays one line
- * and the rules keep the full width to line their values up in.
- */
-.setting__label--over {
-  flex: 0 0 auto;
-}
 .rules {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  margin: 0;
+  gap: 0.6rem;
+  margin: 0.4rem 0 0.2rem;
   padding: 0;
   list-style: none;
 }
@@ -2218,8 +2344,10 @@ kbd {
   gap: 0.8rem;
   font: 400 13px/18px var(--sans);
 }
+/* The same ink as a setting's name, because it is one - read, not pressed. */
 .rules__what {
-  color: var(--muted);
+  font-weight: 500;
+  color: color-mix(in srgb, var(--ink) 92%, transparent);
 }
 /* Ink, like every other settled thing in this interface. */
 .rules__is {
@@ -2335,15 +2463,11 @@ kbd {
   color: var(--on-ink);
 }
 
-.backs {
-  padding: 0.95rem 0 1.1rem;
-  border-bottom: 1px solid var(--line);
-}
 .backs__choices {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   gap: 0.45rem;
-  margin-top: 0.6rem;
+  margin: 0.5rem 0 0.4rem;
 }
 /* These are pictures of cards, so they are cut like cards and not like tiles. */
 .backs__choice {
@@ -2419,11 +2543,17 @@ kbd {
   }
 }
 
+/*
+ * The two buttons the lobby ends on. They need room above them: the thing
+ * immediately before is the card backs, which are pictures with no margin of
+ * their own, and a Start button sitting straight on top of a grid of card
+ * art reads as part of it.
+ */
 .lobby__actions {
   display: flex;
   gap: 0.6rem;
   flex-wrap: wrap;
-  margin-top: 1.5rem;
+  margin-top: 2.25rem;
 }
 .lobby__actions .button--primary {
   flex: 1 1 12rem;
@@ -2663,26 +2793,27 @@ kbd {
   }
 }
 
-/* ----------------------------------------------------------------- corner */
+/* ----------------------------------------------------------------- corners */
 
 /*
- * The bottom-right corner, where the furniture lives.
+ * The corners, where the furniture lives.
  *
- * Three things stand in it and none of them is part of the game: the rule
- * book's pip in the very corner, the lights stacked above it, and the build
- * number beside it. They are laid out from one inset and one pip width - set
- * on `.app` and narrowed once, for a phone - so each one counts pips from the
- * edge rather than carrying a number of its own.
+ * Three things stand in them and none of them is part of the game: the rule
+ * book's pip in the bottom-right corner, the build number beside it, and the
+ * lights on their own in the top-right. They are laid out from one inset and
+ * one pip width - set on `.app` and narrowed once, for a phone - so each one
+ * counts pips from the edge rather than carrying a number of its own.
  *
- * The lights go up rather than along because the row along the bottom is not
- * the corner's to spend: the table's own controls end there, and Call Cambio
- * is the widest of them. A column costs nothing - the screen above the corner
- * is empty on every one of the four screens.
+ * Why the lights are not down there with the other two: the bottom corner is
+ * the easiest place on the screen to hit, and the two things that want it are
+ * the rule book, which is wanted mid-round, and the build number, which is
+ * wanted when something has gone wrong. The lights are wanted once an evening,
+ * when a player sits down - and that is the one moment they are not reaching
+ * into the bottom of the screen for anything else. The far corner is where a
+ * screen's settings live everywhere else, so it is where a hand goes looking.
  *
- * The order is not arbitrary either. The corner is the easiest place on the
- * screen to hit, so what is wanted mid-round goes in it; the lights are wanted
- * once an evening; the build number is wanted when something has gone wrong,
- * which is when a player will go looking for it anyway.
+ * The top-right is empty on every screen but the table, whose bar ends short
+ * of the pip rather than running under it - see `.table__bar` above.
  */
 
 /*
@@ -2766,17 +2897,33 @@ kbd {
 .lights {
   position: fixed;
   right: var(--corner);
-  bottom: calc(var(--corner) + var(--pip) + var(--pip-gap));
   /*
-   * Under the rule book's scrim rather than over it, like the build number
-   * beside it: the sheet opens into exactly this space, and furniture behind a
-   * sheet recedes with everything else rather than staying lit and clickable.
+   * Level with the first row of the screen rather than inset from the window:
+   * every screen starts its content 0.6rem down, so this puts the pip on the
+   * same line as Leave and keeps it clear of the hairline under them.
+   */
+  top: 0.6rem;
+  width: var(--pip-sm);
+  height: var(--pip-sm);
+  /*
+   * Under the rule book's scrim rather than over it, like the build number:
+   * the sheet dims the whole page behind it, and furniture behind a sheet
+   * recedes with everything else rather than staying lit and clickable.
    */
   z-index: 29;
 }
+/*
+ * Its label hangs below the pip rather than above it. Every other pip's does
+ * the opposite, and for the same reason: a label wants the side with room on
+ * it, and this is the one pip with the top of the screen above it.
+ */
+.lights > .pip__say {
+  top: calc(100% + 0.45em);
+  bottom: auto;
+}
 .lights__art {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   fill: currentColor;
 }
 /* The sun's eight hairs are drawn rather than filled, so they stay hairs. */
@@ -2809,6 +2956,19 @@ kbd {
   font-variant-numeric: tabular-nums;
   user-select: none;
   pointer-events: none;
+}
+
+/*
+ * Except on the table, where the bottom of the window is the controls row and
+ * Call Cambio is as wide as it needs to be - so the build number was sitting
+ * on top of a button. There it goes above the row's hairline instead, at the
+ * bottom-right of the felt, which is empty on every table. The offset is the
+ * row's own height: a button plus the padding over it.
+ */
+.app:has(.table__controls) .version {
+  right: var(--corner);
+  bottom: calc(var(--corner) + 3.9rem);
+  height: auto;
 }
 
 /*
@@ -3032,6 +3192,44 @@ kbd {
  * The ring holds its shape all the way down: a phone-sized table is small but
  * still a table, so who-sits-where is the same thing to learn on every screen.
  */
+/* ------------------------------------------------------- the roomier screen */
+
+/*
+ * A laptop and up.
+ *
+ * Every size on the table is set for the tightest screen that has to hold a
+ * ring of eight hands, and on a 13-inch screen and bigger that caution reads
+ * as timidity: the names, the pile captions and the log are set smaller than
+ * anything else the player has open. The cards are already sized off the
+ * viewport, so this is only the type catching up with them. Nothing below
+ * 1024 moves - that is the width the small sizes were chosen for.
+ */
+@media (min-width: 1024px) {
+  .seat__name {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .pile__label {
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .tablelog {
+    max-width: 15rem;
+    font-size: 13px;
+  }
+
+  .table__status,
+  .clock {
+    font-size: 15px;
+  }
+
+  .table__code {
+    font-size: 13px;
+  }
+}
+
 @media (max-height: 760px) {
   .table {
     --card-w: clamp(24px, min(3.6vw, 4.8vh), 44px);

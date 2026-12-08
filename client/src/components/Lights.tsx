@@ -1,13 +1,16 @@
 import { useLights } from "../lights.js";
 
 /**
- * The lights, in the corner beside the rule book.
+ * The lights, in the top-right corner.
  *
  * Cambio is played in the evening more often than not, and a pale screen in a
  * dark room is the one piece of this interface that can actually hurt - so the
  * table has a dark one, and this is the switch. It is the same pip as the rule
- * book, in the same corner, for the same reason: it is furniture, not part of
- * the game, and it has to be findable without ever being in the way.
+ * book, for the same reason: it is furniture, not part of the game, and it has
+ * to be findable without ever being in the way. It sits in the opposite corner
+ * from the rule book because that is where a screen's settings live everywhere
+ * else, and because the bottom of the screen is where the game's own controls
+ * are - this is pressed once when a player sits down, not during a hand.
  *
  * It says what it will do rather than what it is - "lights down" while the
  * table is pale, "lights up" while it is dark - because a sun on a pale page

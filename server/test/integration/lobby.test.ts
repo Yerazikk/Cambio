@@ -202,6 +202,59 @@ describe("starting the game", () => {
     expect(view.decks).toBe(1);
   });
 
+  /*
+   * One pack is the game up to four players; past that the deal takes too much
+   * of it and the round is over too soon, so a bigger table starts on two.
+   * This is a default and not a rule - it follows the table while nobody has
+   * chosen, and stops the moment somebody does.
+   */
+  it("starts a fifth player's table on two packs", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo", "Cy", "Di"]);
+    const four = await clients[0]!.waitForState((v) => v.players.length === 4);
+    expect(four.decks).toBe(1);
+
+    const fifth = await h.connect();
+    fifth.send({ t: "room.join", code: four.code, name: "Ed" });
+    await fifth.next("hello");
+
+    for (const client of [...clients, fifth]) {
+      const view = await client.waitForState((v) => v.players.length === 5);
+      expect(view.decks).toBe(2);
+    }
+  });
+
+  it("puts the packs back when the table empties below five", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo", "Cy", "Di", "Ed"]);
+    await clients[0]!.waitForState((v) => v.decks === 2);
+
+    clients[0]!.send({ t: "lobby.kick", playerId: clients[4]!.playerId });
+
+    const view = await clients[0]!.waitForState((v) => v.players.length === 4);
+    expect(view.decks).toBe(1);
+  });
+
+  it("leaves a host's own pack count alone however the table fills up", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    const two = await clients[0]!.waitForState((v) => v.players.length === 2);
+
+    clients[0]!.send({ t: "lobby.decks", decks: 4 });
+    await clients[0]!.waitForState((v) => v.decks === 4);
+
+    for (const name of ["Cy", "Di", "Ed"]) {
+      const joiner = await h.connect();
+      joiner.send({ t: "room.join", code: two.code, name });
+      await joiner.next("hello");
+    }
+
+    // Five at the table, which the default would put on two - but the host
+    // picked four, and a default does not argue with a choice.
+    const view = await clients[0]!.waitForState((v) => v.players.length === 5);
+    expect(view.decks).toBe(4);
+  });
+
   it("lets the host choose the number of packs, and shows it to everyone", async () => {
     h = await harness();
     const { clients } = await h.table(["Ana", "Bo"]);
@@ -822,6 +875,11 @@ describe("asking for extra cards", () => {
     const { clients } = await h.table(["Ana", "Bo", "Cy", "Di", "Ed", "Fi", "Gi", "Hal"]);
     await clients[0]!.waitForState((v) => v.players.length === 8);
 
+    // A table this size starts on two packs, so the host has to ask for one
+    // before there is a pack to run out of.
+    clients[0]!.send({ t: "lobby.decks", decks: 1 });
+    await clients[0]!.waitForState((v) => v.decks === 1);
+
     // Eight hands of four is 32 of 54, plus the card that seeds the pile and a
     // turn each left over. Four extras apiece does not fit in one pack.
     for (const client of clients) client.send({ t: "lobby.extraCards", extra: MAX_EXTRA_CARDS });
@@ -836,6 +894,8 @@ describe("asking for extra cards", () => {
     const { clients } = await h.table(["Ana", "Bo", "Cy", "Di", "Ed", "Fi", "Gi", "Hal"]);
     await clients[0]!.waitForState((v) => v.players.length === 8);
 
+    clients[0]!.send({ t: "lobby.decks", decks: 1 });
+    await clients[0]!.waitForState((v) => v.decks === 1);
     clients[0]!.send({ t: "lobby.decks", decks: 2 });
     await clients[0]!.waitForState((v) => v.decks === 2);
     for (const client of clients) client.send({ t: "lobby.extraCards", extra: MAX_EXTRA_CARDS });
@@ -1018,6 +1078,183 @@ describe("choosing how much to study", () => {
     clients[0]!.send({ t: "lobby.start" });
     const view = await clients[0]!.waitForState((v) => v.phase === "study");
     expect(view.players[0]?.initialPeeks).toBe(0);
+  });
+});
+
+/*
+ * Putting a group of settings back.
+ *
+ * The lobby is two people's settings in one list, so the reset is two
+ * permissions as well: your own settings are yours whoever you are, and the
+ * rules and the look of the table belong to the host. Each one lands as a single
+ * change, so a table never passes through a state nobody chose on its way
+ * back to the defaults.
+ */
+describe("resetting a group of settings", () => {
+  it("puts your own settings back, whoever you are", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    clients[1]!.send({ t: "lobby.team", team: "A" });
+    clients[1]!.send({ t: "lobby.extraCards", extra: 3 });
+    clients[1]!.send({ t: "lobby.peeks", peeks: 5 });
+    await clients[1]!.waitForState((v) => v.players[1]?.initialPeeks === 5);
+
+    clients[1]!.send({ t: "lobby.reset", what: "seat" });
+
+    // Everyone sees it, because what a player asked for is on their row.
+    for (const client of clients) {
+      const view = await client.waitForState((v) => v.players[1]?.extraCards === 0);
+      expect(view.players[1]?.team).toBeNull();
+      expect(view.players[1]?.initialPeeks).toBe(INITIAL_PEEKS);
+    }
+  });
+
+  it("leaves everyone else's settings exactly as they set them", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    clients[0]!.send({ t: "lobby.extraCards", extra: 2 });
+    clients[1]!.send({ t: "lobby.extraCards", extra: 1 });
+    await clients[0]!.waitForState((v) => v.players[1]?.extraCards === 1);
+
+    clients[0]!.send({ t: "lobby.reset", what: "seat" });
+
+    const view = await clients[0]!.waitForState((v) => v.players[0]?.extraCards === 0);
+    expect(view.players[1]?.extraCards).toBe(1);
+  });
+
+  it("puts the table's rules back, in one change", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    clients[0]!.send({ t: "lobby.decks", decks: 4 });
+    clients[0]!.send({ t: "lobby.powers", optional: true });
+    clients[0]!.send({ t: "lobby.chainSlaps", allow: true });
+    const changed = await clients[1]!.waitForState((v) => v.chainSlaps);
+
+    clients[0]!.send({ t: "lobby.reset", what: "rules" });
+
+    const view = await clients[1]!.waitForState((v) => v.decks === 1);
+    expect(view.optionalPowers).toBe(false);
+    expect(view.chainSlaps).toBe(false);
+    // Three settings, one version: the table never shows a half-reset.
+    expect(view.version).toBe(changed.version + 1);
+  });
+
+  /*
+   * Back to the default rather than back to one pack: a default that is a
+   * function of how many are sitting down has to be worked out at the moment
+   * it is asked for.
+   */
+  it("resets the packs to what a table of that size starts on", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo", "Cy", "Di", "Ed"]);
+    await clients[0]!.waitForState((v) => v.decks === 2);
+
+    clients[0]!.send({ t: "lobby.decks", decks: 4 });
+    await clients[0]!.waitForState((v) => v.decks === 4);
+    clients[0]!.send({ t: "lobby.reset", what: "rules" });
+
+    const view = await clients[0]!.waitForState((v) => v.decks === 2);
+    expect(view.players).toHaveLength(5);
+  });
+
+  /* And the reset hands the count back to the table to follow, as a default. */
+  it("lets the packs follow the table again after a reset", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    const two = await clients[0]!.waitForState((v) => v.players.length === 2);
+
+    clients[0]!.send({ t: "lobby.decks", decks: 3 });
+    await clients[0]!.waitForState((v) => v.decks === 3);
+    clients[0]!.send({ t: "lobby.reset", what: "rules" });
+    await clients[0]!.waitForState((v) => v.decks === 1);
+
+    for (const name of ["Cy", "Di", "Ed"]) {
+      const joiner = await h.connect();
+      joiner.send({ t: "room.join", code: two.code, name });
+      await joiner.next("hello");
+    }
+
+    const view = await clients[0]!.waitForState((v) => v.players.length === 5);
+    expect(view.decks).toBe(2);
+  });
+
+  it("puts the look of the table back", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    clients[0]!.send({ t: "lobby.funMode", fun: false });
+    clients[0]!.send({ t: "lobby.back", back: "red-grid" });
+    await clients[1]!.waitForState((v) => v.back === "red-grid");
+
+    clients[0]!.send({ t: "lobby.reset", what: "appearance" });
+
+    const view = await clients[1]!.waitForState((v) => v.back === DEFAULT_BACK);
+    expect(view.funMode).toBe(true);
+  });
+
+  /* The look and the rules are separate groups, so one reset leaves the other. */
+  it("resets one group without touching the other", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    clients[0]!.send({ t: "lobby.decks", decks: 3 });
+    clients[0]!.send({ t: "lobby.funMode", fun: false });
+    await clients[1]!.waitForState((v) => v.funMode === false);
+
+    clients[0]!.send({ t: "lobby.reset", what: "appearance" });
+
+    const view = await clients[1]!.waitForState((v) => v.funMode === true);
+    expect(view.decks).toBe(3);
+  });
+
+  it("lets nobody but the host reset the table", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    clients[0]!.send({ t: "lobby.decks", decks: 3 });
+    await clients[1]!.waitForState((v) => v.decks === 3);
+
+    clients[1]!.send({ t: "lobby.reset", what: "rules" });
+    const rules = await clients[1]!.next("error");
+    expect(rules.code).toBe("notHost");
+
+    clients[1]!.send({ t: "lobby.reset", what: "appearance" });
+    const look = await clients[1]!.next("error");
+    expect(look.code).toBe("notHost");
+
+    expect(clients[1]!.latestState()?.decks).toBe(3);
+  });
+
+  it("refuses a group it has never heard of", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await clients[1]!.waitForState((v) => v.players.length === 2);
+
+    // Cast, because the point of the check is the message that does not come
+    // from a client of ours.
+    clients[0]!.send({ t: "lobby.reset", what: "everything" as "seat" });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("malformed");
+  });
+
+  /* Settings are set before the deal, so a reset is too. */
+  it("refuses a reset once the round is under way", async () => {
+    h = await harness();
+    const { clients } = await h.table(["Ana", "Bo"]);
+    await startGame(clients);
+
+    clients[0]!.send({ t: "lobby.reset", what: "rules" });
+    const error = await clients[0]!.next("error");
+    expect(error.code).toBe("illegalAction");
   });
 });
 

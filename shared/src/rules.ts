@@ -87,6 +87,29 @@ export const MAX_DECKS = 4;
 export const DECK_CHOICES: readonly number[] = [1, 2, 3, 4];
 
 /**
+ * The biggest table one pack still deals a good round to.
+ *
+ * Up to four players a single pack is the game: 54 cards is four hands, a long
+ * deck to draw down, and ranks scarce enough that a slap is a thing you spot
+ * rather than a thing that is always there. A fifth seat changes both ends of
+ * that at once - more cards leave the deck at the deal and more turns come off
+ * it per lap - so a bigger table starts on two.
+ */
+export const ONE_DECK_UP_TO = 4;
+
+/**
+ * The packs a table of this size plays with unless the host says otherwise.
+ *
+ * A default rather than a rule: the host's picker still runs from one to four,
+ * and a host who chooses a count keeps it however the table fills up
+ * afterwards. This is only what the table is set to while nobody has chosen,
+ * and what the lobby's reset puts back.
+ */
+export function defaultDecks(players: number): number {
+  return players > ONE_DECK_UP_TO ? 2 : DECKS;
+}
+
+/**
  * How a deck divides up for a deal: what the hands take off it, and what is
  * left to play the round out of.
  *

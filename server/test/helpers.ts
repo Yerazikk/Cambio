@@ -84,6 +84,8 @@ export function fixture(spec: Fixture): GameState {
     rules: { ...DEFAULT_RULES, ...spec.rules },
     back: DEFAULT_BACK,
     funMode: FUN_MODE,
+    // A fixture's deck count is the fixture's decision, not a default to drift.
+    decksChosen: true,
     phase: spec.phase ?? "awaitingAction",
     seats,
     hostId: spec.hostId ?? first,

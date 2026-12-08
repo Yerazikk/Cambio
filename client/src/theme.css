@@ -435,15 +435,35 @@ html[data-ground="cool"] {
 html[data-mode="dark"] {
   color-scheme: dark;
 
-  /* ---- the ramp, built up off the near-black and lifted with the
-          colourway's own mist, which is what keeps the hue in the ground */
-  --ground-top: color-mix(in srgb, #000 30%, var(--tint-ink));
-  --ground-mid: color-mix(in srgb, var(--tint-mist) 8%, var(--tint-ink));
-  --ground-bot: color-mix(in srgb, var(--tint-mist) 18%, var(--tint-ink));
+  /* ---- the ground. One colour.
+          By day the light comes down onto the page and pools along the bottom
+          edge, and the three steps of the ramp are how that is drawn. After
+          dark it does not. A ramp that climbs the height of the screen is read
+          as a gradient laid over a dark theme rather than as a dark room, and
+          the bottom of it is never dark enough to be one - which is the whole
+          complaint, and no amount of shortening the climb answers it, because
+          the climb is the thing being seen.
 
-  /* ---- the same two corners, turned down */
-  --bloom-warm: color-mix(in srgb, var(--tint-bloom-warm) 14%, transparent);
-  --bloom-cool: color-mix(in srgb, var(--tint-bloom-cool) 11%, transparent);
+          So the three steps are one step. The page is a single near-black: the
+          colourway's own ink with a little of its mist stirred in to keep the
+          hue, taken most of the way to black. The three names are kept because
+          part 3 is written in them, and they are all the same colour now.
+
+          What light there is after dark comes off the things that are meant to
+          be lit - a sheet, a card, the lit row under whoever's turn it is. The
+          page is what they are lit against. */
+  --night-ink: color-mix(in srgb, #000 62%, color-mix(in srgb, var(--tint-mist) 8%, var(--tint-ink)));
+  --ground-top: var(--night-ink);
+  --ground-mid: var(--night-ink);
+  --ground-bot: var(--night-ink);
+
+  /* ---- and the two corners are out. They are the same idea as the ramp - a
+          soft rise in one part of the page - and on a ground this dark the
+          warm one sits in the bottom-right and does exactly what the ramp was
+          doing. Put a percentage back here and they return; the geometry is
+          untouched in part 3. */
+  --bloom-warm: transparent;
+  --bloom-cool: transparent;
 
   /* ---- ink, turned round, and the accent. Mist is not here: it is already
           the mid grey of the colourway and it is mid grey under either light,
@@ -482,38 +502,27 @@ html[data-mode="dark"] {
           what is above. Sheet is the ramp lifted towards the light with the
           same pool of it along the bottom edge - the geometry of the day
           sheet, at the strength a dark one can take. */
-  --gl-sheet-solid:
-    radial-gradient(
-      70% 84px at 50% 100%,
-      rgba(255, 255, 255, 0.1) 0%,
-      rgba(255, 255, 255, 0.045) 42%,
-      rgba(255, 255, 255, 0) 100%
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, #fff 2%, var(--ground-top)) 0%,
-      color-mix(in srgb, #fff 5%, var(--ground-mid)) 45%,
-      color-mix(in srgb, #fff 9%, var(--ground-bot)) 100%
-    );
-  /* the flat colour the page is painted before any of that lands */
-  --gl-ground-flat: color-mix(in srgb, #fff 5%, var(--ground-mid));
+  /* ---- the grounds. Both of them are now the one colour: Air is the ramp
+          and the two corners, and all three of those have gone flat above;
+          Sheet keeps the shape of the day sheet and lights none of it. The
+          pool along the bottom edge goes with the ramp - it was the brightest
+          part of the page and it was at the foot of it. */
+  --gl-sheet-solid: linear-gradient(180deg, var(--night-ink) 0%, var(--night-ink) 100%);
+  /* the flat colour the page is painted before any of that lands, which after
+     dark is simply the page */
+  --gl-ground-flat: var(--night-ink);
 
-  /* ---- the sheet material: the same four stops and the same bloom on the
-          bottom edge, at a seventh of their light */
-  --gl-sheet:
-    radial-gradient(
-      70% 84px at 50% 100%,
-      rgba(255, 255, 255, 0.16) 0%,
-      rgba(255, 255, 255, 0.08) 42%,
-      rgba(255, 255, 255, 0) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.03) 0%,
-      rgba(255, 255, 255, 0.05) 30%,
-      rgba(255, 255, 255, 0.08) 62%,
-      rgba(255, 255, 255, 0.11) 100%
-    );
+  /* ---- the sheet material. Flat, for the same reason the ground is.
+          A sheet is a big surface - the felt is the biggest thing on the
+          screen - and the day sheet is built to catch a light that comes down
+          onto it, pooling along its bottom edge. Run that after dark on an
+          ellipse the width of the table and the pool is no longer an edge, it
+          is the bottom third of the felt going pale. So the four stops and the
+          bloom come down to two stops a hundredth apart: enough to tell the
+          felt from the page it lies on, and not enough to read as a gradient.
+          What lifts a sheet off the page after dark is its rim and its shadow,
+          both just below, and those do the work on their own. */
+  --gl-sheet: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.055) 100%);
   --gl-sheet-edge:
     inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 0 14px 2px rgba(255, 255, 255, 0.05),
     0 10px 24px -6px rgba(0, 0, 0, 0.5);

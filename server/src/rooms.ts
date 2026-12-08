@@ -1,5 +1,11 @@
 import {
+  CHAIN_SLAPS,
+  DEFAULT_BACK,
   DEFAULT_RULES,
+  FUN_MODE,
+  INITIAL_PEEKS,
+  OPTIONAL_POWERS,
+  defaultDecks,
   isCardBack,
   MAX_DECKS,
   MAX_PLAYERS,
@@ -17,13 +23,14 @@ import {
   type Action,
   type EngineAction,
   type ErrorCode,
+  type LobbyReset,
   type PlayerId,
   type RoomCode,
   type RuleConfig,
   type TeamId,
 } from "@cambio/shared";
 import { reduce, slapLanded, type Outbound, type ReduceCtx } from "./engine/reduce.js";
-import { addSeat, emptyState, returnToLobby, startRound } from "./engine/setup.js";
+import { addSeat, emptyState, followDefaultDecks, returnToLobby, startRound } from "./engine/setup.js";
 import {
   isLocked,
   lockHolder,
@@ -176,6 +183,12 @@ export class RoomManager {
     const token = this.nextId();
 
     let state = emptyState(code, playerId, this.rules);
+    /*
+     * A deck count handed in with the options is somebody's decision - a test
+     * setting up a table, or a deployment's house rules - so it is held like
+     * the host's own rather than drifting as the table fills.
+     */
+    state.decksChosen = this.opts.rules?.decks !== undefined;
     state = addSeat(state, { id: playerId, name: cleanName(name, playerId) });
 
     const room: Room = {
@@ -362,6 +375,10 @@ export class RoomManager {
       return;
     }
 
+    // A table that empties back below five goes back to one pack, unless the
+    // host has picked a count of their own.
+    room.state.rules = followDefaultDecks(room.state, room.state.seats.length);
+
     // Keep the turn pointing at the same player it was on.
     if (index < room.state.turnIndex) room.state.turnIndex -= 1;
     if (room.state.turnIndex >= room.state.seats.length) room.state.turnIndex = 0;
@@ -440,6 +457,8 @@ export class RoomManager {
     }
 
     room.state.rules = { ...room.state.rules, decks };
+    // Picked, so the default stops following the table's size around.
+    room.state.decksChosen = true;
     room.state.version += 1;
     room.lastActivityAt = this.opts.now();
     return { ok: true, decks };
@@ -646,6 +665,55 @@ export class RoomManager {
     room.state.version += 1;
     room.lastActivityAt = this.opts.now();
     return { ok: true, funMode: fun };
+  }
+
+  /**
+   * Put one group of the lobby's settings back to its defaults.
+   *
+   * Grouped the way the lobby groups them, and permissioned the same way: a
+   * player's own settings are theirs, so anybody may reset theirs, and the
+   * rules and the appearance belong to the host. One call rather than a run of setters
+   * so the whole group moves on one version bump - a reset that arrived in
+   * pieces would broadcast tables nobody had chosen on the way through.
+   *
+   * The deck count goes back to following the table's size rather than to a
+   * fixed one: reset at a table of six is two packs, which is what a table of
+   * six would have started on.
+   */
+  resetSettings(code: RoomCode, byPlayerId: PlayerId, what: LobbyReset): Result<{ what: LobbyReset }> {
+    const room = this.rooms.get(code);
+    if (!room) return err("roomNotFound", "that room no longer exists");
+    if (room.state.phase !== "lobby") return err("illegalAction", "settings are reset before the round starts");
+    if (what !== "seat" && what !== "rules" && what !== "appearance") {
+      return err("malformed", `there is no setting group called ${what}`);
+    }
+
+    if (what === "seat") {
+      const seat = seatOf(room.state, byPlayerId);
+      if (!seat) return err("sessionInvalid", "you are not seated at this table");
+      seat.team = null;
+      seat.extraCards = 0;
+      seat.initialPeeks = Math.min(INITIAL_PEEKS, room.state.rules.handSize);
+    } else {
+      if (room.state.hostId !== byPlayerId) return err("notHost", "only the host can reset the table");
+      if (what === "rules") {
+        room.state.rules = {
+          ...room.state.rules,
+          decks: defaultDecks(room.state.seats.length),
+          optionalPowers: OPTIONAL_POWERS,
+          chainSlaps: CHAIN_SLAPS,
+        };
+        // Back to following the table, which is what a default is.
+        room.state.decksChosen = false;
+      } else {
+        room.state.funMode = FUN_MODE;
+        room.state.back = DEFAULT_BACK;
+      }
+    }
+
+    room.state.version += 1;
+    room.lastActivityAt = this.opts.now();
+    return { ok: true, what };
   }
 
   start(code: RoomCode, byPlayerId: PlayerId): Result<{ out: Outbound[] }> {

@@ -210,23 +210,23 @@ function Rules({
         </li>
       </ul>
 
-      <h3 className="help__h">The opening study</h3>
+      <h3 className="help__h">Starting peek</h3>
       <ul className="help__list">
         <li>
-          Before the first turn you study <strong>two of your own cards</strong>, the ones nearest you. Everybody
-          studies at the same time, and the round starts once the whole table is ready.
+          Before the first turn you study <strong>two of your own cards</strong> by default, the ones nearest you.
+          Everybody studies at the same time, and the round starts once the whole table is ready.
         </li>
         <li>
-          Set your own number in the lobby: none, both, or every card you hold. Fewer is harder, more is easier, and
-          the table can see what you picked.
+          Set your own number in the lobby under <em>Your settings &rarr; Starting peek</em>: none, both, or every
+          card you hold. Fewer is harder, more is easier, and the table can see what you picked.
         </li>
       </ul>
 
-      <h3 className="help__h">Extra cards</h3>
+      <h3 className="help__h">Starting cards</h3>
       <ul className="help__list">
         <li>
-          Ask for more than four in the lobby &mdash; up to four extra, and you ask for your own. Everyone can see who
-          took how many.
+          Ask for more than four in the lobby under <em>Your settings &rarr; Starting cards</em> &mdash; up to four
+          extra, and you ask for your own. Everyone can see who took how many.
         </li>
         <li>
           It is a handicap, not a perk: more points to shed and more places to remember. Study the usual two of them
