@@ -750,6 +750,16 @@ details p {
   text-align: center;
 }
 
+/* The last button on the page, at the left edge rather than the middle of the
+   footer. Every other call to action here starts where the paragraphs start -
+   the two in the hero and the one at the end of the rules are all .cta, which
+   is a flex row and so lines up on the left without being asked - and this is
+   the same button, so it is read as being out of place when it is centred and
+   they are not. The words under it keep the footer's centring. */
+.foot__cta {
+  text-align: left;
+}
+
 .foot__note {
   margin: 1.4rem 0 0;
   font-size: 0.88rem;
