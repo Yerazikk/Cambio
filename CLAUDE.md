@@ -53,15 +53,14 @@ would skip `devDependencies`, and `typescript` and `vite` are what build the
 bundle, so the build fails.
 
 The free plan **spins the service down after 15 idle minutes**, and the next
-visitor pays the cold start. `.github/workflows/keep-warm.yml` hits the Render
-origin every five minutes to stop that; it deliberately calls
-`cambio-p68f.onrender.com` and not `www`, since a request Cloudflare can answer
-from its edge would let the origin sleep right through it. Note that an
-always-awake service uses 744 of the account's 750 free instance-hours in a
-31-day month, so this only works while `cambio` is the only free service
-here — it leaves six hours of headroom, and nothing else.
+visitor pays the cold start. There is deliberately no keep-warm cron: holding
+one service awake costs 744 of the account's 750 free instance-hours in a
+31-day month, and this account runs other free services that need those hours.
+So the cold start is accepted on the game, and designed around everywhere else.
 
-Caching the site at Cloudflare's edge is worth doing for `/how-to-play` and the
-assets, and does nothing for `/`. The game page is a React shell that is
-useless without its socket, and a socket needs the origin awake — so the
-landing page's speed is a keep-warm problem, not a caching one.
+Caching at Cloudflare's edge helps `/how-to-play` and the assets and does
+nothing for `/`. The game page is a React shell that is useless without its
+socket, and a socket needs the origin awake — so the landing page's speed is a
+hosting problem, not a caching one. That is what the Vercel split is for: the
+static client moves to Vercel's edge, Render keeps only the WebSocket, and the
+cold start stops standing between a visitor and the rules.
