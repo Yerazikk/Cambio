@@ -318,11 +318,18 @@ h1 {
   z-index: 2;
 }
 
+/*
+ * The turn itself. Much quicker than the table's own flip, which runs at
+ * --flip-ms: there a card turning over is a beat in the game and wants its
+ * half-second, while these two are a toy at the top of a page - you poke one
+ * on your way past, and anything that takes its time about answering reads as
+ * lag rather than as weight. Same curve as the table, a fraction of the clock.
+ */
 .flip__inner {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 520ms cubic-bezier(0.45, 0.04, 0.25, 1);
+  transition: transform 220ms var(--ease-flip);
 }
 
 .flip.is-turned .flip__inner {
