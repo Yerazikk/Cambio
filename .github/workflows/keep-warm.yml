@@ -20,9 +20,9 @@
 # handler, and robots.txt disallows it), so this costs one JSON response.
 #
 # Caveats worth knowing:
-#   - A continuously awake service burns ~730 of the account's 750 free
-#     instance-hours a month. It fits, but only just, and only for ONE
-#     service. A second free service on this account will run out.
+#   - A continuously awake service burns 744 of the account's 750 free
+#     instance-hours in a 31-day month. It fits, with six hours to spare,
+#     and only for ONE service. A second free service here runs out.
 #   - GitHub disables cron in a public repo after 60 days with no commits. If
 #     the site goes cold after a quiet summer, this is why.
 #   - The honest fix is Render's Starter plan, which does not spin down at

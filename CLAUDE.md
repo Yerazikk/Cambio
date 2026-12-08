@@ -57,8 +57,9 @@ visitor pays the cold start. `.github/workflows/keep-warm.yml` hits the Render
 origin every five minutes to stop that; it deliberately calls
 `cambio-p68f.onrender.com` and not `www`, since a request Cloudflare can answer
 from its edge would let the origin sleep right through it. Note that an
-always-awake service uses ~730 of the account's 750 free instance-hours a
-month, so this only works while `cambio` is the only free service here.
+always-awake service uses 744 of the account's 750 free instance-hours in a
+31-day month, so this only works while `cambio` is the only free service
+here — it leaves six hours of headroom, and nothing else.
 
 Caching the site at Cloudflare's edge is worth doing for `/how-to-play` and the
 assets, and does nothing for `/`. The game page is a React shell that is
