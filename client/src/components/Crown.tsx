@@ -8,9 +8,11 @@ import { useCallback, useState } from "react";
  * chip: at a table of eight, a word after every name is eight words of
  * furniture, where a mark on one of them is read without being read.
  *
- * Sitting it on the letter is exact rather than approximate, because the
- * interface is set in a monospace face: every glyph is one character wide, so
- * the middle of the first letter is at `0.5ch` and the CSS can simply say so.
+ * Where it sits on the letter is settled entirely in CSS, off the `.crowned`
+ * box - see the crown section in styles.css. It used to be exact, because a
+ * monospace face put the middle of the first letter at `0.5ch` whatever the
+ * letter was; under a proportional face it is tuned for a capital instead,
+ * and the comment there says what that costs.
  *
  * It says "host" when you point at it, for anyone who does not take the
  * meaning from a crown, and it hops when you press it, for no reason at all.

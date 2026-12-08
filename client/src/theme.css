@@ -7,7 +7,7 @@
  * accent that only ever marks what is active, ember for "needs you", leaf for
  * "working", and a soft ground with a bloom in two corners. Corners are 60 /
  * 48 / 36 / 24 and never smaller; anything you touch is a capsule or a circle;
- * controls have a veil fill instead of an outline; the type is Commit Mono at
+ * controls have a veil fill instead of an outline; the type is Roboto at
  * two weights, 500 and 300, with 400 for running text. Never bold.
  *
  *  -------------------------------------------------------------------------
@@ -41,36 +41,32 @@
  */
 
 /*
- * Commit Mono, self-hosted, in the three weights the interface uses and no
- * more. It is a monospace face, which is the point: every number on this
- * screen is a count that changes - cards left in the deck, seconds left on the
- * turn, a score being totted up - and in a proportional face each of those
- * twitches sideways as it counts. Here they do not move at all.
+ * Roboto, self-hosted, latin only. One file: this is the variable cut, so the
+ * whole 100-900 axis arrives in 43KB - less than a third of what the three
+ * static weights it replaces cost, and the three weights the interface asks
+ * for (500, 300, 400) are now interpolations off one axis rather than three
+ * downloads.
  *
- * Latin only, and one file per weight: there is no variable cut, and three
- * subsets at ~47KB come to less than the variable Inter they replace.
- * SIL Open Font License 1.1 - the licence ships beside them in /fonts.
+ * It is a proportional face, and that is the one thing it costs us. Every
+ * number on this screen is a count that changes - cards left in the deck,
+ * seconds left on the turn, a score being totted up - and in a proportional
+ * face each of those twitches sideways as it counts, which the monospace face
+ * that used to sit here was chosen to prevent. Roboto does carry a tabular
+ * figure set, so `font-variant-numeric: tabular-nums` on body would buy the
+ * steadiness back without giving up the face; it is deliberately not set, so
+ * what is on screen is Roboto as it comes.
+ *
+ * Apache License 2.0 - the licence ships beside it in /fonts.
  */
 @font-face {
-  font-family: "Commit Mono";
-  src: url("/fonts/CommitMono-300.woff2") format("woff2");
-  font-weight: 300;
+  font-family: "Roboto";
+  src: url("/fonts/Roboto-latin.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
+  font-stretch: 100%;
   font-display: swap;
-}
-@font-face {
-  font-family: "Commit Mono";
-  src: url("/fonts/CommitMono-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Commit Mono";
-  src: url("/fonts/CommitMono-500.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /* ======================================================= 1 · THE COLOURWAYS
@@ -209,9 +205,10 @@ html[data-tint="slate"] {
   --r-pill: 999px;
 
   /* ---- type. Two weights, 500 and 300, and 400 for running text.
-          The name is historical: the face is monospace, and the fallbacks
-          are the ones every platform already has. */
-  --sans: "Commit Mono", ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+          The fallbacks are the ones every platform already has, and they are
+          the grotesques nearest Roboto rather than the monospaces that stood
+          here before it. */
+  --sans: "Roboto", system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 
   /* ---- motion. Untouched by the kit: the kit sets looks only. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

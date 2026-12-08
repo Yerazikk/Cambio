@@ -5,7 +5,7 @@
  * accent only ever marks what is live, ember says "needs you" and leaf says
  * "working", and all of it stands on a soft ground with a bloom in two
  * corners. Nothing you can touch has an outline - it has a veil fill and a
- * capsule edge. Nothing is smaller than a 24 corner. Commit Mono at 500, 300 for
+ * capsule edge. Nothing is smaller than a 24 corner. Roboto at 500, 300 for
  * the one big thing on a screen, 400 for running text. There is no bold.
  *
  * The feel is the table's own and is untouched: the same flip, the same deal
@@ -296,10 +296,20 @@ kbd {
  * The host's crown.
  *
  * It is worn rather than carried: it sits on the first letter of the name,
- * tipped to the left the way a crown sits on a head. The interface is set in
- * a monospace face, so the middle of that letter is exactly 0.5ch in and the
- * position needs no measuring. Everything else here is in `em`, so one rule
- * fits the 15px name in the lobby and the 13px one at a seat.
+ * tipped to the left the way a crown sits on a head. Everything here is in
+ * `em`, so one rule fits the 15px name in the lobby and the 13px one at a
+ * seat.
+ *
+ * The horizontal position used to be exact: the interface was set in a
+ * monospace face, every glyph was one character wide, and the middle of the
+ * first letter was 0.5ch in with nothing to measure. Roboto is proportional,
+ * so there is no such number any more - `1ch` is now the width of a digit,
+ * while the letters it would be standing in for run from about 0.25em for an
+ * `i` to 0.83em for an `M`. What is below is tuned by eye for a capital,
+ * which is how nearly every name at this table starts, and it is an estimate
+ * rather than a measurement: a name beginning `I` wears it a little wide and
+ * one beginning `W` a little narrow. Sitting it exactly again means giving
+ * the first letter a span of its own to be measured from.
  */
 .crowned {
   position: relative;
@@ -310,12 +320,13 @@ kbd {
   position: absolute;
   /*
    * Over the middle of the first letter, and low enough to rest on it rather
-   * than float above it. The nudge past 0.5ch pays for the tilt: rotating
-   * about the crown's foot carries its mass to the left, so centring the
-   * upright shape would leave the tilted one hanging off the letter's
+   * than float above it. A capital in Roboto is about 0.65em wide, so its
+   * middle is 0.33em in; the rest is the nudge that pays for the tilt, since
+   * rotating about the crown's foot carries its mass to the left and centring
+   * the upright shape would leave the tilted one hanging off the letter's
    * shoulder.
    */
-  left: 0.66ch;
+  left: 0.42em;
   top: -0.34em;
   width: 1.2em;
   height: 0.8em;
