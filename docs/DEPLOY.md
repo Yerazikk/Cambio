@@ -29,8 +29,14 @@ The cutover is complete and verified live:
 - `socket.onlinecambio.com` answers the WebSocket on Render, accepts the apex
   and `www` origins, and returns `401` to any other origin.
 - SPF, DKIM and DMARC are published; the domain asserts that it sends no mail.
-- `www.onlinecambio.com` is **still outstanding**: it should 308 to the apex
-  and currently serves a copy. Set it in Vercel → Settings → Domains.
+- `www.onlinecambio.com` redirects to the apex, preserving the path.
+- The domain is verified in Google Search Console and the sitemap is submitted.
+
+The redirect's status code is set in Vercel → Settings → Domains and should be
+**308**, not 307. Both send a visitor to the same place, but only a permanent
+redirect tells a crawler to drop `www` from the index and move its ranking
+signals to the apex, which is the entire reason for having one canonical
+host.
 
 ## Rolling back
 
