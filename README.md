@@ -105,12 +105,6 @@ npm run typecheck
 - **Reconnection and host migration** — session recovery, seat resumption after refresh, and table continuity
 - **Complete multiplayer rounds** — real browsers, real sockets, real server interactions from join to scoring
 
-## Deployment
-
-The frontend is hosted on Vercel at [onlinecambio.com](https://onlinecambio.com), with the WebSocket server hosted on Render at socket.onlinecambio.com. DNS is managed through Cloudflare.
-
-Separating the frontend from the game server allows the landing page and rules to remain accessible during server cold starts. Starting a game may require waiting for the Render server to wake up. See [`docs/DEPLOY.md`](docs/DEPLOY.md) for detailed hosting, DNS, and rollback instructions.
-
 ## Documentation
 
 | Document | Purpose |
