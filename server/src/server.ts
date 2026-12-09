@@ -27,6 +27,11 @@ export type StartOptions = {
   reapIntervalMs?: number | null;
   /** Where the built client lives; omitted in tests. */
   clientDist?: string | null;
+  /**
+   * Origins allowed to open a socket. `null` - the default - accepts any,
+   * which is what tests and local development want.
+   */
+  allowedOrigins?: readonly string[] | null;
 };
 
 export type RunningServer = {
@@ -83,7 +88,32 @@ export async function startServer(options: StartOptions = {}): Promise<RunningSe
   }
 
   const server = createServer(app);
-  const wss = new WebSocketServer({ server, path: "/ws" });
+
+  /**
+   * Who is allowed to open a socket.
+   *
+   * There was no check here while the server also served the page: the socket
+   * was only reachable from a document this process had just sent, so "same
+   * origin" did the work an allowlist would have done. The static client lives
+   * on Vercel now and the socket answers on a hostname of its own, so that
+   * argument is gone and the check has to be written down.
+   *
+   * A browser always sends Origin and cannot forge it, so this is worth having
+   * even though it is no defence against a non-browser client, which simply
+   * omits the header. It stops another site embedding this one's game, not a
+   * script.
+   */
+  const allowedOrigins = options.allowedOrigins ?? null;
+  const wss = new WebSocketServer({
+    server,
+    path: "/ws",
+    ...(allowedOrigins === null
+      ? {}
+      : {
+          verifyClient: ({ origin }: { origin?: string | undefined }) =>
+            origin === undefined || allowedOrigins.includes(origin),
+        }),
+  });
 
   const manager = new RoomManager({
     now: options.now ?? (() => Date.now()),

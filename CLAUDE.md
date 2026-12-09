@@ -2,25 +2,49 @@
 
 ## Where this actually runs
 
-**Live site: <https://cambio-p68f.onrender.com> — Render, service `cambio`, free plan.**
+> **Cutover status: the code is in, the DNS is not.** Everything below
+> describes the shape the repo is now built for. Until `www` is pointed at
+> Vercel and `socket.onlinecambio.com` is added on Render, the live site is
+> still one Render process serving everything from
+> <https://cambio-p68f.onrender.com>, which keeps working unchanged — the
+> client falls back to same-origin whenever `VITE_WS_URL` is unset. The
+> remaining steps are in `docs/DEPLOY.md`.
 
-**Domain: `onlinecambio.com`.** `www` is canonical and CNAMEs to the Render
-service; the bare domain is a parked proxied record that Cloudflare redirects
-to `www`. DNS is hosted at Cloudflare. The zone is checked in as
-`onlinecambio.com.zone` — edit that file and re-import it rather than clicking
-records into the Cloudflare UI, so the repo stays the record of what the zone
-should be.
+**Two hosts, one site.** The static client ships from Vercel and the game
+socket stays on Render:
 
-Render's docs require a **CNAME** at Cloudflare, never an A record to its load
-balancer IP, and Cloudflare's SSL/TLS mode must be **Full (strict)** — Render
-serves a real certificate, so strict is the honest setting.
+| | host | serves |
+|---|---|---|
+| `www.onlinecambio.com` | Vercel | `/`, `/how-to-play`, every asset |
+| `socket.onlinecambio.com` | Render, service `cambio`, free plan | `/ws` only |
+
+The split is there because Render's free plan sleeps after 15 idle minutes.
+While one process served the pages too, a crawler or a first-time visitor
+could be made to wait out a cold start before seeing a word; now only someone
+actually starting a game can be.
+
+**The Render origin still serves its own full copy of the client** at
+<https://cambio-p68f.onrender.com>, and that is deliberate — it keeps `npm run
+dev`, the e2e suite and a direct-to-origin check all working on one code path.
+It is a fallback, not the address anyone is given.
+
+**Domain: `onlinecambio.com`.** DNS is at Cloudflare and the zone is checked in
+as `onlinecambio.com.zone` — edit that file and re-import it rather than
+clicking records into the Cloudflare UI, so the repo stays the record of what
+the zone should be. Both `www` and `socket` are **DNS-only (grey cloud)**:
+Vercel is already a CDN with its own certificate, and Render cannot verify a
+domain or issue a certificate while Cloudflare proxies in front of it. The bare
+domain is the one proxied record, parked on a reserved IP so a Cloudflare
+Redirect Rule can bounce it to `www`.
+
+Render's docs require a **CNAME**, never an A record to its load balancer IP.
 
 **`railway.toml` is not live, and Railway is not the host.** Railway is still
 connected to this repo's GitHub and still builds every push to `main`, which
 means `gh api repos/.../deployments` shows a long unbroken run of successful
 Railway deploys and nothing from Render at all. That listing is a decoy: the
 Railway service has no domain attached, so it serves no one. Do not infer the
-host from GitHub deployment records. The live host is Render, above.
+host from GitHub deployment records. The live hosts are the two above.
 
 ## The rule book exists three times
 
@@ -40,10 +64,19 @@ point of it.
 
 ## Things that bite
 
-The server is **one process**: it serves the built client and the WebSocket on
-the same origin, deliberately, so the page and its socket can never disagree
-about where the socket lives. The client carries no server URL at all. Splitting
-the client onto a CDN or static host would break this.
+**The client is told where its socket is, and exactly one build sets it.**
+`VITE_WS_URL` is baked in at build time by `client/vite.config.ts`. Unset means
+same-origin, which is the truth in dev and on the Render origin; the Vercel
+build sets it to `wss://socket.onlinecambio.com/ws`. A Vercel build *without*
+it **fails the build on purpose** — that guard is what replaces the old
+same-origin guarantee, so a bundle that dials a host answering nothing can
+never ship. Do not "fix" that error by deleting the check.
+
+Because the page and the socket are no longer same-origin, the server now
+checks `Origin` against `ALLOWED_ORIGINS` (comma-separated; unset accepts any).
+Set it on the socket service. A browser cannot forge `Origin`, so this stops
+another site embedding the game; it is no defence against a non-browser client,
+which just omits the header.
 
 Room state is a `Map` in the room manager, so **a second instance would strand
 players** who share a room code across copies. Keep it single-instance.
@@ -58,9 +91,6 @@ one service awake costs 744 of the account's 750 free instance-hours in a
 31-day month, and this account runs other free services that need those hours.
 So the cold start is accepted on the game, and designed around everywhere else.
 
-Caching at Cloudflare's edge helps `/how-to-play` and the assets and does
-nothing for `/`. The game page is a React shell that is useless without its
-socket, and a socket needs the origin awake — so the landing page's speed is a
-hosting problem, not a caching one. That is what the Vercel split is for: the
-static client moves to Vercel's edge, Render keeps only the WebSocket, and the
-cold start stops standing between a visitor and the rules.
+Caching at Cloudflare's edge is **not** part of this and should not be added:
+`www` is grey-clouded so Vercel's own edge does that job, and the apex is the
+only proxied record.

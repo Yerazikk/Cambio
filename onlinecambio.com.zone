@@ -1,36 +1,54 @@
 ; ===========================================================================
-; BIND zone file for onlinecambio.com  ->  Cambio on Render
-; Origin service: cambio-p68f.onrender.com
+; BIND zone file for onlinecambio.com
+;
+; Two hosts, because the site is two different kinds of thing:
+;
+;   www     -> Vercel  - the static client: the landing page, the rule book
+;                        at /how-to-play, and every asset. Nothing here needs
+;                        a server to be running, so nothing here waits for one.
+;   socket  -> Render  - the game: the WebSocket at /ws and nothing else.
+;                        Still the single stateful process it has to be, since
+;                        room state is a Map in one instance's memory.
+;
+; The split exists because Render's free plan sleeps after 15 idle minutes.
+; While it served the pages too, a crawler or a first-time visitor could be
+; made to wait out a cold start before seeing a word. Now only someone
+; actually starting a game can be, and the rules are always instant.
 ;
 ; Complete as written - nothing to fill in. Upload as-is.
 ;
-; Shape of this zone: www.onlinecambio.com is the real site, a CNAME to
-; Render. Render's docs are explicit that Cloudflare users must point at
-; Render with a CNAME and never an A record, since Render's load balancer IP
-; is not a stable contract.
-;
-; The bare domain is a parked, proxied A record that exists only so a
-; Cloudflare Redirect Rule can bounce it to www. 192.0.2.1 is a reserved
-; documentation address that routes nowhere on purpose - Cloudflare answers
-; at its edge and redirects before any origin is contacted, so that IP is
-; never actually dialled. It is an A record rather than a CNAME so that it
-; can legally coexist with the apex TXT record further down.
-;
-; TTL is 300s (5 min) on purpose, so mistakes are cheap to fix today. Raise it
-; to 3600 once the site is up and you are happy with it.
+; TTL is 300s (5 min) on purpose, so mistakes are cheap to fix during the
+; cutover. Raise it to 3600 once the move is done and you are happy with it.
 ; ===========================================================================
 
 $ORIGIN onlinecambio.com.
 $TTL 300
 
-; --- the site --------------------------------------------------------------
-; Import this DNS only (grey cloud). Render cannot verify the domain or issue
-; its TLS certificate while Cloudflare proxies in front of it. Turn the orange
-; cloud on only after Render reports the domain verified and the cert issued.
-www               300  IN  CNAME  cambio-p68f.onrender.com.
+; --- the static client, on Vercel -----------------------------------------
+; DNS only (grey cloud). Vercel is already a CDN with its own certificate and
+; its own edge, so proxying Cloudflare in front of it buys nothing and makes
+; certificate issuance harder than it needs to be. Add www.onlinecambio.com as
+; a domain in the Vercel project first; it issues the certificate off this
+; record.
+www               300  IN  CNAME  cname.vercel-dns.com.
+
+; --- the game socket, on Render -------------------------------------------
+; Also DNS only (grey cloud), for two reasons. Render cannot verify the domain
+; or issue its TLS certificate while Cloudflare proxies in front of it, and a
+; WebSocket that lives for a whole game is happier not being held open through
+; an extra proxy. Add socket.onlinecambio.com as a custom domain on the Render
+; service, and set ALLOWED_ORIGINS there so only the real site may connect.
+;
+; Render's docs are explicit that Cloudflare users must point at Render with a
+; CNAME and never an A record: the load balancer IP is not a stable contract.
+socket            300  IN  CNAME  cambio-p68f.onrender.com.
 
 ; --- bare domain, redirected to www ---------------------------------------
 ; This one DOES need the orange cloud on, or the Redirect Rule never runs.
+; 192.0.2.1 is a reserved documentation address that routes nowhere on
+; purpose - Cloudflare answers at its edge and redirects before any origin is
+; contacted, so that IP is never actually dialled. It is an A record rather
+; than a CNAME so that it can legally coexist with the apex TXT record below.
 @                 300  IN  A      192.0.2.1
 
 ; --- stop people spoofing mail from this domain ----------------------------

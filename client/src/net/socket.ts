@@ -62,11 +62,24 @@ export type Connection = {
 };
 
 /**
- * The server serves this page, so the socket always goes back to the same
- * origin. There is deliberately no configurable URL: a build that points at the
- * wrong host is a whole class of bug this removes.
+ * Where the socket lives.
+ *
+ * This used to be `location.host` and nothing else, because one process served
+ * the page and the socket and the two could not disagree. The static client
+ * now ships from Vercel's edge so the rules are readable the instant someone
+ * asks for them, and only the socket is left on Render - so the page and the
+ * socket no longer share an origin, and the bundle has to be told.
+ *
+ * Unset still means same-origin, and that is the right answer in two places:
+ * `npm run dev`, where vite proxies /ws to the local server, and the Render
+ * origin itself, which goes on serving its own copy of the client. Only the
+ * Vercel build sets VITE_WS_URL, and vite.config.ts refuses to produce a
+ * Vercel build without it - the bad build this used to make impossible is now
+ * caught there instead of here.
  */
 function socketUrl(): string {
+  const configured = import.meta.env.VITE_WS_URL;
+  if (configured !== undefined && configured !== "") return configured;
   const scheme = location.protocol === "https:" ? "wss:" : "ws:";
   return `${scheme}//${location.host}/ws`;
 }
