@@ -1,19 +1,30 @@
 ; ===========================================================================
 ; BIND zone file for onlinecambio.com
 ;
-; Two hosts, because the site is two different kinds of thing:
+; The bare domain is canonical. onlinecambio.com is the site; www redirects
+; to it, and that redirect is configured in Vercel rather than here, so there
+; is no Cloudflare Redirect Rule in the path any more. If one still exists
+; bouncing the apex to www, delete it - it would fight this.
 ;
-;   www     -> Vercel  - the static client: the landing page, the rule book
-;                        at /how-to-play, and every asset. Nothing here needs
-;                        a server to be running, so nothing here waits for one.
-;   socket  -> Render  - the game: the WebSocket at /ws and nothing else.
-;                        Still the single stateful process it has to be, since
-;                        room state is a Map in one instance's memory.
+; Three names, two hosts:
+;
+;   @ (apex) -> Vercel  - the static client: the landing page, the rule book
+;                         at /how-to-play, and every asset. Nothing here needs
+;                         a server running, so nothing here waits for one.
+;   www      -> Vercel  - same project, set to redirect to the apex.
+;   socket   -> Render  - the game: the WebSocket at /ws and nothing else.
+;                         Still one stateful process, because room state is a
+;                         Map in a single instance's memory.
 ;
 ; The split exists because Render's free plan sleeps after 15 idle minutes.
 ; While it served the pages too, a crawler or a first-time visitor could be
 ; made to wait out a cold start before seeing a word. Now only someone
 ; actually starting a game can be, and the rules are always instant.
+;
+; Everything here is DNS only - grey cloud, nothing proxied. Vercel is already
+; a CDN with its own certificate, and Render cannot verify a domain or issue
+; a certificate through Cloudflare's proxy. There is no longer any record
+; that needs the orange cloud.
 ;
 ; Complete as written - nothing to fill in. Upload as-is.
 ;
@@ -24,32 +35,36 @@
 $ORIGIN onlinecambio.com.
 $TTL 300
 
-; --- the static client, on Vercel -----------------------------------------
-; DNS only (grey cloud). Vercel is already a CDN with its own certificate and
-; its own edge, so proxying Cloudflare in front of it buys nothing and makes
-; certificate issuance harder than it needs to be. Add www.onlinecambio.com as
-; a domain in the Vercel project first; it issues the certificate off this
-; record.
-www               300  IN  CNAME  cname.vercel-dns.com.
+; --- the site, on Vercel --------------------------------------------------
+; Both names point at the same per-project Vercel target. That hostname is
+; issued per project - it is not the generic cname.vercel-dns.com - and
+; `vercel domains verify onlinecambio.com` will reprint it if it is ever lost.
+;
+; !! THE APEX RECORD CANNOT BE IMPORTED FROM THIS FILE. !!
+; A CNAME at the apex cannot legally coexist with the apex TXT records below,
+; so a BIND import will reject it. Cloudflare can still serve it, because it
+; flattens apex CNAMEs to A records at query time - but the record has to be
+; added in the Cloudflare UI (or by Vercel's Domain Connect link) rather than
+; by uploading this file. It is written here so the repo still records what
+; the zone should be.
+;
+; If an importer ever has to swallow this whole file, Vercel's legacy apex
+; address still works as a substitute for the line below:
+;     @             300  IN  A      76.76.21.21
+@                 300  IN  CNAME  e2fad4ab325acc84.vercel-dns-017.com.
+
+; --- www, redirected to the apex by Vercel --------------------------------
+; Same project, same target. In the project's Domains settings www is set to
+; redirect to onlinecambio.com with a 308, so the redirect happens at Vercel's
+; edge and both names resolve to one canonical address.
+www               300  IN  CNAME  e2fad4ab325acc84.vercel-dns-017.com.
 
 ; --- the game socket, on Render -------------------------------------------
-; Also DNS only (grey cloud), for two reasons. Render cannot verify the domain
-; or issue its TLS certificate while Cloudflare proxies in front of it, and a
-; WebSocket that lives for a whole game is happier not being held open through
-; an extra proxy. Add socket.onlinecambio.com as a custom domain on the Render
-; service, and set ALLOWED_ORIGINS there so only the real site may connect.
-;
-; Render's docs are explicit that Cloudflare users must point at Render with a
-; CNAME and never an A record: the load balancer IP is not a stable contract.
+; Render's docs are explicit that Cloudflare users must point at Render with
+; a CNAME and never an A record: the load balancer IP is not a stable
+; contract. ALLOWED_ORIGINS is set on that service so only this site may open
+; a socket.
 socket            300  IN  CNAME  cambio-p68f.onrender.com.
-
-; --- bare domain, redirected to www ---------------------------------------
-; This one DOES need the orange cloud on, or the Redirect Rule never runs.
-; 192.0.2.1 is a reserved documentation address that routes nowhere on
-; purpose - Cloudflare answers at its edge and redirects before any origin is
-; contacted, so that IP is never actually dialled. It is an A record rather
-; than a CNAME so that it can legally coexist with the apex TXT record below.
-@                 300  IN  A      192.0.2.1
 
 ; --- stop people spoofing mail from this domain ----------------------------
 ; onlinecambio.com sends no mail, so say so. Nothing may send as this domain

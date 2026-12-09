@@ -328,10 +328,17 @@ npm start       # serves the client and the socket on :8080
 
 ### Where it is deployed
 
-Live at **<https://cambio-p68f.onrender.com>**, and at **www.onlinecambio.com**
-once that domain's DNS is in place. The host is **Render**, on the free plan,
-configured by `render.yaml`; it builds the client and runs the single server
-process that serves both the page and the socket.
+Two hosts, once the DNS cutover in `docs/DEPLOY.md` is done. The static
+client - the landing page, the rule book and every asset - ships from
+**Vercel** at **onlinecambio.com**, configured by `vercel.json`. The game
+socket stays on **Render**, free plan, configured by `render.yaml`, and
+answers at **socket.onlinecambio.com**.
+
+The split is there because Render's free plan sleeps after fifteen idle
+minutes, and nothing on the rules page should have to wait for a server to
+wake up before it can be read. Render still serves its own complete copy of
+the client at **<https://cambio-p68f.onrender.com>**, which is what keeps
+local development, the e2e suite and the rollback all on one code path.
 
 Being on the free plan, the service **sleeps after about fifteen minutes idle**,
 and whoever opens the link next waits out a cold start of roughly a minute. That

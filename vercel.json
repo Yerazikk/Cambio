@@ -1,17 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build --workspace=@cambio/shared && npm run build --workspace=client",
-  "installCommand": "npm install",
-  "outputDirectory": "client/dist",
-  "framework": null,
+  "services": {
+    "web": {
+      "root": ".",
+      "installCommand": "npm install",
+      "buildCommand": "npm run build --workspace=@cambio/shared && npm run build --workspace=client",
+      "outputDirectory": "client/dist",
+      "rewrites": [
+        {
+          "source": "/((?!assets/|fonts/|faces/|backs/).*)",
+          "destination": "/index.html"
+        }
+      ]
+    }
+  },
   "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [
-    {
-      "source": "/((?!assets/|fonts/|faces/|backs/).*)",
-      "destination": "/index.html"
-    }
-  ],
+  "rewrites": [{ "source": "/(.*)", "destination": { "service": "web" } }],
   "headers": [
     {
       "source": "/assets/(.*)",
@@ -28,10 +33,6 @@
     {
       "source": "/how-to-play",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800" }]
-    },
-    {
-      "source": "/",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" }]
     }
   ]
 }

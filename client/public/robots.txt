@@ -5,4 +5,4 @@ Allow: /
 Disallow: /ws
 Disallow: /health
 
-Sitemap: https://www.onlinecambio.com/sitemap.xml
+Sitemap: https://onlinecambio.com/sitemap.xml

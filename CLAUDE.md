@@ -2,21 +2,27 @@
 
 ## Where this actually runs
 
-> **Cutover status: the code is in, the DNS is not.** Everything below
-> describes the shape the repo is now built for. Until `www` is pointed at
-> Vercel and `socket.onlinecambio.com` is added on Render, the live site is
-> still one Render process serving everything from
-> <https://cambio-p68f.onrender.com>, which keeps working unchanged — the
-> client falls back to same-origin whenever `VITE_WS_URL` is unset. The
-> remaining steps are in `docs/DEPLOY.md`.
+> **Cutover status: everything is in place except the DNS.** The Vercel
+> project exists, is deployed and verified at <https://cambio-orpin.vercel.app>,
+> and both domains are attached to it. Until the Cloudflare records are
+> repointed, the live site is still one Render process serving everything,
+> which keeps working unchanged — the client falls back to same-origin
+> whenever `VITE_WS_URL` is unset. The remaining steps are in `docs/DEPLOY.md`.
 
 **Two hosts, one site.** The static client ships from Vercel and the game
 socket stays on Render:
 
 | | host | serves |
 |---|---|---|
-| `www.onlinecambio.com` | Vercel | `/`, `/how-to-play`, every asset |
+| `onlinecambio.com` *(canonical)* | Vercel | `/`, `/how-to-play`, every asset |
+| `www.onlinecambio.com` | Vercel | 308 redirect to the apex |
 | `socket.onlinecambio.com` | Render, service `cambio`, free plan | `/ws` only |
+
+**The bare domain is canonical, not `www`.** Every canonical tag, `og:url`,
+JSON-LD `@id` and sitemap entry says `https://onlinecambio.com`, and Vercel
+does the `www` redirect itself — so no Cloudflare Redirect Rule is involved
+any more. If you change the canonical host, those four things move together or
+Google is given contradictory signals.
 
 The split is there because Render's free plan sleeps after 15 idle minutes.
 While one process served the pages too, a crawler or a first-time visitor
@@ -31,11 +37,12 @@ It is a fallback, not the address anyone is given.
 **Domain: `onlinecambio.com`.** DNS is at Cloudflare and the zone is checked in
 as `onlinecambio.com.zone` — edit that file and re-import it rather than
 clicking records into the Cloudflare UI, so the repo stays the record of what
-the zone should be. Both `www` and `socket` are **DNS-only (grey cloud)**:
+the zone should be — with one documented exception, the apex CNAME, which a
+BIND import cannot express alongside the apex TXT records and so has to be set
+in the UI. Every record is **DNS-only (grey cloud)**:
 Vercel is already a CDN with its own certificate, and Render cannot verify a
-domain or issue a certificate while Cloudflare proxies in front of it. The bare
-domain is the one proxied record, parked on a reserved IP so a Cloudflare
-Redirect Rule can bounce it to `www`.
+domain or issue a certificate while Cloudflare proxies in front of it. Nothing
+is proxied now; the parked apex record and its Redirect Rule are both gone.
 
 Render's docs require a **CNAME**, never an A record to its load balancer IP.
 

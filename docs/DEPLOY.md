@@ -6,115 +6,101 @@ to stay that way.
 
 | | host | serves | sleeps? |
 |---|---|---|---|
-| `www.onlinecambio.com` | Vercel | `/`, `/how-to-play`, assets | no |
+| `onlinecambio.com` *(canonical)* | Vercel | `/`, `/how-to-play`, assets | no |
+| `www.onlinecambio.com` | Vercel | 308 redirect to the apex | no |
 | `socket.onlinecambio.com` | Render (`cambio`, free) | `/ws` | after 15 idle min |
 
-The thing that makes this safe to attempt: **Render goes on serving its own
-complete copy of the client.** `VITE_WS_URL` is unset there, so that build
-falls back to same-origin and works exactly as it always did. Vercel is an
-addition, not a replacement, and the rollback at the bottom is one DNS record.
+The bare domain is canonical. Every canonical tag, `og:url`, JSON-LD `@id`
+and sitemap entry says `https://onlinecambio.com`, and Vercel redirects `www`
+onto it — so there is no Cloudflare Redirect Rule in the path any more.
+
+The thing that makes this safe: **Render goes on serving its own complete copy
+of the client.** `VITE_WS_URL` is unset there, so that build falls back to
+same-origin and works exactly as it always did. Vercel is an addition, not a
+replacement, and the rollback at the bottom is one DNS record.
 
 ---
 
-## The cutover, in order
+## Already done
 
-The order matters. Each step leaves the site working.
+1. **`socket.onlinecambio.com` → Render.** CNAME in Cloudflare, custom domain
+   added on the service, certificate issued. `curl https://socket.onlinecambio.com/health`
+   returns `{"ok":true}`.
+2. **`ALLOWED_ORIGINS`** is set on Render to
+   `https://www.onlinecambio.com,https://onlinecambio.com`. Verified live: both
+   of those origins can open a socket and any other origin gets a `401`.
+3. **The Vercel project exists** — `yeraziks-projects/cambio`, GitHub repo
+   connected, so every push to `main` now deploys there too.
+4. **`VITE_WS_URL=wss://socket.onlinecambio.com/ws`** is set for Production and
+   Preview.
+5. **Deployed and verified** at <https://cambio-orpin.vercel.app>: the rule book
+   renders, `/how-to-play.html` 308s onto `/how-to-play`, `robots.txt` and
+   `sitemap.xml` serve, assets come back `immutable`, and the socket URL is
+   baked into the bundle.
+6. **Both domains are attached** to the Vercel project.
 
-### 1. Give the socket its own name — site unaffected
+## Still to do — all of it in a browser
 
-Add to Cloudflare, from `onlinecambio.com.zone`:
+### A. Set www to redirect to the apex
 
-```
-socket  300  IN  CNAME  cambio-p68f.onrender.com.
-```
+Vercel → project `cambio` → **Settings** → **Domains** → `www.onlinecambio.com`
+→ **Edit** → **Redirect to** `onlinecambio.com`, status **308**.
 
-**Grey cloud (DNS only).** Render cannot verify a domain or issue a
-certificate through Cloudflare's proxy.
+Do this *before* the DNS change, so www never serves a second copy of the site.
 
-Then in Render → service `cambio` → Settings → Custom Domains, add
-`socket.onlinecambio.com`. Wait for it to report verified with a certificate
-issued. Check it:
+### B. Point both names at Vercel
 
-```sh
-curl -sS https://socket.onlinecambio.com/health      # {"ok":true}
-```
+Vercel offers a Domain Connect link that applies these to Cloudflare for you —
+`vercel domains verify onlinecambio.com` reprints it. Otherwise, by hand in
+Cloudflare → DNS → Records:
 
-`www` is still on Render at this point. Nothing has moved.
+| action | type | name | value | proxy |
+|---|---|---|---|---|
+| **replace** the parked `A 192.0.2.1` | `CNAME` | `@` | `e2fad4ab325acc84.vercel-dns-017.com` | **DNS only** |
+| **edit** the existing `www` | `CNAME` | `www` | `e2fad4ab325acc84.vercel-dns-017.com` | **DNS only** |
 
-### 2. Lock the socket to the origins that may use it
+Cloudflare flattens the apex CNAME automatically, which is why a CNAME is
+allowed at `@` here even though `onlinecambio.com.zone` cannot express it
+alongside the apex TXT records.
 
-Render → Environment → add:
+Grey cloud on both. Vercel is already a CDN with its own certificate.
 
-```
-ALLOWED_ORIGINS=https://www.onlinecambio.com,https://onlinecambio.com
-```
+### C. Delete the old apex Redirect Rule
 
-Unset accepts any origin, which is the default and is fine until the client is
-served from somewhere else. Once it is, set this.
+Cloudflare → **Rules** → **Redirect Rules**. The rule bouncing the bare domain
+to `www` now points the wrong way. Delete it.
 
-> Add your Vercel preview origin here too if you want previews to connect —
-> they are served from `*.vercel.app`, which this list will otherwise refuse.
-> Preview deploys render fine without it; they just cannot start a game.
+(Grey-clouding the apex already stops it running, since Cloudflare rules only
+apply to proxied traffic — but leave it in place and it will confuse whoever
+reads this next.)
 
-### 3. Create the Vercel project
-
-Import `Yerazikk/Cambio`. Leave the framework preset as **Other** — every
-setting comes from `vercel.json` (build command, output directory, clean URLs,
-caching). Do not set a root directory; the build runs from the repo root
-because it is an npm workspace.
-
-Add one environment variable, for **Production and Preview**:
-
-```
-VITE_WS_URL=wss://socket.onlinecambio.com/ws
-```
-
-This is not optional. `client/vite.config.ts` fails any Vercel build that
-does not have it, rather than shipping a bundle that dials nothing.
-
-Do **not** set `NODE_ENV=production` — `npm` would skip `devDependencies`, and
-`typescript` and `vite` are what build the bundle.
-
-Deploy, then check the `*.vercel.app` URL:
-
-- `/how-to-play` renders the full rule book
-- `/` loads the game shell
-- a room code path like `/ABCD` loads the shell rather than 404ing
-
-### 4. Point `www` at Vercel
-
-Add `www.onlinecambio.com` as a domain in the Vercel project **first**, so the
-certificate is ready, then change the record:
-
-```
-www  300  IN  CNAME  cname.vercel-dns.com.
-```
-
-**Grey cloud.** Vercel is already a CDN with its own certificate; proxying
-Cloudflare in front buys nothing and complicates issuance.
-
-### 5. Verify, then tidy up
+### D. Verify
 
 ```sh
-curl -sSI https://www.onlinecambio.com/how-to-play | grep -i 'server\|x-vercel'
-curl -sS  https://www.onlinecambio.com/robots.txt
-curl -sS  https://www.onlinecambio.com/sitemap.xml
+curl -sSI https://onlinecambio.com/how-to-play | grep -i 'x-vercel\|^HTTP'
+curl -sSI https://www.onlinecambio.com/        | grep -i '^HTTP\|^location'
 ```
 
-Then open the site and **start a real game** — that is the only thing that
+The first should show `x-vercel-id`. The second should be a `308` to
+`https://onlinecambio.com/`.
+
+Then open the site and **play a round** — that is the only thing that
 exercises the cross-origin socket. The first game after a quiet spell still
-waits for Render to wake; that is expected and is the trade this split makes.
+waits for Render to wake; that is the trade this split makes.
 
-Finally, remove `www.onlinecambio.com` from Render's custom domains so two
-hosts do not both claim it.
+### E. Tidy up
+
+Render → `cambio` → Settings → Custom Domains → remove `www.onlinecambio.com`,
+so two hosts do not both claim it. Leave `socket.onlinecambio.com`.
 
 ---
 
 ## Rolling back
 
-One record. Render never stopped serving the whole client:
+Render never stopped serving the whole client. Point the apex back at it:
 
 ```
+@    300  IN  A      192.0.2.1     (proxied, plus the old Redirect Rule)
 www  300  IN  CNAME  cambio-p68f.onrender.com.
 ```
 
@@ -127,7 +113,7 @@ Re-add `www.onlinecambio.com` to Render's custom domains. That build has no
 
 - **One instance, always.** Room state is a `Map` in the room manager. A
   second instance strands players who share a room code across copies.
-- **`railway.toml` is dormant.** Railway still builds every push and serves no
-  one. GitHub's deployment list is not evidence of where this runs.
+- **Three hosts build this repo.** Render and Vercel both deploy on push to
+  `main`; Railway also builds and serves no one. Only the first two matter.
 - **`docs/RULES.md` is the reference.** The engine, `RulesHelp.tsx` and
   `how-to-play.html` all have to agree with it.

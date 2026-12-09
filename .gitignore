@@ -56,3 +56,6 @@ playwright/.cache/
 
 # Borrowed design kit, kept local as reference
 Yassify/
+
+.vercel
+.env*
