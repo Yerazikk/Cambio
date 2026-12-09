@@ -423,14 +423,6 @@ kbd {
   box-shadow: var(--gl-sheet-edge);
   animation: banner-in 320ms var(--ease-out);
 }
-.banner--bad::before {
-  content: "";
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--needs);
-}
 .banner--bad .button {
   background: var(--gl-well-light);
   color: var(--ink);
@@ -2229,6 +2221,18 @@ kbd {
   flex-direction: column;
   align-items: stretch;
   gap: 0.1rem;
+  /*
+   * A row wraps because its name and its control should drop onto two lines
+   * when they will not fit side by side. Turned on its side that same rule
+   * means something else entirely: a wrapping column is a container that
+   * spills into a second column once it passes its own height, and the row's
+   * 44px minimum is a height. So the grid of backs was squeezed to the few
+   * pixels left under the label while its cards went on drawing themselves at
+   * full size - overflowing the group, the hairline under it and the start
+   * button, which ended up printed across the bottom row of cards. The column
+   * does not wrap; it grows.
+   */
+  flex-wrap: nowrap;
 }
 /*
  * The name of a setting that has something to say.
@@ -2781,21 +2785,18 @@ kbd {
   gap: 0.5rem;
   animation: toast-in 320ms var(--ease-back);
 }
-/* A dot carries the verdict, so the text can stay the same colour as the page. */
-.toast::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--faint);
-  flex: none;
+/*
+ * The verdict is the colour of the words, not a dot in front of them. A toast
+ * is one short line that is already the only thing moving on the screen, and a
+ * grey dot in front of "Code copied" marks nothing - it says there is a state
+ * to read where there is only a sentence. So the two that do carry a verdict
+ * say it the kit's way, in leaf and ember, and the rest are simply ink.
+ */
+.toast--good {
+  color: var(--working);
 }
-.toast--good::before {
-  background: var(--working);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--working) 22%, transparent);
-}
-.toast--bad::before {
-  background: var(--needs);
+.toast--bad {
+  color: var(--needs);
 }
 @keyframes toast-in {
   from {
