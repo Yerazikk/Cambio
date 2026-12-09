@@ -2,61 +2,38 @@
 
 # Cambio
 
-A real-time, server-authoritative implementation of Cambio — the card game
-where the lowest hand wins, you don't know your own cards, and slapping a match
-is a race decided in milliseconds.
+Cambio is a real-time multiplayer card game where players rely on memory, strategy, and quick reactions to finish with the lowest-scoring hand.
 
 **[Play online](https://onlinecambio.com)** · [How to play](https://onlinecambio.com/how-to-play) · [Full rules](docs/RULES.md)
 
+**Node.js 22.x** · TypeScript · Express · WebSockets · React · Vite · Vitest · Playwright
+
 ![A four-player table mid-round: hands face down around the rim, the deck and discard in the middle, and another player's drawn card beside their seat](docs/images/table.png)
 
-## What it does
+## Features
 
-- Private rooms, two to eight players, joined with a four-letter code
-- Latency-compensated slap races, so the fastest hand wins rather than the
-  fastest connection
-- Host-set rules: one to four decks, teams, optional powers, chained slapping,
-  hand size, how many cards you study
-- Eight card backs, light and dark themes, a layout that reshapes itself from a
-  phone to a desktop
-- Reconnect and resume: refresh mid-round and you get your seat back
-- A rule book on the table, and a plain-HTML [rules page](https://onlinecambio.com/how-to-play)
-  that needs no JavaScript
+- Private rooms for 2–8 players with four-letter room codes
+- Latency-compensated slap races
+- Customizable decks, powers, slapping rules, teams, hand sizes, and initial card peeks
+- Eight card backs, light and dark themes, and responsive layouts
+- Automatic reconnection and session recovery
+- In-game rule book and a JavaScript-free online [rules page](https://onlinecambio.com/how-to-play)
 
-## What is interesting about it
+## Technical Highlights
 
-**Latency-compensated slapping.** The server measures each client's round trip
-itself and never trusts a clock the client reports. The first slap opens a
-200ms window; every slap inside it joins one queue ordered by
-`arrival − rtt / 2`, with compensation capped at 150ms and deterministic
-tie-breaks. The queue is then played out in order rather than collapsed to a
-single winner. [How a slap race is decided](docs/ARCHITECTURE.md#how-a-slap-race-is-decided)
+**Latency-compensated slapping.** The server measures round-trip time (RTT) for each client and uses it to estimate one-way latency. The first slap opens a 200ms collection window; every slap inside it joins a queue ordered by `arrival − rtt / 2`, with compensation capped at 150ms and deterministic tie-breaks. The queue is then played out in order. [How a slap race is decided](docs/ARCHITECTURE.md#how-a-slap-race-is-decided)
 
-**Server-authoritative, redacted per player.** Knowledge is tracked as
-`knownBy: Map<CardId, Set<PlayerId>>`, attached to the card rather than the slot
-— which is what makes a sight-unseen J/Q swap come out right. Every byte of
-table state goes through `viewFor`, and an integration test asserts over a whole
-round that no player is ever sent a card they hadn't earned.
+**Server-authoritative state and hidden information.** Card knowledge is tracked as `knownBy: Map<CardId, Set<PlayerId>>` and attached to the card instance. All table state is redacted per player via `viewFor`, ensuring no player receives a card they haven't seen.
 
-**A pure rules engine.** `reduce(state, actor, action, { now, rng })` reads no
-clock and no randomness of its own, so every power, every illegal move, scoring
-and deck exhaustion is tested as a plain function call — no server, no timing
-flake, and a failing race replays exactly.
+**Deterministic rules engine.** The game logic is a pure function: `reduce(state, actor, action, { now, rng })` reads no external clock or randomness. This allows every power, illegal move, scoring condition, and deck exhaustion to be tested as a plain function call. Failed network races can replay exactly.
 
-**Seating is geometry, not cases.** `seatRing` rotates the player list so the
-viewer is first, then walks it round an ellipse at `360 / n` degrees a step.
-Every table size falls out of that one formula, and each seat is a percentage of
-the felt, so the ring reshapes itself with the window.
+**Dynamic seating layout.** Seat positions are calculated geometrically via `seatRing`, which rotates the player list so the viewer is first, then positions players around an ellipse at `360 / n` degrees. Each seat is a percentage of the layout, so the table reshapes itself responsively.
 
-**A whole table in one browser tab.** The development harness seats two to eight
-real clients side by side, each an iframe with its own socket and its own seat.
+**Multiplayer development harness.** The development harness runs 2–8 independent game clients in a single browser tab, each with its own WebSocket connection. Players can be expanded, reloaded, or disconnected independently to test multiplayer interactions.
 
-## The game
+## Gameplay
 
-Four cards each, dealt face down. You study your bottom two before the first
-turn and then have to remember them — the server shows a peeked card once and
-never again. On your turn you draw from the deck or take the discard top, and a
-card discarded straight from the deck triggers its power:
+By default, each player receives four cards dealt face down and studies their bottom two before the first turn. Card faces are revealed temporarily during this study phase and players must remember them afterward. On your turn, you draw from the deck or take the top discard. Discarding a power card drawn from the deck activates its ability:
 
 | Card | Power |
 | --- | --- |
@@ -75,34 +52,35 @@ every edge case, is [`docs/RULES.md`](docs/RULES.md).
 | --- | --- |
 | ![The study phase: your bottom two cards face up, the other players' peeks lit](docs/images/study.png) | ![The showdown: every hand face up with its score beside the player's name](docs/images/showdown.png) |
 
-## The lobby
+## Lobby
 
-Two screens, not one screen with half of it greyed out. The rules of the table
-belong to the host and appear only on the host's screen; a player keeps what is
-theirs — their team, their extra cards, their study, their name — and reads the
-rest as four plain lines.
+The lobby separates host-controlled game rules from individual player settings. Hosts configure the table, while players manage their own names, teams, hand sizes, and initial peeks. Host-only settings are displayed as read-only rules for other players.
 
 | The host's screen | A player's screen |
 | --- | --- |
 | ![The host's lobby: player list with kick buttons, game rules, and the card backs](docs/images/lobby-host.png) | ![A player's lobby: their own settings, then the table's rules as four read-only lines](docs/images/lobby-player.png) |
 
-## Running it
+## Local Development
 
 ```bash
 npm install
 npm run dev     # server on :8080, client on :5173 with /ws proxied
 ```
 
-Open <http://localhost:5173> in two or more tabs. The session token lives in
-`sessionStorage`, which is per-tab, so each tab is a separate player and a
-refresh puts you back in your seat. Production is a single process:
+Open http://localhost:5173 in multiple tabs to simulate separate players. Each tab maintains its own session and can resume its seat after a refresh.
+
+Production is a single process:
 
 ```bash
 npm run build
 npm start       # serves the client and the socket on :8080
 ```
 
-### A whole table in one tab
+### Multiplayer Development Harness
+
+The development harness runs 2–8 independent game clients in a single browser tab, making it easier to test multiplayer interactions, responsive layouts, and reconnection behavior.
+
+Each pane embeds the actual game client with its own WebSocket connection and session. Players can be expanded, reloaded, or disconnected independently.
 
 ```
 http://localhost:5173/dev.html
@@ -110,51 +88,34 @@ http://localhost:5173/dev.html
 
 ![The development harness: four panes side by side, each one a live client showing the same round from its own seat](docs/images/harness.png)
 
-Two to eight players side by side on one screen. Nothing in it is simulated:
-each pane is an iframe of the real client with its own document, its own socket
-and its own seat, and the harness only types the name and presses the button for
-you. Per pane there is **Expand**, **Reload** — to watch that client resume its
-seat — and **Disconnect**, to watch the table mark it away and hold the seat. The
-harness and its `?seat=<n>` parameter exist only in a dev build.
+The harness and its `?seat=<n>` parameter exist only in a dev build.
 
 ## Testing
 
 ```bash
-npm test         # 363 unit + integration tests (vitest)
-npm run test:e2e # 69 browser tests (playwright)
+npm test         # unit + integration tests (vitest)
+npm run test:e2e # browser tests (playwright)
 npm run test:all # both
 npm run typecheck
 ```
 
-- **Unit** — the deck and scoring, then the reducer against the whole rule
-  surface: each power, `knownBy` correctness through swaps, Cambio sequencing
-  and ties, deck-exhaustion reshuffles, and every illegal move.
-- **Slap arbiter** — the queue as pure ordering, plus RTT measurement: the
-  later-but-lower-ping case, the window boundary to the millisecond,
-  deterministic tie-breaks, the one-slap-per-player rule, and the cap.
-- **Integration** — a real server and real sockets: join, kick, token
-  revocation, host migration, refresh mid-game, grace expiry, a full round to
-  scoring, races driven by delayed pongs, and the hidden-information assertion.
-- **E2E** — real browsers, one context per player: a round played entirely by
-  clicking, a reload mid-game, two browsers racing a slap with one of them
-  throttled, and the shared view of the table from both sides.
+- **Deterministic rule transitions** — deck and scoring logic, all powers, `knownBy` correctness through swaps, Cambio sequencing, and illegal moves
+- **Latency-compensated slap races** — queue ordering, RTT measurement, tie-breaks, window boundaries, and compensation capping
+- **Hidden-information isolation** — per-player state redaction, ensuring no client receives unrevealed cards
+- **Reconnection and host migration** — session recovery, seat resumption after refresh, and table continuity
+- **Complete multiplayer rounds** — real browsers, real sockets, real server interactions from join to scoring
 
-## Where it is deployed
+## Deployment
 
-The static client ships from **Vercel** at **[onlinecambio.com](https://onlinecambio.com)**;
-the WebSocket stays on **Render** at **socket.onlinecambio.com**. The split is
-there because Render's free plan sleeps after fifteen idle minutes, and nothing
-on the rules page should wait for a server to wake up. DNS is at Cloudflare and
-the zone is checked into the repo. [`docs/DEPLOY.md`](docs/DEPLOY.md) has the
-rest, including the rollback.
+The frontend is hosted on Vercel at [onlinecambio.com](https://onlinecambio.com), with the WebSocket server hosted on Render at socket.onlinecambio.com. DNS is managed through Cloudflare.
+
+Separating the frontend from the game server allows the landing page and rules to remain accessible during server cold starts. Starting a game may require waiting for the Render server to wake up. See [`docs/DEPLOY.md`](docs/DEPLOY.md) for detailed hosting, DNS, and rollback instructions.
 
 ## Documentation
 
-| | |
+| Document | Purpose |
 | --- | --- |
-| [`docs/RULES.md`](docs/RULES.md) | The rule book, as the engine plays it |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | The code, the slap arbiter, and every tunable constant |
-| [`docs/DESIGN.md`](docs/DESIGN.md) | The table, the theme, and what each player is allowed to see |
-| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Hosting, DNS, and how to roll back |
-
-TypeScript · Express · WebSockets · React · Vite · Vitest · Playwright
+| [`docs/RULES.md`](docs/RULES.md) | Complete gameplay rules |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Game engine, networking, and configuration |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | Interface, theming, and interaction design |
+| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Hosting, DNS, and deployment |
