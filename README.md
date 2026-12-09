@@ -340,21 +340,17 @@ wake up before it can be read. Render still serves its own complete copy of
 the client at **<https://cambio-p68f.onrender.com>**, which is what keeps
 local development, the e2e suite and the rollback all on one code path.
 
-Being on the free plan, the service **sleeps after about fifteen minutes idle**,
-and whoever opens the link next waits out a cold start of roughly a minute. That
-is tolerable for a link you paste to one friend and bad for a domain you hand
-out, so it is the first thing to pay for.
+Being on the free plan, the socket service **sleeps after about fifteen
+minutes idle**, so the first player to start a game after a quiet spell waits
+out a cold start of roughly a minute. Nobody waits to *read* anything any
+more, which was the point of the split; removing the last of the wait means
+paying for the socket service.
 
 DNS lives at Cloudflare, and the zone is checked in as `onlinecambio.com.zone`
-— `www` is the canonical name and CNAMEs to the Render service, while the bare
-domain is a parked record Cloudflare redirects to `www`. Edit that file and
-re-import it rather than clicking records into the Cloudflare UI, so the repo
-stays the record of what the zone should be.
-
-`railway.toml` is a dormant second path, not the live one. Railway is still
-connected to this repo and still builds every push, so GitHub's deployment
-records show nothing but successful Railway deploys and no Render at all — a
-decoy, since that service has no domain and answers no one.
+— the bare domain is canonical and `www` redirects onto it at Vercel's edge.
+Edit that file and re-import it rather than clicking records into the
+Cloudflare UI, so the repo stays the record of what the zone should be. The
+one record that cannot be imported is the apex CNAME, and the file says why.
 
 ## Testing
 

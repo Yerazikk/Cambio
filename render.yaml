@@ -1,6 +1,6 @@
 # THE LIVE DEPLOYMENT. Serving at https://cambio-p68f.onrender.com, and at
 # www.onlinecambio.com once that domain's DNS is in place - see CLAUDE.md and
-# onlinecambio.com.zone. railway.toml alongside this file is dormant.
+# onlinecambio.com.zone.
 #
 # One service: the Node server builds the client and then serves it alongside
 # the WebSocket endpoint, so the page and its socket always share an origin.

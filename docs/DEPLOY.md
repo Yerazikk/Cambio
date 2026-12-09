@@ -56,7 +56,7 @@ Re-add `www.onlinecambio.com` to Render's custom domains. That build has no
 
 - **One instance, always.** Room state is a `Map` in the room manager. A
   second instance strands players who share a room code across copies.
-- **Three hosts build this repo.** Render and Vercel both deploy on push to
-  `main`; Railway also builds and serves no one. Only the first two matter.
+- **Two hosts build this repo.** Render and Vercel both deploy on push to
+  `main`, and both of those deploys matter.
 - **`docs/RULES.md` is the reference.** The engine, `RulesHelp.tsx` and
   `how-to-play.html` all have to agree with it.

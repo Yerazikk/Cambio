@@ -39,13 +39,6 @@ is proxied now; the parked apex record and its Redirect Rule are both gone.
 
 Render's docs require a **CNAME**, never an A record to its load balancer IP.
 
-**`railway.toml` is not live, and Railway is not the host.** Railway is still
-connected to this repo's GitHub and still builds every push to `main`, which
-means `gh api repos/.../deployments` shows a long unbroken run of successful
-Railway deploys and nothing from Render at all. That listing is a decoy: the
-Railway service has no domain attached, so it serves no one. Do not infer the
-host from GitHub deployment records. The live hosts are the two above.
-
 ## The rule book exists three times
 
 `docs/RULES.md` is the reference. The engine, the in-game help
