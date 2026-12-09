@@ -2,13 +2,6 @@
 
 ## Where this actually runs
 
-> **Cutover status: everything is in place except the DNS.** The Vercel
-> project exists, is deployed and verified at <https://cambio-orpin.vercel.app>,
-> and both domains are attached to it. Until the Cloudflare records are
-> repointed, the live site is still one Render process serving everything,
-> which keeps working unchanged — the client falls back to same-origin
-> whenever `VITE_WS_URL` is unset. The remaining steps are in `docs/DEPLOY.md`.
-
 **Two hosts, one site.** The static client ships from Vercel and the game
 socket stays on Render:
 
@@ -87,6 +80,14 @@ which just omits the header.
 
 Room state is a `Map` in the room manager, so **a second instance would strand
 players** who share a room code across copies. Keep it single-instance.
+
+**The custom domains must stay attached to the Vercel project.** Detaching
+`onlinecambio.com` from the project does not just unpublish it: DNS still
+points at Vercel, so every request gets `DEPLOYMENT_NOT_FOUND` and the site is
+down until it is re-attached. `vercel domains add onlinecambio.com cambio`
+puts it back. Re-attaching also **clears the `www` redirect**, which then has
+to be set again in Settings → Domains, so check that `www` still answers 308
+rather than 200 afterwards.
 
 Do not set `NODE_ENV=production` as a build-time env var on the host. `npm`
 would skip `devDependencies`, and `typescript` and `vite` are what build the
