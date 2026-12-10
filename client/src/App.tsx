@@ -42,7 +42,9 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
       <div className="app" style={backStyle}>
         {status !== "open" && (
           <div className="banner" data-testid="connection-banner">
-            {status === "connecting" ? "Connecting…" : "Connection lost — retrying…"}
+            {status === "connecting"
+              ? "Connecting to an available server — please wait :D"
+              : "Connection lost — retrying…"}
           </div>
         )}
 
@@ -91,6 +93,7 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
             log={game.log}
             flights={game.flights}
             landed={game.landed}
+            held={game.held}
             act={game.act}
             slap={game.slap}
             claimSlap={game.claimSlap}

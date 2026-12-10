@@ -348,10 +348,18 @@ function applyAction(
         return { ok: true, state, out };
       }
 
+      /*
+       * Both faces go up with no clock on them. A peek elsewhere is a glance
+       * you have to remember, but a king's look is the input to a decision it
+       * is still being asked to make - having the cards turn back over while
+       * the swap-or-keep buttons are still on screen would be asking for the
+       * comparison and then taking it away. They go down when the choice is
+       * answered and the phase is over.
+       */
       for (const pick of state.kingPicks) {
         const seat = seatOf(state, pick.ownerId);
         const id = seat === undefined ? null : heldInSlot(seat, pick.slot);
-        if (id !== null) reveal(state, out, actorId, pick.ownerId, pick.slot, id, false);
+        if (id !== null) reveal(state, out, actorId, pick.ownerId, pick.slot, id, false, 0);
       }
       state.phase = "powerKingChoice";
       extendTurn(state, ctx);

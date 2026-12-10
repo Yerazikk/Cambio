@@ -14,6 +14,50 @@ function waitForClass(page: Page, testId: string, className: string): Promise<un
   );
 }
 
+/**
+ * How far up the felt an element is currently sitting, in pixels.
+ *
+ * Read off the computed transform rather than the box, because a seat is
+ * positioned by a percentage translate of its own height and the number that
+ * matters is that translate.
+ */
+function liftOf(page: Page, testId: string): Promise<number> {
+  return page.evaluate((id) => {
+    const el = document.querySelector(`[data-testid="${id}"]`);
+    if (el === null) throw new Error(`no ${id}`);
+    return new DOMMatrixReadOnly(getComputedStyle(el).transform).f;
+  }, testId);
+}
+
+/**
+ * Where it comes to rest, having first left `from`.
+ *
+ * Both halves are needed. A seat glides, so reading it the moment a move
+ * lands reads a number partway through a transition - true for one frame and
+ * useless to assert against. But a glide also does not begin on the frame the
+ * state changes, so waiting only for the number to hold still answers with
+ * the number it started at, before it ever moved.
+ */
+async function liftAfterMove(page: Page, testId: string, from: number): Promise<number> {
+  await page.waitForFunction(
+    ([id, was]) => {
+      const el = document.querySelector(`[data-testid="${id as string}"]`);
+      if (el === null) return false;
+      return Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).f - (was as number)) > 0.5;
+    },
+    [testId, from] as const,
+    { polling: 25, timeout: 10_000 },
+  );
+  let last = await liftOf(page, testId);
+  for (let i = 0; i < 40; i += 1) {
+    await page.waitForTimeout(50);
+    const now = await liftOf(page, testId);
+    if (Math.abs(now - last) < 0.5) return now;
+    last = now;
+  }
+  throw new Error(`${testId} never stopped moving`);
+}
+
 const log = (player: Player) => player.page.getByTestId("table-log");
 
 test.describe("seating", () => {
@@ -135,6 +179,65 @@ test.describe("watching the other players", () => {
     await expect(flying.locator(".card--up")).toContainText(top.split("\n")[0]!);
 
     await expect(flying).toHaveCount(0, { timeout: 4_000 });
+
+    for (const player of players) await player.close();
+  });
+
+  /*
+   * The bug this pins down: a flight measures both its ends off the table as
+   * it leaves, and the move that sends one is the same move that puts the
+   * picked-up layout back - the drawer's seat down off its raised position,
+   * the watcher's grown row away again. Settling on that state aimed the card
+   * at a slot that was already sliding out from under it.
+   *
+   * So the places are held open until the cards land, at both seats: the
+   * card's own box stays measurable (hidden, because the card is in the air
+   * now) and the seat keeps the shape it had when the flight was measured.
+   */
+  test("holds the drawn card's place open until the cards it threw have landed", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    await startRound(players);
+    const actor = await currentPlayer(players);
+    const other = players.find((p) => p !== actor)!;
+
+    const seat = `seat-${actor.name}`;
+    const resting = await liftOf(actor.page, seat);
+
+    await actor.page.getByTestId("deck").click();
+    const hand = actor.page.getByTestId("held-card");
+    const marker = other.page.getByTestId(`held-${actor.name}`);
+    await expect(hand).toBeVisible();
+    await expect(marker).toBeVisible();
+
+    // The seat draws back up the felt to make room for the hand in front of it.
+    const raised = await liftAfterMove(actor.page, seat, resting);
+    expect(raised).toBeLessThan(resting);
+
+    await actor.slot(1).click();
+
+    /*
+     * Mid-flight: the card is gone from both, but its place is not. Hidden
+     * rather than removed is the whole point - a box that is not there is a
+     * box the flight layer cannot measure, and the card would go back to
+     * flying out of the middle of the hand.
+     */
+    await expect(other.page.locator(".flight")).toHaveCount(2);
+    await expect(hand).toHaveAttribute("data-settling", "");
+    await expect(marker).toHaveAttribute("data-settling", "");
+    await expect(hand).toHaveCSS("opacity", "0");
+    await expect(marker).toHaveCSS("opacity", "0");
+    /*
+     * Not merely "still high", but exactly where it was: the seat has not so
+     * much as started back down, so the slot the card is flying to is still
+     * the slot it was aimed at.
+     */
+    expect(await liftOf(actor.page, seat)).toBeCloseTo(raised, 0);
+
+    // And once they have landed, the seat goes back to where it sits.
+    await expect(other.page.locator(".flight")).toHaveCount(0, { timeout: 4_000 });
+    await expect(hand).toHaveCount(0);
+    await expect(marker).toHaveCount(0);
+    expect(await liftAfterMove(actor.page, seat, raised)).toBeCloseTo(resting, 0);
 
     for (const player of players) await player.close();
   });

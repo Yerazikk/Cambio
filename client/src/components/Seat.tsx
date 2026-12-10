@@ -14,8 +14,20 @@ export type SeatProps = {
   flashFor: (ownerId: PlayerId, slot: number) => Flash | null;
   /** The viewer's own side, so a partner's letter can be told from a rival's. */
   myTeam: TeamId | null;
-  /** Set while this player has a card off the pile in their hand. */
+  /**
+   * Set while this player has a card off the pile in their hand - and while
+   * the place for one they have just played is still being held open. See
+   * `Held` in the store: the seat keeps its shape until the cards it threw
+   * have landed, because a flight is measured against the table as it was
+   * when the card left.
+   */
   holding: boolean;
+  /**
+   * Set for the second half of that: the place is still held, but the card
+   * has been played and is now the one crossing the table, so it is no longer
+   * drawn here.
+   */
+  settling: boolean;
   /** The held card's face, where this viewer is entitled to it. */
   heldCard: Card | null;
   heldFromDiscard: boolean;
@@ -45,6 +57,7 @@ export function Seat({
   flashFor,
   myTeam,
   holding,
+  settling,
   heldCard,
   heldFromDiscard,
 }: SeatProps): React.JSX.Element {
@@ -185,7 +198,17 @@ export function Seat({
           Your own goes to the table's hand instead, so it can be big.
         */}
         {holding && !isYou && (
-          <div className="seat__held" data-testid={`held-${player.name}`}>
+          <div
+            className="seat__held"
+            data-testid={`held-${player.name}`}
+            /*
+             * Kept in place, and kept measurable, while the card it threw is
+             * still crossing the table - but not drawn, because that card is
+             * now in the air. The row it stands in stays open with it, so
+             * nothing in this hand moves under a card in flight.
+             */
+            data-settling={settling ? "" : undefined}
+          >
             <CardFace card={heldCard} anchor={`held:${player.id}`} />
             <span className="seat__heldTag">{heldFromDiscard ? "taken" : "drawn"}</span>
           </div>

@@ -134,6 +134,12 @@ The order matters. Looking at one card and having to commit before seeing the
 other was never the bargain: the whole value of a king is that it gets to
 compare, and comparing means both faces up at the same moment.
 
+**Both cards stay face up until you answer.** Every other peek is a glance on a
+short clock that you have to remember afterwards; a king's look is the input to
+a question it is still being asked, so it has no clock of its own and the two
+cards only go back over once you have swapped or kept them. The turn clock
+still runs, and if that runs out the turn ends and they go down with it.
+
 A king is therefore the one power whose "keep both" is not a decline. Deciding
 *is* the power, so the choice is offered at every table, whatever the host has
 set Powers to below.

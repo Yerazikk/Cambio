@@ -16,7 +16,7 @@ import { SlapBar } from "../components/SlapBar.js";
 import { TableLog } from "../components/TableLog.js";
 import { TurnClock } from "../components/TurnClock.js";
 import { seatRing } from "../seating.js";
-import type { LogLine, PickOne } from "../state/useGame.js";
+import type { Held, LogLine, PickOne } from "../state/useGame.js";
 
 export type TableProps = {
   view: GameView;
@@ -34,6 +34,14 @@ export type TableProps = {
   /** Cards crossing the table, so a move can be watched rather than deduced. */
   flights: Flight[];
   landed: (id: number) => void;
+  /**
+   * The card somebody has picked up, or the place still being held for one
+   * just played. This and not `view.heldBy` is what the seats are drawn from,
+   * so a seat keeps its shape until the cards it threw have landed. What is
+   * *legal* is still read off `view.phase`, which never waits for an
+   * animation.
+   */
+  held: Held | null;
   act: (action: Action) => void;
   slap: (targetId: PlayerId, slot: number) => void;
   /** Press SLAP: claims a place in the queue and stops the table. */
@@ -51,7 +59,7 @@ type SlotState = "idle" | "targetable" | "selected" | "slap";
 
 export function Table(props: TableProps): React.JSX.Element {
   const { view, me, slapArmed, slapPending, slapPulse, keysHeld, dealing, pick, log, act, slap, claimSlap, setPick } = props;
-  const { revealFor, flashFor, pileFlash, flights, landed, onLeave, endGame } = props;
+  const { revealFor, flashFor, pileFlash, flights, landed, held, onLeave, endGame } = props;
 
   /*
    * The two phases where the round is over bar the shouting. In last call
@@ -95,8 +103,9 @@ export function Table(props: TableProps): React.JSX.Element {
   const canDiscardDrawn = myTurn && view.phase === "holdingCard" && !view.heldFromDiscard;
 
   /**
-   * Keyboard is the fast path that makes the race winnable: S arms slapping and
-   * the number keys slap your own cards outright, with no second click.
+   * Keyboard is the fast path that makes the race winnable: S and space arm
+   * slapping, and the number keys slap your own cards outright, with no second
+   * click.
    *
    * Which is exactly why they go quiet while the rule book is open. A player
    * reading about slapping is not making one, and a keystroke there must not
@@ -112,7 +121,14 @@ export function Table(props: TableProps): React.JSX.Element {
         setPick(null);
         return;
       }
-      if (event.key === "s" || event.key === "S") {
+      /*
+       * Space slaps as well as S, because it is the key a hand already resting
+       * on the keyboard is sitting over. It has to be swallowed rather than
+       * just read: left alone it scrolls the page, and it would re-press
+       * whichever button has focus - which, one click of SLAP in, is SLAP.
+       */
+      if (event.key === "s" || event.key === "S" || event.key === " ") {
+        if (event.key === " ") event.preventDefault();
         if (view.slapOpen && !slapping && !iAmQueued) claimSlap();
         return;
       }
@@ -306,9 +322,10 @@ export function Table(props: TableProps): React.JSX.Element {
             revealFor={revealFor}
             flashFor={flashFor}
             myTeam={myTeam}
-            holding={view.heldBy === placement.player.id}
-            heldCard={view.heldBy === placement.player.id ? view.heldCard : null}
-            heldFromDiscard={view.heldFromDiscard}
+            holding={held?.by === placement.player.id}
+            settling={held?.by === placement.player.id && held.settling}
+            heldCard={held?.by === placement.player.id ? held.card : null}
+            heldFromDiscard={held?.fromDiscard ?? false}
           />
         ))}
 
@@ -319,10 +336,17 @@ export function Table(props: TableProps): React.JSX.Element {
           to read at a glance, the way the card you are deciding about should
           be the loudest thing on the screen.
         */}
-        {view.heldBy === me && (
-          <div className="hand" data-testid="held-card">
-            <CardFace card={view.heldCard} anchor={`held:${me}`} />
-            <span className="hand__tag">{view.heldFromDiscard ? "taken" : "drawn"}</span>
+        {held?.by === me && (
+          /*
+           * Still here, and still measurable, for as long as the card it threw
+           * is in the air - but no longer drawn, because that card is now the
+           * one crossing the table. Hiding it rather than unmounting it is
+           * what lets the flight leave from the hand you were actually
+           * looking at instead of from the middle of your four cards.
+           */
+          <div className="hand" data-testid="held-card" data-settling={held.settling ? "" : undefined}>
+            <CardFace card={held.card} anchor={`held:${me}`} />
+            <span className="hand__tag">{held.fromDiscard ? "taken" : "drawn"}</span>
           </div>
         )}
 
@@ -333,7 +357,7 @@ export function Table(props: TableProps): React.JSX.Element {
         <Flights
           flights={flights}
           discardTop={view.discardTop}
-          heldCard={view.heldCard}
+          heldCard={held?.card ?? null}
           onLanded={landed}
         />
 

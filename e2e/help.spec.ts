@@ -59,8 +59,9 @@ test.describe("the rules help", () => {
     await ana!.page.getByTestId("rules-button").click();
     await expect(ana!.page.getByTestId("rules-panel")).toBeVisible();
 
-    // The two keys that would otherwise cost Ana a card mid-sentence.
+    // The keys that would otherwise cost Ana a card mid-sentence.
     await ana!.page.keyboard.press("s");
+    await ana!.page.keyboard.press(" ");
     await ana!.page.keyboard.press("1");
 
     await expect(ana!.slot(0)).not.toHaveClass(/card--slap/);

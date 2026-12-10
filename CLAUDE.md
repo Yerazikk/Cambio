@@ -44,9 +44,19 @@ Render's docs require a **CNAME**, never an A record to its load balancer IP.
 `docs/RULES.md` is the reference. The engine, the in-game help
 (`client/src/components/RulesHelp.tsx`) and the public rules page
 (`client/how-to-play.html`) all have to agree with it, so **change RULES.md
-first and then follow it into the other two.** The public page states the
+first and then follow it into the engine.** The public page states the
 defaults and names the lobby setting wherever a rule can be changed — if you
 change a default in `shared/src/rules.ts`, that page is now wrong.
+
+**Both player-facing copies are mine to change: do not edit
+`client/how-to-play.html` or `client/src/components/RulesHelp.tsx` unless I
+say to.** The page is the live site and the help is the `i` rule book players
+read mid-round; both are wording I want to pick myself. So a rule change that
+lands in RULES.md and the engine is finished work — **say plainly, at the end,
+that the website rules and the in-game help were left alone, and what is now
+out of date in each.** Flagging it is the deliverable; editing it is not. With
+the page the same goes for anything that is only the page: copy, layout, SEO,
+the metadata in its head.
 
 The page is deliberately plain HTML outside the React app, served at
 `/how-to-play` by an explicit route in `server/src/server.ts` (with

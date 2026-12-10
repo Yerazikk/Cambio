@@ -142,6 +142,22 @@ test.describe("slapping", () => {
     for (const player of players) await player.close();
   });
 
+  test("arms from the space bar as well as from S", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    const [ana] = players;
+    await startRound(players);
+
+    // The button says this is here; a hand already on the keyboard is over it.
+    await expect(ana!.page.getByTestId("slap-hint")).toBeVisible();
+
+    await ana!.page.keyboard.press(" ");
+
+    await expect(ana!.page.getByTestId("slap-button")).toHaveText(/pick a card/i);
+    await expect(ana!.slot(0)).toHaveClass(/card--slap/);
+
+    for (const player of players) await player.close();
+  });
+
   test("slaps your own card straight from the number keys", async ({ browser }) => {
     const { players } = await seatTable(browser, ["Ana", "Bo"]);
     const [ana] = players;

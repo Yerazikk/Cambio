@@ -585,10 +585,10 @@ test.describe("the lobby", () => {
 
   test("prints the build in the corner of every screen", async ({ browser }) => {
     const host = await Player.open(browser, "Ana");
-    await expect(host.page.getByTestId("app-version")).toHaveText("v1.0.2");
+    await expect(host.page.getByTestId("app-version")).toHaveText("v1.0.3");
 
     await host.createTable();
-    await expect(host.page.getByTestId("app-version")).toHaveText("v1.0.2");
+    await expect(host.page.getByTestId("app-version")).toHaveText("v1.0.3");
     await host.close();
   });
 

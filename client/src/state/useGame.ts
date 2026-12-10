@@ -22,7 +22,9 @@ import { clearToken, connect, readToken, type ConnectionStatus, type Connection 
  *
  * `expiresAt` of Infinity is a card with no clock on it: the opening study
  * cards, which stay up until the whole table is ready rather than expiring
- * under whoever was slowest to look. See the `study` handling in `game.state`.
+ * under whoever was slowest to look, and the two a king is comparing, which
+ * stay up until it has answered swap-or-keep. Those go down when the phase
+ * holding them ends - see `HOLDS_REVEALS` and the `game.state` handling.
  */
 export type Reveal = { ownerId: PlayerId; slot: number; card: Card; expiresAt: number };
 
@@ -44,6 +46,43 @@ export type LogLine = { id: number; text: string };
  */
 export type PickOne = { ownerId: PlayerId; slot: number } | null;
 
+/**
+ * The card somebody has picked up, and whether the table is still settling
+ * after they played it.
+ *
+ * Picking a card up moves the table: your own seat draws back up the felt to
+ * make room for the hand that comes up in front of you, and an opponent's
+ * seat grows a row to stand their card in. Putting it down puts all of that
+ * back - and the move that puts it down is the same moment a card is thrown
+ * across the table, which is the problem this type exists to solve.
+ *
+ * A flight measures both its ends off the laid-out table, once, as it leaves.
+ * If the seat it is aimed at is on its way back down at that instant, the
+ * flight is measured against a layout that no longer exists by the time it
+ * lands: the card flies to where the slot was and the slot slides out from
+ * under it. Worse, a transitioned property reads as its *old* value at
+ * transition time zero, so the card is aimed at the picked-up layout and then
+ * watches the hand glide away from it.
+ *
+ * So the table does not settle on the state that says the card is gone. It
+ * holds the picked-up layout - seat drawn back, row still standing, both
+ * anchors still where the flight measured them - until the cards in the air
+ * have landed, and only then puts itself back. `settling` is that interval:
+ * the card itself has been played and is hidden, but its place is still held.
+ */
+export type Held = {
+  by: PlayerId;
+  /** The face, where this viewer is entitled to it. */
+  card: Card | null;
+  /** Whether it came off the discard pile, which grants no power. */
+  fromDiscard: boolean;
+  /**
+   * Set once the card has actually been played. The seat keeps the shape it
+   * had while the card was in it; the card is no longer drawn in it.
+   */
+  settling: boolean;
+};
+
 export type GameStore = {
   status: ConnectionStatus;
   view: GameView | null;
@@ -57,6 +96,12 @@ export type GameStore = {
   dealing: boolean;
   /** Cards currently crossing the table, so a move can be watched happening. */
   flights: Flight[];
+  /**
+   * The card somebody is holding, or the place still being held for one that
+   * has just been played. Presentation only - what is legal is still read off
+   * the view's phase.
+   */
+  held: Held | null;
   /** Drop a flight that has landed. */
   landed: (id: number) => void;
   /**
@@ -115,6 +160,18 @@ export type GameStore = {
   pileFlash: (pile: "deck" | "discard") => boolean;
 };
 
+/**
+ * The phases that hold a reveal with no clock on it.
+ *
+ * A card shown with a ttl of zero is not on a timer: it is held by the thing
+ * that is still being decided, and goes down when that is over. Study holds
+ * the cards you were dealt to learn until the last player hits Ready, and a
+ * king's choice holds the two it is comparing until it has answered. A slap
+ * being paid stops the table in the middle of either without ending it - the
+ * reducer puts the phase back afterwards - so it holds them too.
+ */
+const HOLDS_REVEALS: ReadonlySet<Phase> = new Set<Phase>(["study", "powerKingChoice", "slapGiveCard"]);
+
 const TOAST_MS = 3_500;
 /**
  * How long a move stays visible as an animation.
@@ -139,6 +196,16 @@ const LOG_LINES = 5;
  * card of a six-handed table, which goes out last.
  */
 const DEAL_MS = 1_400;
+/**
+ * The longest a seat will hold its picked-up shape waiting for the cards in
+ * the air to land.
+ *
+ * The flights themselves release it, so this never normally fires. It is here
+ * because a seat stuck in the wrong shape would be a seat that is wrong for
+ * the rest of the round, and a layout should not be able to be held hostage
+ * by an animation that never reported back.
+ */
+const SETTLE_MAX_MS = 1_600;
 
 export function useGame(): GameStore {
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
@@ -152,6 +219,11 @@ export function useGame(): GameStore {
   const [log, setLog] = useState<LogLine[]>([]);
   const [dealing, setDealing] = useState(false);
   const [flights, setFlights] = useState<Flight[]>([]);
+  /**
+   * The seat whose picked-up shape is being held while its cards land. Set
+   * only in that interval; who is holding a card for real is read off the view.
+   */
+  const [settling, setSettling] = useState<Held | null>(null);
   const [slapArmed, setSlapArmed] = useState(false);
   const [slapPending, setSlapPending] = useState(false);
   /** When the red the table flashes on a landed slap finishes fading. */
@@ -164,6 +236,13 @@ export function useGame(): GameStore {
   const logId = useRef(0);
   /** The phase we last saw, so a fresh deal can be told from a normal update. */
   const phaseRef = useRef<Phase | null>(null);
+  /**
+   * The card somebody was holding as of the last state we saw, so the moment
+   * it is played can be told from every other update - that is the moment the
+   * seat's shape has to be held rather than let go. It keeps the face too:
+   * the view stops carrying it the instant the card is played.
+   */
+  const heldRef = useRef<Held | null>(null);
   const namesRef = useRef<Map<PlayerId, string>>(new Map());
   /**
    * Who is on which side, for the same reason the names are kept here: the
@@ -270,19 +349,54 @@ export function useGame(): GameStore {
             setFlights([]);
             pending.current = [];
             setLog([]);
+            // Nothing is owed a landing any more, so no seat is holding a
+            // shape for one.
+            setSettling(null);
+            heldRef.current = null;
             // A new hand is on its way out to the seats.
             setDealing(true);
           }
           /*
-           * Study is over, so the cards it held up go down - all at once, on
-           * every screen, the moment the last player hits Ready. That is what
-           * the opening peek is: everybody looking until everybody is done,
-           * rather than each player racing their own four-second timer.
+           * Whatever was holding the unclocked cards up has let go of them, so
+           * they go down - all at once, the moment the phase moves on. That is
+           * what the opening peek is: everybody looking until everybody is
+           * done, rather than each player racing their own four-second timer.
+           * It is also how a king's two cards come back over, once it has
+           * said whether to swap them.
            */
-          if (phaseRef.current === "study" && event.view.phase !== "study") {
-            setReveals((current) => current.filter((r) => Number.isFinite(r.expiresAt)));
+          if (!HOLDS_REVEALS.has(event.view.phase)) {
+            setReveals((current) =>
+              current.some((r) => !Number.isFinite(r.expiresAt))
+                ? current.filter((r) => Number.isFinite(r.expiresAt))
+                : current,
+            );
           }
           phaseRef.current = event.view.phase;
+
+          /*
+           * The card that was in somebody's hand has been played.
+           *
+           * This is the one update that must not be allowed to change the
+           * table's shape, because it is also the update the flights are
+           * measured against: the seat keeps the shape it had while the card
+           * was in it until those cards have landed. See `Held`.
+           */
+          const wasHeld = heldRef.current;
+          heldRef.current =
+            event.view.heldBy === null
+              ? null
+              : {
+                  by: event.view.heldBy,
+                  card: event.view.heldCard,
+                  fromDiscard: event.view.heldFromDiscard,
+                  settling: false,
+                };
+          if (heldRef.current !== null) {
+            // Somebody is holding one for real, which is its own shape.
+            setSettling(null);
+          } else if (wasHeld !== null) {
+            setSettling({ ...wasHeld, settling: true });
+          }
 
           setView((previous) => {
             // A view that arrives out of order would rewind the table.
@@ -439,6 +553,24 @@ export function useGame(): GameStore {
     return () => clearTimeout(timer);
   }, [reveals]);
 
+  /**
+   * Let a seat go back to its own shape, once the cards it threw have landed.
+   *
+   * The flights release it rather than a timer, so the settle happens on the
+   * card arriving however long the trip took - and where there are no flights
+   * at all, which is every table with motion turned off, it releases on the
+   * next render and the layout simply follows the state as it used to.
+   */
+  useEffect(() => {
+    if (settling === null) return;
+    if (flights.length === 0) {
+      setSettling(null);
+      return;
+    }
+    const timer = setTimeout(() => setSettling(null), SETTLE_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [settling, flights.length]);
+
   /** Animations are transient; drop them once they have played out. */
   useEffect(() => {
     if (flashes.length === 0) return;
@@ -531,6 +663,16 @@ export function useGame(): GameStore {
     [piles],
   );
 
+  /*
+   * Somebody holding a card outranks a seat still settling after one: the
+   * view is the truth about the table, and the settle is only the moment
+   * after it that the table has not caught up with yet.
+   */
+  const held = useMemo<Held | null>(() => {
+    if (view?.heldBy == null) return settling;
+    return { by: view.heldBy, card: view.heldCard, fromDiscard: view.heldFromDiscard, settling: false };
+  }, [view?.heldBy, view?.heldCard, view?.heldFromDiscard, settling]);
+
   return useMemo<GameStore>(
     () => ({
       status,
@@ -542,6 +684,7 @@ export function useGame(): GameStore {
       log,
       dealing,
       flights,
+      held,
       landed,
       slapArmed,
       slapPending,
@@ -590,6 +733,7 @@ export function useGame(): GameStore {
       log,
       dealing,
       flights,
+      held,
       landed,
       slapArmed,
       slapPending,

@@ -1432,7 +1432,9 @@ kbd {
  * lying on it: a card in a hand is tipped up off the table towards its owner,
  * and that lean - plus the shadow it throws back onto the felt - is what
  * separates the card someone is deciding about from the four they have put
- * down. The hairline above it says the same thing in two dimensions.
+ * down - and that is enough on its own. There was a hairline over it saying
+ * the same thing flat, and across the table it read as a stray rule floating
+ * above somebody's cards rather than as part of their hand.
  */
 .seat__held {
   display: flex;
@@ -1440,7 +1442,6 @@ kbd {
   align-items: center;
   gap: 0.25rem;
   padding-top: 0.45rem;
-  border-top: 1px solid var(--line-strong);
   transform-style: preserve-3d;
   animation: held-in 320ms var(--ease-back);
 }
@@ -1454,6 +1455,14 @@ kbd {
   transform: rotateX(var(--hold-tilt));
   box-shadow: 0 calc(var(--card-h) * 0.12) calc(var(--card-h) * 0.16) -4px
     color-mix(in srgb, var(--tint-ink) 30%, transparent);
+}
+/*
+ * The same, at somebody else's seat: the row stays standing and keeps its
+ * place in the hand's box, so nothing in their four cards moves while the
+ * card they played is still in the air. It is put away when the card lands.
+ */
+.seat__held[data-settling] {
+  opacity: 0;
 }
 /* Drawn from the deck, or taken off the discard - the two are not the same. */
 .seat__heldTag {
@@ -1509,6 +1518,24 @@ kbd {
   box-shadow:
     0 calc(var(--card-h) * 0.1) calc(var(--card-h) * 0.2) -6px color-mix(in srgb, var(--tint-ink) 38%, transparent),
     0 2px 6px color-mix(in srgb, var(--tint-ink) 12%, transparent);
+}
+/*
+ * The hand, once the card in it has been played.
+ *
+ * It is still here, and still laid out, because the card now crossing the
+ * table was measured from it and the seat behind it is being held back to
+ * match. It is simply not drawn: the card you were holding is the card in the
+ * air, and drawing both would be the same card in two places. Hidden rather
+ * than faded, so the handover happens inside one frame - the big card goes,
+ * the flying one appears in the same place, and the eye reads one card
+ * leaving your hand.
+ *
+ * `opacity` and not `visibility` or `display`, because the flight layer finds
+ * its ends by measuring them: a hand with no box has nothing to measure, and
+ * the card would go back to flying out of the middle of your four.
+ */
+.hand[data-settling] {
+  opacity: 0;
 }
 /*
  * The tag hangs under the card rather than in the flow below it, so the hand
@@ -1696,6 +1723,31 @@ kbd {
   height: 7px;
   border-radius: 50%;
   background: var(--needs);
+}
+
+/*
+ * The keys, said once beside the button and nowhere else.
+ *
+ * Only shown where there is a keyboard to use them - a phone is not told about
+ * a key it has not got - and only while the button is sitting idle, because
+ * once it is armed, queued or flashing, the button is the thing being read and
+ * this would be noise over the top of it. It is also the first thing to go
+ * when the row runs out of room: the buttons are the game, this is a note
+ * about it.
+ */
+.slapbar__hint {
+  margin: 0 0 0 0.7rem;
+  font: 500 12px/16px var(--sans);
+  color: var(--faint);
+  white-space: nowrap;
+}
+.slapbar__hint kbd {
+  font-size: 11px;
+}
+@media (pointer: coarse), (max-width: 620px) {
+  .slapbar__hint {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------- the quiet screens */

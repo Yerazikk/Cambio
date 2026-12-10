@@ -646,6 +646,23 @@ describe("powers", () => {
       expect(result.state.phase).toBe("powerKingChoice");
     });
 
+    /*
+     * A king is still being asked a question when its two cards go up, and
+     * the ordinary peek timer would take the comparison away before the
+     * swap-or-keep buttons had been answered.
+     */
+    it("puts no clock on either face, so they hold until the choice is answered", () => {
+      const once = ok(trigger("S13"), "ana", { a: "kingPick", playerId: "bo", slot: 0 });
+      const result = reduce(once, "ana", { a: "kingPick", playerId: "ana", slot: 1 }, ctx);
+      if (!result.ok) throw new Error(result.message);
+
+      const faces = result.out.flatMap((o) => (o.event.t === "card.revealed" ? [o.event] : []));
+      expect(faces).toHaveLength(2);
+      expect(faces.map((f) => f.ttlMs)).toEqual([0, 0]);
+      // An ordinary peek still has one, so this is the king's own rule.
+      expect(result.state.rules.peekMs).toBeGreaterThan(0);
+    });
+
     it("tells the table which cards were named, but never what they are", () => {
       const once = ok(trigger("S13"), "ana", { a: "kingPick", playerId: "bo", slot: 0 });
       const result = reduce(once, "ana", { a: "kingPick", playerId: "ana", slot: 1 }, ctx);

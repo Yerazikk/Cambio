@@ -5,4 +5,4 @@
  * reports something odd is reporting it against a version, and asking somebody
  * mid-game to go and find one in a devtools console is asking for nothing.
  */
-export const APP_VERSION = "1.0.2";
+export const APP_VERSION = "1.0.3";
