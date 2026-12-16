@@ -1,0 +1,31 @@
+# Cambio
+
+> Cambio is a free online multiplayer card game for 2-8 players, played in the
+> browser with no account and no download. It is also known as Cabo, Pablo and
+> Cactus. The lowest hand wins, and the catch is that you do not know your own
+> cards: you study two of them before play starts and must remember them from
+> there. Rounds take a few minutes.
+
+One person creates a table and shares the four-letter code; everyone else types
+it in. Tables can be played solo or in teams, with one to four packs and a
+handful of house rules the host sets before the deal.
+
+The rules are not restated here on purpose. There is one rule book, it is the
+page below, and a second copy of it would be a second copy to keep true.
+
+## Pages
+
+- [Play Cambio](https://onlinecambio.com/): the game itself. Create a table or
+  join one with a code. Nothing to install, no sign-up.
+- [How to play Cambio](https://onlinecambio.com/how-to-play): the full rules -
+  scoring, the card powers, slapping, calling Cambio, teams and the lobby
+  settings. Plain HTML, readable without JavaScript.
+
+## Notes
+
+- There is no public API, no login and nothing to buy.
+- A table lives at a four-letter code for as long as it is being played and
+  then stops existing, so no URL under the site root is a page worth linking
+  to - the two above are the whole site.
+- The game talks to its server over a WebSocket at
+  `wss://socket.onlinecambio.com/ws`. That host serves no pages.

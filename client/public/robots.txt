@@ -5,4 +5,34 @@ Allow: /
 Disallow: /ws
 Disallow: /health
 
+# The crawlers behind the answer engines, said out loud.
+#
+# They are already covered by the group above - this says nothing it does not
+# say - and it is here because two of these tokens exist only to be refused.
+# Google-Extended and Applebot-Extended are opt-out switches: they are not
+# crawlers, they decide whether what Googlebot and Applebot already fetched may
+# be used to answer a question. Naming them with an Allow is the only way the
+# file states which way this site wants that switch, and a reader of the file -
+# human or otherwise - can see the answer rather than infer it from a silence.
+#
+# A crawler obeys the most specific group that names it and no other, so the
+# two lines about the socket are repeated here rather than inherited.
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: CCBot
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: Bytespider
+Allow: /
+Disallow: /ws
+Disallow: /health
+
 Sitemap: https://onlinecambio.com/sitemap.xml
