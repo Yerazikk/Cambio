@@ -41,7 +41,8 @@ export function Home({ onCreate, onJoin, disabled }: HomeProps): React.JSX.Eleme
 
       <h1 className="home__title">Cambio</h1>
       <p className="home__tagline">
-        End the round with the fewest points
+        A fast-paced card game that combines memory, strategy, and quick reflexes. Swap cards, slap
+        matches, and outsmart your friends to finish with the lowest score.
       </p>
       <hr className="home__rule" />
 
