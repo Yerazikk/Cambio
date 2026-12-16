@@ -48,6 +48,38 @@ export type SeatProps = {
  * Your own drawn card is the exception, and does not appear here at all; it
  * is held in front of you by the table itself, big enough to read.
  */
+/**
+ * The shape of a hand, as the numbers a flowed layout needs: how many columns
+ * it spans, which column is its left edge, and - for each of the two ways a
+ * phone lays a hand out - the fraction of the room it is given that one card
+ * plus its gap may take.
+ *
+ * A hand grows sideways in columns of two and the first column never moves,
+ * so a hand of five is three columns wide and a hand of nine starts a column
+ * to the left of where it began. See `handPlace`. A phone held on its side
+ * has height for one row rather than two and lays the same cards out flat,
+ * which is the second fraction: the same sum over slots instead of columns.
+ */
+function handShape(slots: number): {
+  cols: number;
+  first: number;
+  unit: number;
+  flat: number;
+} {
+  if (slots === 0) return { cols: 1, first: 0, unit: 1, flat: 1 };
+  let first = 0;
+  let last = 0;
+  for (let slot = 0; slot < slots; slot++) {
+    const { col } = handPlace(slot);
+    if (col < first) first = col;
+    if (col > last) last = col;
+  }
+  const cols = last - first + 1;
+  /* The gap between two cards is 0.22 of one - see `--hand-gap`. */
+  const share = (across: number): number => Math.round((1 / (across + 0.22 * (across - 1))) * 1e4) / 1e4;
+  return { cols, first, unit: share(cols), flat: share(slots) };
+}
+
 export function Seat({
   placement,
   isTurn,
@@ -79,6 +111,8 @@ export function Seat({
    * whatever the hand has grown to, because a hand grows sideways out of its
    * own box rather than pushing the seat about.
    */
+  const span = handShape(player.slots.length);
+
   const style = {
     left: `${placement.x}%`,
     top: `${placement.y}%`,
@@ -87,6 +121,23 @@ export function Seat({
     "--seat-held": holding && !isYou ? 1 : 0,
     "--deal-x": `${placement.inX * 46}px`,
     "--deal-y": `${placement.inY * 46}px`,
+    /*
+     * How wide this hand actually is, which the round table does not need and
+     * a phone cannot do without. On the felt a hand grows out of its own box
+     * and the room round it absorbs that; in a row of seats there is no room
+     * round it, so the layout has to know how many columns this player is
+     * holding and which one is on the left.
+     *
+     * `--hand-unit` and `--hand-flat` are the two that need arithmetic: the
+     * share of the space a hand is given that one card may take, gaps
+     * included, laid out in two rows and in one. CSS cannot divide by a
+     * variable, so the division is done here and multiplied there.
+     */
+    "--hand-cols": span.cols,
+    "--hand-col0": span.first,
+    "--hand-unit": span.unit,
+    "--hand-slots": player.slots.length,
+    "--hand-flat": span.flat,
   } as React.CSSProperties;
 
   return (

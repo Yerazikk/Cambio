@@ -29,13 +29,24 @@ body {
   /* The ground: a ramp with the light coming up off the bottom edge. */
   background-image: var(--gl-page);
   background-attachment: fixed;
+  /*
+   * The small viewport, not the large one. `100vh` on a phone is the window
+   * the browser would have if its toolbars retracted, which is taller than
+   * the window the player is actually looking at - so a page built to it
+   * starts a scroll's worth too long and puts its own last row under the
+   * address bar. `svh` is the height that is always really there. The `vh`
+   * line above it is the fallback for a browser that has not got `svh`.
+   */
   min-height: 100vh;
+  min-height: 100svh;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 .app {
+  /* The visible window, for the reason given on `body` above. */
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   /*
@@ -3294,7 +3305,30 @@ kbd {
   }
 }
 
-@media (max-height: 760px) {
+/*
+ * A short window on a machine with a pointer - a laptop with a dock and two
+ * toolbars, a half-height browser window. The ring is kept and the cards come
+ * down to fit it.
+ *
+ * It is deliberately fenced off from phones by width, and the fence is the
+ * whole point of it. A phone in landscape is short enough to come through
+ * here as well, and is welcome to: the block below is written later and wins
+ * wherever the two meet. This
+ * used to be a bare `max-height: 760px`, and 760 is a number a phone lands
+ * either side of depending on nothing but which browser is holding it: the
+ * same handset reports a taller window in one browser than in another, because
+ * each one keeps a different amount of the screen for its own toolbars. Every
+ * card on the table is sized off a `clamp()` whose floor is the whole answer
+ * at phone widths - the viewport terms inside it are far below it - so
+ * crossing this line did not shade the cards smaller, it halved them: 48px one
+ * side, 24px the other. Chrome sat above the line and Brave below it, on the
+ * same phone, and the cards came out twice the size in one.
+ *
+ * Phones do not come through here at all any more. They get a layout measured
+ * off the window they actually have, which is the only thing that is the same
+ * in every browser.
+ */
+@media (min-width: 641px) and (max-height: 760px) {
   .table {
     --card-w: clamp(24px, min(3.6vw, 4.8vh), 44px);
   }
@@ -3382,6 +3416,45 @@ kbd {
     min-width: 34px;
     padding: 0 9px;
   }
+  /*
+   * The quiet screens, tightened up.
+   *
+   * Everything on them is the same and in the same order; there is simply
+   * less air between the parts. A phone is a tall thin window and the whole
+   * of this one - the fan, the name of the game, what it is, and the two
+   * fields that get you into a round - is worth having on screen at once,
+   * rather than putting the join code below the fold on the screen somebody
+   * has been given a code for.
+   */
+  .home,
+  .lobby,
+  .over {
+    padding-block: clamp(0.9rem, 3vh, 2rem);
+  }
+  .fan {
+    --card-w: 54px;
+    --card-h: 76px;
+    height: 82px;
+    margin-bottom: 1rem;
+  }
+  .home__tagline {
+    font-size: 14px;
+    line-height: 20px;
+    margin-top: 0.65rem;
+    /* Two sentences over four lines read better with the breaks evened out. */
+    text-wrap: pretty;
+  }
+  .home__rule {
+    margin-top: 1rem;
+  }
+  .home__form {
+    margin-top: 1rem;
+    gap: 0.85rem;
+  }
+  .home__rules {
+    margin-top: 1.1rem;
+  }
+
   /* On a phone the panel is the screen, so it stops pretending to be a corner. */
   .app {
     --corner: 0.7rem;
@@ -3389,6 +3462,584 @@ kbd {
   .help__panel {
     max-height: calc(100vh - 4.5rem);
     border-radius: 40px;
+  }
+}
+
+/* ------------------------------------------------------------ the phone */
+
+/*
+ * The table on a phone, which is a different table.
+ *
+ * Everything above this point draws a round table seen from above, and that
+ * drawing is the right one on anything with room for it: the ring says who
+ * plays after whom, the felt gives the cards something to lie on, and a hand
+ * turned to face its owner is the whole reason the geometry is worth having.
+ * None of it survives contact with a screen 390 points wide. A ring on a phone
+ * is four hands in the corners of a rectangle with nothing in them, and the
+ * cards get small enough to pay for the emptiness - nineteen points across at
+ * eight players, which is smaller than the finger tapping it.
+ *
+ * So here the table is unrolled into three bands: everyone else across the
+ * top, the two piles through the middle, and your own hand along the bottom at
+ * whatever size the space left over will carry. The felt itself is taken away
+ * - it is a picture of a surface, and a phone has no room to spend on
+ * pictures. Nothing scrolls and nothing is cut off, because every band is
+ * measured off the window rather than guessed at with a breakpoint.
+ *
+ * Three things make that work:
+ *
+ * 1. `svh`, and not `vh`. `vh` is the window a browser *would* have with its
+ *    toolbars out of the way; `svh` is the one it has now. Sizing to `vh` is
+ *    what puts a row of controls under the address bar.
+ * 2. The height is spent, not tested. `--felt-h` is the real room between the
+ *    two bars, and every card size on this screen is a share of it worked out
+ *    by arithmetic - so two browsers that keep different amounts of the screen
+ *    for themselves get the same table, a few per cent apart, rather than one
+ *    of them falling off a breakpoint. That cliff is what made the same phone
+ *    deal twice the cards in Chrome that it dealt in Brave; see the laptop
+ *    block above.
+ * 3. The bands are a grid, so the slack lands in one known place. The middle
+ *    row takes it; your own hand is pinned to the bottom whatever happens.
+ *
+ * `--seat-order` already numbers the seats round the ring from you, so the
+ * row across the top is in turn order for free: your left-hand neighbour
+ * really is the player who goes next.
+ */
+@media (max-width: 640px), (max-height: 520px) and (pointer: coarse) {
+  /*
+   * Which unit the height is counted in. It has to be laundered through a
+   * variable because a custom property cannot be given a fallback the way a
+   * real property can - an unknown unit inside `calc()` fails late, by which
+   * time the earlier declaration is long gone - so the support test is made
+   * once, here, and every length below is built out of the answer.
+   */
+  .table {
+    --vh-unit: 1vh;
+  }
+  @supports (height: 1svh) {
+    .table {
+      --vh-unit: 1svh;
+    }
+  }
+
+  .table {
+    /*
+     * The two bands of furniture, pinned rather than left to their contents.
+     * It is what makes the room between them a number this stylesheet can do
+     * arithmetic with, and a bar that cannot grow is also a bar that cannot
+     * push the controls off the bottom of the screen.
+     */
+    --bar-h: 34px;
+    --ctl-h: 52px;
+    --band-gap: 6px;
+    /* The name plate over each hand: one line of 11px type and its chips. */
+    --head-h: 20px;
+
+    /*
+     * The felt, in real pixels. The 24 is the rest of this element - its own
+     * padding, the two gaps and the two hairlines - rounded up, so the figure
+     * is a little under the truth rather than a little over: the bands are
+     * laid out inside it, and the one failure worth engineering against is
+     * their spilling past the controls.
+     */
+    --felt-h: calc(100 * var(--vh-unit) - var(--bar-h) - var(--ctl-h) - 24px);
+    --felt-w: calc(100vw - 24px);
+
+    /*
+     * How the top band is laid out, per table size: the share of the width
+     * one seat gets, gaps already taken out of it, and how many rows that
+     * comes to once they have all wrapped. Two rows is the most, and only the
+     * three fullest tables need one - a third would cost more height than the
+     * cards it bought back are worth.
+     */
+    --cell-frac: 1;
+    --opp-rows: 1;
+
+    /*
+     * The ceiling on somebody else's cards, as a share of the height. Without
+     * it a head-to-head table would hand its one opponent the whole width and
+     * draw their four cards bigger than yours. With two rows of seats to pay
+     * for it comes down accordingly.
+     */
+    --opp-cap-frac: 0.075;
+
+    /*
+     * The three bands, in order, each one a length rather than a guess.
+     *
+     * The top band is sized for a four-card hand - two columns, so one card
+     * and its share of the gap is 0.4505 of the width - because that is the
+     * hand every seat starts with; a player holding more gets narrower
+     * cards and a shorter band, never a taller one, so this stands as the
+     * ceiling. 3.06 is what a hand of two rows costs in card widths: two card
+     * heights at 1.42 apiece, plus the 0.22 gap between the rows. The 2px
+     * beside `--head-h` is the gap between a name plate and the hand under
+     * it; the 24 under the piles is their caption and its gap. Every one of
+     * these is rounded the generous way, because the slack goes to the middle
+     * row and a shortfall would come out of the bottom of your own hand.
+     *
+     * What is left after the other two is your own, and it is spent rather
+     * than capped: this is the hand being played, on the screen it is hardest
+     * to play on.
+     */
+    --opp-w: min(calc(var(--felt-w) * var(--cell-frac) * 0.4505), calc(var(--felt-h) * var(--opp-cap-frac)));
+    --opp-block: calc(
+      var(--opp-rows) * (var(--head-h) + 2px + 3.06 * var(--opp-w)) + (var(--opp-rows) - 1) * var(--band-gap)
+    );
+    --pile-w: min(calc(var(--felt-w) * 0.13), calc(var(--felt-h) * 0.07));
+    /* A pile card is drawn large - 1.27 - and carries a caption under it. */
+    --piles-block: calc(var(--pile-w) * 1.81 + 24px);
+    --mine-h: calc(var(--felt-h) - var(--opp-block) - var(--piles-block) - 2 * var(--band-gap));
+    --mine-w: calc((var(--mine-h) - var(--head-h) - 2px) / 3.06);
+
+    gap: 4px;
+    padding-block: 0.3rem 0.35rem;
+    padding-inline: 10px;
+  }
+
+  .table[data-players="3"] {
+    --cell-frac: 0.49;
+  }
+  .table[data-players="4"] {
+    --cell-frac: 0.316;
+  }
+  .table[data-players="5"] {
+    --cell-frac: 0.234;
+  }
+  .table[data-players="6"],
+  .table[data-players="7"] {
+    --cell-frac: 0.316;
+    --opp-rows: 2;
+    --opp-cap-frac: 0.05;
+  }
+  .table[data-players="8"] {
+    --cell-frac: 0.234;
+    --opp-rows: 2;
+    --opp-cap-frac: 0.05;
+  }
+
+  /* --- the two bars -------------------------------------------------- */
+
+  /*
+   * Both are pinned to the heights the arithmetic above was done with, and
+   * both keep their one line. `box-sizing` is global, so the padding and the
+   * hairline are inside the figure.
+   */
+  .table__bar {
+    height: var(--bar-h);
+    flex: none;
+    gap: 0.4rem;
+    padding-bottom: 0;
+  }
+  .table__bar .button--small {
+    min-height: 26px;
+    padding: 0.2rem 0.65rem;
+    font-size: 12px;
+  }
+  .table__code {
+    padding: 0.22rem 0.5rem;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+  .table__controls {
+    height: var(--ctl-h);
+    flex: none;
+    padding-top: 0.3rem;
+  }
+  /*
+   * The one control that is a race. It keeps a finger's worth of height and
+   * gives up width instead, and the rest of the row gives up width first.
+   */
+  .slapbar__button {
+    min-height: 44px;
+    min-width: 5.5rem;
+    padding: 0.5rem 1rem;
+  }
+  .table__buttons .button {
+    min-height: 44px;
+  }
+
+  /* --- the felt, which is no longer a felt ---------------------------- */
+
+  /*
+   * The surface and the pool of shade under the piles are both drawings of a
+   * table, and this screen has no room for a drawing of anything. What is
+   * left is the three bands and the cards in them.
+   */
+  .felt__surface,
+  .felt__middle::before,
+  .tablelog {
+    display: none;
+  }
+
+  .felt {
+    min-height: 0;
+    /*
+     * The bands cannot push the controls off the screen: the felt takes the
+     * room between the two bars and no more, and anything that does not fit
+     * inside it is cut off there rather than passed on. It should never come
+     * to that - `--felt-h` is deliberately a few pixels short of the truth -
+     * but the failure it guards against is the one this whole section exists
+     * to fix.
+     */
+    overflow: hidden;
+    /*
+     * Three bands as three flex lines - seats, piles, your own hand - and the
+     * seats wrap into a second line where a table is full enough to need one.
+     * Wrapping rather than a column count is what centres a ragged last row:
+     * seven opponents go four and three, and the three sit under the middle
+     * of the four rather than against the left edge.
+     *
+     * `space-between` is where the arithmetic's leftovers go. There are only
+     * a few pixels of them - every figure above is rounded the generous way -
+     * and they end up as air between the bands, which leaves your own hand
+     * sitting exactly on the bottom edge whatever the table size.
+     */
+    display: flex;
+    flex-wrap: wrap;
+    align-content: space-between;
+    justify-content: center;
+    align-items: center;
+    gap: var(--band-gap);
+  }
+
+  /*
+   * A seat stops being a place on a ring and becomes a cell in a row. The
+   * inline `left`/`top` the ring hands it are still there and are simply inert
+   * under `position: static`, so the two layouts can disagree without the
+   * geometry in `seating.ts` having to know which one is on screen.
+   *
+   * The order is the ring's, though: `--seat-order` counts round from you, so
+   * the first cell is the player who plays after you and the row reads the way
+   * the turn does.
+   */
+  .seat,
+  .seat--bottom,
+  .seat--top,
+  .seat--you.seat--holding {
+    position: static;
+    transform: none;
+  }
+  .seat {
+    order: calc(var(--seat-order, 0) + 1);
+    /* One seat's share of the row, gaps already paid for. */
+    flex: 0 0 calc(100% * var(--cell-frac));
+    min-width: 0;
+    padding: 0;
+    gap: 2px;
+  }
+  .felt__middle {
+    order: 50;
+    flex: 0 0 100%;
+    position: static;
+    transform: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .seat--you {
+    order: 99;
+    flex: 0 0 100%;
+  }
+
+  /*
+   * No turn, either: a hand in a row is read by the person holding the phone
+   * and nobody else, so there is nobody to turn it towards. Dropping the
+   * rotation also drops the square footprint that existed to survive one -
+   * which on a ring was the price of the turn and in a row is dead space.
+   */
+  .seat__play {
+    width: auto;
+    height: auto;
+    transform: none;
+    position: relative;
+  }
+
+  /*
+   * The hand, at its true width. On the felt a hand grows out of its own box
+   * and the table absorbs it; in a row there is nothing to absorb it, so the
+   * box is as many columns wide as the player is actually holding and the
+   * cards are measured from the leftmost one rather than from column zero.
+   */
+  .seat__cards {
+    width: calc(var(--hand-cols, 2) * (var(--card-w) + var(--hand-gap)) - var(--hand-gap));
+  }
+  .seat__cards > .card {
+    left: calc((var(--col, 0) - var(--hand-col0, 0)) * (var(--card-w) + var(--hand-gap)));
+  }
+
+  /* The name plate, down to the one line the arithmetic paid for. */
+  .seat__head {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    height: var(--head-h);
+  }
+  .seat__name {
+    font: 500 11px/14px var(--sans);
+    min-width: 0;
+  }
+  .seat .chip {
+    height: 15px;
+    padding: 0 5px;
+    gap: 3px;
+    font-size: 10px;
+    line-height: 13px;
+  }
+  .seat--turn .seat__name::before {
+    width: 5px;
+    height: 5px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--active) 20%, transparent);
+  }
+  .seat__score {
+    font-size: 13px;
+  }
+
+  /* --- how big everything is ------------------------------------------ */
+
+  /*
+   * Your own hand gets the band that is left over, or as much of it as the
+   * width will take - a hand that has grown to three or four columns is
+   * stopped by the sides of the screen before the height runs out. Both
+   * halves of that come off `--hand-unit`, which is the seat's own share per
+   * column.
+   */
+  .seat--you {
+    --card-w: min(calc(var(--felt-w) * var(--hand-unit, 0.4505)), var(--mine-w));
+    --card-h: calc(var(--card-w) * 1.42);
+  }
+  /* Everyone else: a cell's width, with the ceiling from above over it. */
+  .seat:not(.seat--you) {
+    --seat-card-w: min(
+      calc(var(--felt-w) * var(--cell-frac) * var(--hand-unit, 0.4505)),
+      calc(var(--felt-h) * var(--opp-cap-frac))
+    );
+    --card-w: var(--seat-card-w);
+    --card-h: calc(var(--card-w) * 1.42);
+  }
+  .piles {
+    --card-w: var(--pile-w);
+    --card-h: calc(var(--card-w) * 1.42);
+    gap: calc(var(--card-w) * 0.55);
+  }
+  .pile {
+    gap: 0.2rem;
+  }
+  .pile__label {
+    font-size: 11px;
+    line-height: 14px;
+  }
+  /*
+   * A card in the air is between two hands of different sizes, so it flies at
+   * the size of the pile it came off or is going to - the one card size on
+   * this screen that belongs to the middle of the table rather than to a seat.
+   */
+  .flights {
+    --card-w: var(--pile-w);
+    --card-h: calc(var(--card-w) * 1.42);
+  }
+
+  /*
+   * The number on your own cards, which is also the key that slaps them. The
+   * cards it is printed on are several times the size they are on a laptop,
+   * so the tag comes up with them.
+   */
+  .seat--you .card__tag {
+    right: 3px;
+    bottom: 3px;
+    min-width: 17px;
+    height: 17px;
+    font-size: 0.68rem;
+  }
+
+  /*
+   * The card you have picked up, at the size of the cards it is deciding
+   * between, directly above them. It is drawn over the middle band rather
+   * than given a band of its own: nothing in the middle is clickable while
+   * you are holding a card, and the row of controls carries the one choice
+   * that does not involve your own hand.
+   */
+  .hand {
+    /*
+     * A shade under the cards it is being weighed against, and standing on
+     * the top edge of them: the bottom of this card is the top of your own
+     * hand, so the two are read together and nothing of yours is covered.
+     * What it does cover is the middle of the table, which is the right thing
+     * to lose - while you are holding a card the piles are not a move, and
+     * the one thing you can still do with them is on a button in the row
+     * below.
+     */
+    --card-w: calc(var(--mine-w) * 0.86);
+    --card-h: calc(var(--card-w) * 1.42);
+    bottom: calc(var(--mine-h) + var(--band-gap));
+    z-index: 25;
+  }
+  /* Above the card rather than below it, where your own name plate is. */
+  .hand__tag {
+    top: auto;
+    bottom: 100%;
+    margin-top: 0;
+    margin-bottom: 0.15rem;
+    font-size: 11px;
+  }
+
+  /*
+   * Somebody else's, hung below their hand rather than standing under it.
+   * Only one player holds a card at a time and only for a few seconds, and
+   * taking it out of the flow is what stops those few seconds from resizing
+   * every hand on the screen - a reflow mid-move would move the ends of a
+   * flight that has already been measured.
+   */
+  .seat__held {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding-top: 0.2rem;
+    z-index: 3;
+    /*
+     * Smaller than the hand it came out of, and deaf to the pointer. On a
+     * full table it hangs over the row below for the second or two it exists,
+     * and a card that cannot be clicked cannot take a slap off the one it is
+     * covering - the tap goes through it to the card underneath.
+     */
+    --card-w: calc(var(--seat-card-w) * 0.75);
+    --card-h: calc(var(--card-w) * 1.42);
+    pointer-events: none;
+  }
+  .seat__heldTag {
+    font-size: 10px;
+    line-height: 12px;
+  }
+
+  /*
+   * The build number stands down for the table, and only for the table.
+   *
+   * It is pinned above the rule book's pip, which on a phone is a line of
+   * type lying across the bottom row of your own hand - and your own hand is
+   * the one thing on this screen that has to be read at a glance. It is still
+   * on every other screen the player can reach from here, which is where
+   * somebody reporting a problem would be standing anyway.
+   */
+  .app:has(.table__controls) .version {
+    display: none;
+  }
+}
+
+
+/*
+ * The same phone, turned on its side.
+ *
+ * Landscape is not a wider portrait, it is a shorter one: a handset on its
+ * side leaves something like 290 points of height once the browser has taken
+ * its share, and three bands of two-row hands will not go into that at any
+ * size worth tapping - the stack above gets down to twelve points a card and
+ * stops being a game.
+ *
+ * So two things change, and only two. Every hand lies flat, in one row
+ * instead of two, which halves what a hand costs in height; and the piles
+ * move down beside your own hand instead of taking a band to themselves,
+ * which leaves the height to be split two ways instead of three. There is
+ * width going spare to pay for both. Everything else - the sizes, the order,
+ * the band the drawn card hangs in - is the portrait layout with different
+ * numbers in it.
+ *
+ * A hand laid flat is still the hand the player memorised: the cards keep
+ * their order and their numbers, and nothing is re-dealt. It reads along
+ * instead of down, which is the one thing a sideways screen is good at.
+ */
+@media (max-height: 520px) and (pointer: coarse) and (orientation: landscape) {
+  .table {
+    /*
+     * One row of seats and one row of cards in each of them, so a hand costs
+     * 1.42 card widths of height rather than 3.06 - see the portrait block
+     * for where those two numbers come from.
+     */
+    --opp-rows: 1;
+    --opp-cap-frac: 0.16;
+    --opp-w: min(calc(var(--felt-w) * var(--cell-frac) * 0.2146), calc(var(--felt-h) * var(--opp-cap-frac)));
+    --opp-block: calc(var(--head-h) + 2px + 1.42 * var(--opp-w));
+
+    /*
+     * What is left is one band holding both the piles and your own hand, so
+     * they are sized against the same figure rather than against each other.
+     */
+    --mine-h: calc(var(--felt-h) - var(--opp-block) - var(--band-gap));
+    --mine-w: calc((var(--mine-h) - var(--head-h) - 2px) / 1.42);
+    --pile-w: min(calc(var(--felt-w) * 0.1), calc((var(--mine-h) - 24px) / 1.81));
+  }
+
+  /*
+   * Every seat in the one row, so the share of the width is simply a share
+   * per opponent. 0.2146 above is the matching figure for four cards laid
+   * flat, the same way 0.4505 is the figure for four in two columns.
+   */
+  .table[data-players="3"] {
+    --cell-frac: 0.49;
+  }
+  .table[data-players="4"] {
+    --cell-frac: 0.325;
+  }
+  .table[data-players="5"] {
+    --cell-frac: 0.243;
+  }
+  /*
+   * The three fullest tables carry a second row of seats in portrait, and
+   * both of the numbers that pay for it have to be put back here - they are
+   * set per table size up there, which outranks anything said about `.table`
+   * alone down here. A row of cards lying flat is cheap enough in height that
+   * even eight seats go in one row.
+   */
+  .table[data-players="6"] {
+    --cell-frac: 0.193;
+    --opp-rows: 1;
+    --opp-cap-frac: 0.16;
+  }
+  .table[data-players="7"] {
+    --cell-frac: 0.16;
+    --opp-rows: 1;
+    --opp-cap-frac: 0.16;
+  }
+  .table[data-players="8"] {
+    --cell-frac: 0.136;
+    --opp-rows: 1;
+    --opp-cap-frac: 0.16;
+  }
+
+  /* Both of these come off the flat share rather than the two-column one. */
+  .seat--you {
+    --card-w: min(calc(var(--felt-w) * var(--hand-flat, 0.2146)), var(--mine-w));
+    --card-h: calc(var(--card-w) * 1.42);
+  }
+  .seat:not(.seat--you) {
+    --seat-card-w: min(
+      calc(var(--felt-w) * var(--cell-frac) * var(--hand-flat, 0.2146)),
+      calc(var(--felt-h) * var(--opp-cap-frac))
+    );
+    --card-w: var(--seat-card-w);
+    --card-h: calc(var(--card-w) * 1.42);
+  }
+
+  /*
+   * The hand itself, flattened. Each card already knows its place in the deal
+   * order - it is what the deal animation queues on - so laying the row out
+   * is that number and nothing else, and a hole keeps its place in it.
+   */
+  .seat__cards {
+    width: calc(var(--hand-slots, 4) * (var(--card-w) + var(--hand-gap)) - var(--hand-gap));
+    height: var(--card-h);
+  }
+  .seat__cards > .card {
+    top: 0;
+    left: calc(var(--slot-i, 0) * (var(--card-w) + var(--hand-gap)));
+  }
+
+  /* The piles stand in the bottom band, to the left of your own hand. */
+  .felt__middle {
+    order: 98;
+    flex: 0 0 auto;
+  }
+  .seat--you {
+    flex: 0 0 auto;
   }
 }
 
