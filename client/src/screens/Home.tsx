@@ -72,16 +72,6 @@ export function Home({ onCreate, onJoin, disabled }: HomeProps): React.JSX.Eleme
           />
         </label>
 
-        {/*
-          What makes the terms an agreement rather than a page nobody saw: it
-          says what pressing a button means, and it is read before either
-          button is reached. Keep it above both, and keep the links underlined.
-        */}
-        <p className="home__legal" data-testid="legal-notice">
-          By creating or joining a table, you confirm you are at least 13 and agree to the{" "}
-          <a href="/terms">Terms of use</a>. See also the <a href="/privacy">Privacy policy</a>.
-        </p>
-
         <div className="home__actions">
           <button
             type="button"
@@ -124,6 +114,11 @@ export function Home({ onCreate, onJoin, disabled }: HomeProps): React.JSX.Eleme
       <a className="home__rules" href="/how-to-play">
         New to Cambio? Read the rules &rarr;
       </a>
+
+      {/* Quiet, but on the same screen as the buttons: this is the agreement. */}
+      <p className="home__legal" data-testid="legal-notice">
+        By playing, you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+      </p>
     </main>
   );
 }

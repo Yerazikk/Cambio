@@ -65,6 +65,16 @@ a second Vite entry; keep its content in the HTML rather than moving it into a
 component, because being readable without running JavaScript is the whole
 point of it.
 
+## The legal pages
+
+`client/terms.html` and `client/privacy.html`. Keep them short and plain, in
+the ordinary style of other small game sites, with a TL;DR at the top of each.
+The agreement notice stays small, at the bottom of the home screen.
+
+**To do:** my developer name was taken off both pages on purpose. Add it back,
+with a link, once my own website is finished. A contact email is still needed
+too; until then the only contact is GitHub issues.
+
 ## Things that bite
 
 **The client is told where its socket is, and exactly one build sets it.**

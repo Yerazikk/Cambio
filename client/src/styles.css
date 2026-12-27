@@ -1863,14 +1863,13 @@ kbd {
 }
 
 /*
- * What creating or joining a table agrees to, above both buttons. Smaller than
- * the form but in the full text colour with its links underlined: a notice in
- * faint grey is one a court can say nobody was shown.
+ * What playing agrees to, last on the screen and small. The links stay
+ * underlined so it still reads as something you can open.
  */
 .home__legal {
-  margin: 0;
-  font: 400 13px/19px var(--sans);
-  color: var(--text);
+  margin: 0.9rem 0 0;
+  font: 400 12px/18px var(--sans);
+  color: var(--muted);
 }
 .home__legal a {
   color: inherit;
