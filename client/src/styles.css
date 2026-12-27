@@ -59,13 +59,6 @@ body {
   --corner: 1.1rem;
   --pip: 42px;
   --pip-gap: 0.55rem;
-  /*
-   * The lights are smaller than the other two, because they are the only pip
-   * that shares a line with something. The table's top bar runs under them and
-   * closes with a hairline, and a 42 pip crosses it; 32 is the height of the
-   * small buttons in that bar, so it sits in the row rather than on top of it.
-   */
-  --pip-sm: 32px;
 }
 
 /* One Light title to a screen, at 32 and above; everything smaller is 500. */
@@ -1037,13 +1030,6 @@ kbd {
   flex-wrap: nowrap;
   min-width: 0;
   padding-bottom: 0.5rem;
-  /*
-   * The lights sit fixed in this corner, so Leave stops a pip short of the
-   * edge rather than disappearing under one. The rule stays on the bar rather
-   * than on the page, because the bar is the only row on any screen that
-   * reaches this far right.
-   */
-  padding-right: calc(var(--pip) + var(--pip-gap));
   border-bottom: 1px solid var(--line);
 }
 /*
@@ -1617,12 +1603,12 @@ kbd {
   border-top: 1px solid var(--line);
   padding-top: 0.6rem;
   /*
-   * The rule book's mark is fixed to the bottom-right corner of the window,
-   * and this row runs along the bottom of the table - so the row leaves it a
-   * gutter rather than putting a button underneath it. Nothing here is ever
-   * worth losing a click to.
+   * The rule book and the lights are fixed to the bottom-right corner of the
+   * window, and this row runs along the bottom of the table - so the row
+   * leaves them a gutter rather than putting a button underneath. Nothing
+   * here is ever worth losing a click to.
    */
-  padding-right: calc(42px + 1rem);
+  padding-right: calc(2 * var(--pip) + var(--pip-gap) + 1rem);
 }
 .table__buttons {
   display: flex;
@@ -2889,24 +2875,13 @@ kbd {
 /* ----------------------------------------------------------------- corners */
 
 /*
- * The corners, where the furniture lives.
+ * The corner, where the furniture lives.
  *
- * Three things stand in them and none of them is part of the game: the rule
- * book's pip in the bottom-right corner, the build number beside it, and the
- * lights on their own in the top-right. They are laid out from one inset and
- * one pip width - set on `.app` and narrowed once, for a phone - so each one
- * counts pips from the edge rather than carrying a number of its own.
- *
- * Why the lights are not down there with the other two: the bottom corner is
- * the easiest place on the screen to hit, and the two things that want it are
- * the rule book, which is wanted mid-round, and the build number, which is
- * wanted when something has gone wrong. The lights are wanted once an evening,
- * when a player sits down - and that is the one moment they are not reaching
- * into the bottom of the screen for anything else. The far corner is where a
- * screen's settings live everywhere else, so it is where a hand goes looking.
- *
- * The top-right is empty on every screen but the table, whose bar ends short
- * of the pip rather than running under it - see `.table__bar` above.
+ * Three things stand in it and none of them is part of the game: the rule
+ * book's pip in the very corner, the lights beside it, and the build number
+ * beside them. They are laid out from one inset and one pip width - set on
+ * `.app` and narrowed once, for a phone - so each one counts pips from the
+ * edge rather than carrying a number of its own.
  */
 
 /*
@@ -2989,15 +2964,8 @@ kbd {
  */
 .lights {
   position: fixed;
-  right: var(--corner);
-  /*
-   * Level with the first row of the screen rather than inset from the window:
-   * every screen starts its content 0.6rem down, so this puts the pip on the
-   * same line as Leave and keeps it clear of the hairline under them.
-   */
-  top: 0.6rem;
-  width: var(--pip-sm);
-  height: var(--pip-sm);
+  right: calc(var(--corner) + var(--pip) + var(--pip-gap));
+  bottom: var(--corner);
   /*
    * Under the rule book's scrim rather than over it, like the build number:
    * the sheet dims the whole page behind it, and furniture behind a sheet
@@ -3005,18 +2973,9 @@ kbd {
    */
   z-index: 29;
 }
-/*
- * Its label hangs below the pip rather than above it. Every other pip's does
- * the opposite, and for the same reason: a label wants the side with room on
- * it, and this is the one pip with the top of the screen above it.
- */
-.lights > .pip__say {
-  top: calc(100% + 0.45em);
-  bottom: auto;
-}
 .lights__art {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   fill: currentColor;
 }
 /* The sun's eight hairs are drawn rather than filled, so they stay hairs. */
@@ -3030,7 +2989,7 @@ kbd {
 /*
  * The build number.
  *
- * Beside the rule book's pip rather than under it: the pip already owns the
+ * Beside the two pips rather than under them: the rule book already owns the
  * very corner, and a line of text behind a floating button is a line nobody
  * can read. It matches the pip's height so the two sit on one line, and it
  * takes no pointer events - there is nothing to press, and it must never
@@ -3038,7 +2997,7 @@ kbd {
  */
 .version {
   position: fixed;
-  right: calc(var(--corner) + var(--pip) + var(--pip-gap));
+  right: calc(var(--corner) + 2 * (var(--pip) + var(--pip-gap)));
   bottom: var(--corner);
   z-index: 29;
   display: flex;

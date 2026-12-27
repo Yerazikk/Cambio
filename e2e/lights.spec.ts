@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { currentPlayer, seatTable, startRound } from "./fixtures.js";
 
 /**
  * The lights.
@@ -53,5 +54,33 @@ test.describe("the lights", () => {
     await expect(face).toHaveCSS("background-color", "rgb(255, 255, 255)");
 
     await context.close();
+  });
+
+  test("sit beside the rule book, and off every button at a phone's table", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo"]);
+    for (const player of players) await player.page.setViewportSize({ width: 360, height: 740 });
+    await startRound(players);
+    const { page } = await currentPlayer(players);
+
+    const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
+    const clear = async (): Promise<void> => {
+      const lights = await box("lights-button");
+      const help = await box("rules-button");
+      expect(lights.y).toBe(help.y);
+      expect(lights.x + lights.width).toBeLessThan(help.x);
+      for (const button of await page.locator(".table__controls button").all()) {
+        const b = await button.boundingBox();
+        if (b !== null) expect(b.x + b.width, await button.innerText()).toBeLessThanOrEqual(lights.x);
+      }
+    };
+
+    await clear();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/turn.png` });
+    await page.getByTestId("deck").click();
+    await page.waitForTimeout(1200);
+    await clear();
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/holding.png` });
+
+    for (const player of players) await player.close();
   });
 });
