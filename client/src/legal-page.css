@@ -151,14 +151,11 @@ h1 {
   color: var(--ink);
 }
 
-/* The one paragraph that says what the page is, before the page says it at
-   length. Set a shade larger than the rest so a reader who stops here has
-   still read the answer. */
-.lede {
-  margin: 0 0 1rem;
-  font-size: 1.07rem;
-  line-height: 1.6;
-  letter-spacing: -0.018em;
+/* The whole page in a line, big enough that a reader can stop there. */
+.tldr {
+  margin: 1.6rem 0 0;
+  font: 400 clamp(1.4rem, 4.6vw, 1.85rem) / 1.35 var(--sans);
+  letter-spacing: -0.03em;
   color: var(--ink);
 }
 
@@ -223,16 +220,6 @@ code {
   background: var(--gl-veil);
   font-size: 0.9em;
   color: var(--ink);
-}
-
-.note {
-  margin: 1.5rem 0;
-  padding: 1.05rem 1.25rem;
-  border-radius: 24px;
-  border-left: 3px solid var(--line-strong);
-  background: var(--gl-veil);
-  font-size: 0.95rem;
-  color: var(--muted);
 }
 
 /* ---------------------------------------------------------------------- lists */
@@ -325,7 +312,7 @@ code {
   h2,
   h3,
   strong,
-  .lede {
+  .tldr {
     color: #000;
   }
 
