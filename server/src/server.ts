@@ -59,24 +59,30 @@ export async function startServer(options: StartOptions = {}): Promise<RunningSe
   const clientDist = options.clientDist === null ? null : (options.clientDist ?? defaultClientDist());
   if (clientDist !== null) {
     /**
-     * The rule book is a page of its own rather than a panel in the app, which
-     * means it needs a real URL that a person can link to and a crawler can
-     * index. Two routes, both ahead of the static handler:
+     * The pages that are documents rather than the app - the rule book, the
+     * privacy policy and the terms - each need a real URL that a person can
+     * link to and a crawler can index. Two routes each, both ahead of the
+     * static handler:
      *
      * `/how-to-play` serves the file, and `/how-to-play.html` is moved
      * permanently onto it. Without that second one the page would answer on
      * two addresses, which splits whatever ranking it earns across both and is
      * the one SEO mistake that is awkward to undo later - links keep arriving
-     * at the wrong one. The canonical tag in the file names the same address.
+     * at the wrong one. The canonical tag in each file names the clean address.
+     *
+     * The same list lives in client/vite.config.ts, which is what teaches the
+     * dev server these routes and what builds the files in the first place.
      */
-    app.get("/how-to-play.html", (_req, res) => {
-      res.redirect(301, "/how-to-play");
-    });
-    app.get("/how-to-play", (_req, res) => {
-      res.sendFile(`${clientDist}/how-to-play.html`, (error) => {
-        if (error) res.status(404).type("text/plain").send("client build not found; run npm run build");
+    for (const page of ["how-to-play", "privacy", "terms"]) {
+      app.get(`/${page}.html`, (_req, res) => {
+        res.redirect(301, `/${page}`);
       });
-    });
+      app.get(`/${page}`, (_req, res) => {
+        res.sendFile(`${clientDist}/${page}.html`, (error) => {
+          if (error) res.status(404).type("text/plain").send("client build not found; run npm run build");
+        });
+      });
+    }
 
     app.use(express.static(clientDist));
     // Single-page fallback: anything unmatched is handed to the client.

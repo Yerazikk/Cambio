@@ -1863,6 +1863,25 @@ kbd {
 }
 
 /*
+ * What creating or joining a table agrees to, above both buttons. Smaller than
+ * the form but in the full text colour with its links underlined: a notice in
+ * faint grey is one a court can say nobody was shown.
+ */
+.home__legal {
+  margin: 0;
+  font: 400 13px/19px var(--sans);
+  color: var(--text);
+}
+.home__legal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.home__legal a:hover {
+  color: var(--active);
+}
+
+/*
  * Three cards fanned out above the title: the only decoration in the whole
  * interface, and it is the thing the game is made of.
  *

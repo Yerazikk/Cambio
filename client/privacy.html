@@ -1,0 +1,252 @@
+<!doctype html>
+<!--
+  The privacy policy.
+
+  Plain HTML outside the React app, for the same reason the rule book is: it is
+  a document, it has to be readable without running a line of JavaScript, and a
+  policy that needs a bundle to render is a policy somebody cannot read.
+
+  Everything here is a claim about what the code actually does. The storage
+  keys are the ones in client/src/name.ts, client/src/lights.ts and
+  client/src/net/socket.ts; the ten minutes is ROOM_REAP_IDLE_MS in
+  shared/src/rules.ts, and only runs once every seat has disconnected. Adding
+  analytics, an ad pixel, a new host or anything that logs an IP address makes
+  this page false, so change it in the same commit. If any of those change, this page is now wrong - it is
+  not decoration, it is a description, and it is the one page on the site that
+  stops being true quietly.
+-->
+<html lang="en" data-tint="slate" data-ground="sheet" data-mode="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#d4d4d7" />
+
+    <title>Privacy Policy — Online Cambio</title>
+    <meta
+      name="description"
+      content="Online Cambio has no accounts, no cookies and no analytics. This page says exactly what the game stores in your browser, what the server holds while a table is open, and how long any of it lasts."
+    />
+    <link rel="canonical" href="https://onlinecambio.com/privacy" />
+    <meta name="robots" content="index, follow" />
+
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Online Cambio" />
+    <meta property="og:title" content="Privacy Policy — Online Cambio" />
+    <meta
+      property="og:description"
+      content="No accounts, no cookies, no analytics. What the game stores, where it stores it, and how long it keeps it."
+    />
+    <meta property="og:url" content="https://onlinecambio.com/privacy" />
+
+    <link rel="icon" href="/faces/joker.png" />
+    <link rel="preload" href="/fonts/Roboto-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Which light, settled before anything paints. Same contract as index.html. -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var chosen = null;
+        try {
+          chosen = localStorage.getItem("cambio.mode");
+        } catch (e) {
+          /* A private window still reads; it just starts from the device. */
+        }
+        var want = chosen === "light" || chosen === "dark" ? chosen : root.dataset.mode;
+        if (want !== "light" && want !== "dark") {
+          want = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        root.dataset.mode = want;
+      })();
+    </script>
+
+    <style>
+      html {
+        background: #d4d4d7;
+      }
+      html[data-mode="dark"] {
+        background: #101011;
+      }
+    </style>
+
+    <link rel="stylesheet" href="/src/legal-page.css" />
+  </head>
+
+  <body>
+    <a class="skip" href="#top">Skip to the policy</a>
+
+    <header class="masthead">
+      <a class="masthead__home" href="/">
+        <span class="masthead__mark" aria-hidden="true">&spades;</span>
+        <span>Online Cambio</span>
+      </a>
+      <a class="button button--ink" href="/">Play a round &rarr;</a>
+    </header>
+
+    <main class="page" id="top">
+      <h1>Privacy</h1>
+
+      <p class="lede">
+        Online Cambio has no accounts, no cookies, no analytics and no ads on its pages. It handles very little: a
+        display name you make up, the game you are playing, and the technical details, such as an IP address, that every
+        website needs to answer you. This page says what happens to each.
+      </p>
+
+      <p class="updated">Effective and last updated <time datetime="2026-12-26">26 December 2026</time>.</p>
+
+      <section>
+        <h2>Who runs this</h2>
+        <p>
+          One person, who publishes the game as <a href="https://github.com/Yerazikk">Yerazikk</a> and is responsible for
+          the information described here. See <a href="#contact">Contact</a> for how to get in touch.
+        </p>
+      </section>
+
+      <section>
+        <h2>What the game asks you for</h2>
+        <p>
+          A display name, so the other players at your table know which seat is yours, and a four-letter table code if
+          you are joining a game somebody else started. The name is shown to everybody at your table and is never checked
+          against anything, so please make one up rather than using your full name. <strong>Dog</strong> is fine. You
+          cannot take a seat without some name, but it does not have to say anything about you.
+        </p>
+      </section>
+
+      <section>
+        <h2>What your browser keeps</h2>
+        <p>No cookies are set. Three small values are kept by your own browser, because the game uses them to work:</p>
+        <ul class="list">
+          <li>
+            <strong>The name you last typed</strong> (<code>cambio.name</code>), so you do not type it again every time.
+            It stays until you clear it, and is sent to the game server when you take a seat.
+          </li>
+          <li>
+            <strong>Whether the lights are up or down</strong> (<code>cambio.mode</code>), so the site is in the light
+            you chose. It stays until you clear it, and never leaves your device.
+          </li>
+          <li>
+            <strong>A token for the seat you are sitting in</strong> (<code>cambio.token</code>), so a refresh or a
+            dropped connection puts you back in your own chair. It is sent to the game server for that purpose, and your
+            browser normally discards it when the tab closes.
+          </li>
+        </ul>
+        <p>Clearing site data for onlinecambio.com in your browser removes all three.</p>
+      </section>
+
+      <section>
+        <h2>What the game server keeps</h2>
+        <p>
+          While a table is open, the server's memory holds the display names, the seats and their tokens, the cards and
+          turns, and how long each player's connection takes to respond, which is used to judge slap races fairly.
+        </p>
+        <p>
+          The game does not save any of it to a database or a file. A table is deleted about <strong>ten minutes</strong>
+          after the last activity once nobody is connected to it. A table that somebody still has open stays until they
+          leave. If the server restarts, every table is gone immediately.
+        </p>
+        <div class="note">
+          There is no match history, no leaderboard and no way to look up a table you played yesterday.
+        </div>
+      </section>
+
+      <section>
+        <h2>Technical details and the companies that host the site</h2>
+        <p>
+          Loading a page or playing a game sends your IP address, the time, what was asked for, and your browser's
+          description of itself. The site uses these companies to run, and they handle those details to deliver the site
+          and keep it secure:
+        </p>
+        <ul class="list">
+          <li>
+            <strong>Vercel</strong> serves the pages and the game's files
+            (<a href="https://vercel.com/legal/privacy-notice">privacy notice</a>).
+          </li>
+          <li>
+            <strong>Render</strong> runs the game server, so your display name and your game pass through it too
+            (<a href="https://render.com/privacy">privacy policy</a>).
+          </li>
+          <li>
+            <strong>Cloudflare</strong> answers the DNS lookups that find the other two
+            (<a href="https://www.cloudflare.com/privacypolicy/">privacy policy</a>).
+          </li>
+        </ul>
+        <p>
+          They may keep logs, for periods set by their own policies and settings. The game's own code does not record IP
+          addresses or use them to work out who you are. The author may look at the hosts' logs to fix a fault or deal
+          with abuse.
+        </p>
+      </section>
+
+      <section>
+        <h2>Sharing, selling and tracking</h2>
+        <ul class="list">
+          <li>
+            Your information is not sold, and is not shared for advertising. It goes to the other players at your table,
+            to the companies above, and to anybody the law requires it to be given to.
+          </li>
+          <li>
+            There are no analytics, tracking pixels or third-party scripts on the site, and no other company is allowed
+            to use it to follow what you do across different websites.
+          </li>
+          <li>
+            Because the site does not track you across websites, it has nothing to change when your browser sends a
+            &ldquo;Do Not Track&rdquo; or Global Privacy Control signal. Everybody is treated as though they sent one.
+          </li>
+          <li>No decisions about you are made by automated profiling.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Your choices and rights</h2>
+        <p>
+          You can change your name on the home screen or in the lobby, clear what your browser keeps, and leave a table
+          whenever you like. Depending on where you live, you may also have the right to ask for a copy of your
+          information, to have it corrected or deleted, or to restrict or object to its use, and to complain to your
+          local data protection authority. To ask, see <a href="#contact">Contact</a>. With no accounts and nothing saved
+          after a game, there will often be nothing left that can be matched to you, and if so you will be told that.
+        </p>
+        <p>
+          For people in the EEA, the UK and Switzerland: your name and game are used because they are needed to provide
+          the game you asked to play, and technical details are used for the legitimate interest of keeping the site
+          working and secure. The site is run from the United States and information is handled there and wherever the
+          hosting companies operate. Their policies, linked above, describe the safeguards they use for transfers.
+        </p>
+      </section>
+
+      <section>
+        <h2>Children</h2>
+        <p>
+          The site is meant for a general audience aged 13 and over. It is not directed to children under 13 and does not
+          knowingly collect personal information from them. If you believe a child under 13 has given personal
+          information here, get in touch and anything that is still held will be deleted.
+        </p>
+      </section>
+
+      <section>
+        <h2>Changes</h2>
+        <p>
+          If this policy changes, the new version is posted here with a new date before it takes effect. There are no
+          accounts to notify, so the page itself is the notice.
+        </p>
+      </section>
+
+      <section id="contact">
+        <h2>Contact</h2>
+        <p>
+          Reach the author by opening an issue on
+          <a href="https://github.com/Yerazikk/Cambio/issues">GitHub</a>. Issues there are public, so please leave out
+          anything private and say that you would like to be contacted privately instead. If something here does not match
+          what the code does, that is a bug worth reporting.
+        </p>
+      </section>
+
+      <footer class="foot">
+        <p class="foot__links">
+          <a href="/">Play Cambio</a>
+          <a href="/how-to-play">How to play</a>
+          <a href="/terms">Terms</a>
+        </p>
+        <p class="foot__note">Online Cambio &mdash; a free online version of the Cambio card game.</p>
+      </footer>
+    </main>
+  </body>
+</html>

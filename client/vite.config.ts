@@ -35,6 +35,14 @@ if (WS_URL !== undefined && WS_URL !== "" && !/^wss?:\/\/.+/.test(WS_URL)) {
 const entry = (file: string): string => fileURLToPath(new URL(file, import.meta.url));
 
 /**
+ * The pages that are documents rather than the app: the rule book, and the two
+ * legal ones. Each is its own HTML file, and each answers on a clean URL with
+ * no `.html` on the end - so the list is written once here and used twice
+ * below, as the build's entry points and as the dev server's routes.
+ */
+const DOC_PAGES = ["how-to-play", "privacy", "terms"] as const;
+
+/**
  * In production the server routes /how-to-play to the built file. Vite's dev
  * server would only answer /how-to-play.html, so the clean URL would be a
  * 404 in development and work in production - exactly the asymmetry that gets
@@ -44,7 +52,12 @@ const cleanUrls = {
   name: "cambio-clean-urls",
   configureServer(server: { middlewares: { use: (fn: CleanUrlMiddleware) => void } }) {
     server.middlewares.use((req, _res, next) => {
-      if (req.url === "/how-to-play" || req.url === "/how-to-play/") req.url = "/how-to-play.html";
+      for (const page of DOC_PAGES) {
+        if (req.url === `/${page}` || req.url === `/${page}/`) {
+          req.url = `/${page}.html`;
+          break;
+        }
+      }
       next();
     });
   },
@@ -55,12 +68,13 @@ type CleanUrlMiddleware = (req: { url?: string }, res: unknown, next: () => void
 export default defineConfig({
   plugins: [react(), cleanUrls],
   /**
-   * Two entries, and they are different kinds of thing.
+   * Several entries, and they are two different kinds of thing.
    *
-   * `index.html` is the game: a shell React fills in. `how-to-play.html` is the
-   * rule book, and it is deliberately plain HTML with no bundle behind it, so a
-   * crawler and a player on a slow connection are both served the whole text
-   * rather than a loading state. Vite still processes it for the stylesheet.
+   * `index.html` is the game: a shell React fills in. The pages in DOC_PAGES -
+   * the rule book, the privacy policy and the terms - are documents, and are
+   * deliberately plain HTML with no bundle behind them, so a crawler and a
+   * reader on a slow connection are both served the whole text rather than a
+   * loading state. Vite still processes them for their stylesheet.
    *
    * dev.html and seat.html are left out on purpose - the table-in-one-tab
    * harness exists only in a dev build.
@@ -69,7 +83,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: entry("index.html"),
-        "how-to-play": entry("how-to-play.html"),
+        ...Object.fromEntries(DOC_PAGES.map((page) => [page, entry(`${page}.html`)])),
       },
     },
   },

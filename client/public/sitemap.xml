@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Two pages, because there are two pages. A table at /ABCD is not one: it is a
-  room that exists for ten minutes and then does not, and listing those would
+  Four pages, because there are four pages. A table at /ABCD is not one: it is
+  a room that exists for ten minutes and then does not, and listing those would
   fill an index with dead links.
+
+  The privacy policy and the terms are in here because a page worth linking to
+  from every other page is a page worth crawling, and they are last because
+  nobody arrives at this site looking for them.
 
   lastmod is the one line in here a search engine still reads - changefreq and
   priority have been ignored for years and are kept only because a sitemap
@@ -13,7 +17,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://onlinecambio.com/</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -22,5 +26,17 @@
     <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://onlinecambio.com/privacy</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.2</priority>
+  </url>
+  <url>
+    <loc>https://onlinecambio.com/terms</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.2</priority>
   </url>
 </urlset>

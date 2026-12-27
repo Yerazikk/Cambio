@@ -1,0 +1,345 @@
+/*
+ * The privacy policy and the terms, wearing the same kit as everything else.
+ *
+ * Not rules-page.css, for one reason that matters: printing the rules gives
+ * you the cheat sheet, so that file hides `.page` outright under @media print.
+ * A legal page is exactly the kind of page somebody does print, and borrowing
+ * a stylesheet that prints a blank sheet is a bug waiting in a file nobody
+ * opens again. So these two pages get their own, which is the same furniture
+ * - masthead, measure, section rhythm - with a print block that prints the
+ * words.
+ *
+ * theme.css is still the only file with colours in it: every value below is a
+ * token.
+ */
+
+@import "./theme.css";
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font: 400 16px/1.68 var(--sans);
+  letter-spacing: -0.01em;
+  color: var(--text);
+  background: var(--bg);
+  background-image: var(--gl-page);
+  background-attachment: fixed;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/*
+ * One measure, not the rules page's two. There is nothing here but prose -
+ * no hero cards, no figures beside the words - so the frame the masthead sits
+ * in and the line length the text sits on are the same question, answered
+ * once.
+ */
+:root {
+  --prose: 46rem;
+  --gutter: 1.5rem;
+}
+
+/* ----------------------------------------------------------------- skip link */
+
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 10;
+  padding: 0.7rem 1.1rem;
+  border-radius: 24px;
+  background: var(--ink);
+  color: var(--on-ink);
+  text-decoration: none;
+}
+
+.skip:focus {
+  left: var(--gutter);
+  top: var(--gutter);
+}
+
+/* ------------------------------------------------------------------ masthead */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: var(--prose);
+  margin: 0 auto;
+  padding: 1.5rem var(--gutter) 0;
+}
+
+.masthead__home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 500;
+  font-size: 0.95rem;
+  color: var(--ink);
+  text-decoration: none;
+  letter-spacing: -0.02em;
+}
+
+.masthead__home:hover {
+  color: var(--active);
+}
+
+.masthead__mark {
+  font-size: 1.05rem;
+  color: var(--faint);
+}
+
+/*
+ * No lights switch up here, unlike the rules page. The head script still
+ * honours whatever the player chose at the table, so these pages arrive in the
+ * right light - they just do not offer a second place to change it, because a
+ * privacy policy is not where anybody goes to turn the lamp down.
+ */
+
+/* ------------------------------------------------------------------- buttons */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
+  border: 0;
+  border-radius: 24px;
+  font: 500 0.9rem/1 var(--sans);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  background: var(--gl-veil);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    transform 140ms ease;
+}
+
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button--ink {
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: var(--e1);
+}
+
+.button--ink:hover {
+  background: var(--ink-hover);
+}
+
+/* ---------------------------------------------------------------------- page */
+
+.page {
+  max-width: var(--prose);
+  margin: 0 auto;
+  padding: 2.5rem var(--gutter) 5rem;
+}
+
+h1 {
+  margin: 0 0 0.9rem;
+  font: 300 clamp(2.1rem, 6vw, 3.1rem) / 1.08 var(--sans);
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+
+/* The one paragraph that says what the page is, before the page says it at
+   length. Set a shade larger than the rest so a reader who stops here has
+   still read the answer. */
+.lede {
+  margin: 0 0 1rem;
+  font-size: 1.07rem;
+  line-height: 1.6;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+/*
+ * When this was last changed. A policy that does not say how old it is asks
+ * the reader to guess whether it still describes the thing, and on this kind
+ * of page that guess is the whole point of reading it.
+ */
+.updated {
+  margin: 1.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--faint);
+}
+
+/* ------------------------------------------------------------------ sections */
+
+section {
+  margin-top: 3.2rem;
+  scroll-margin-top: 1.5rem;
+}
+
+h2 {
+  margin: 0 0 1.1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+  font: 500 clamp(1.3rem, 3.4vw, 1.55rem) / 1.2 var(--sans);
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+h3 {
+  margin: 1.8rem 0 0.5rem;
+  font: 500 1.02rem/1.35 var(--sans);
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+p {
+  margin: 0 0 1.05rem;
+}
+
+a {
+  color: var(--ink);
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--active);
+  text-decoration-color: var(--active);
+}
+
+strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+code {
+  padding: 0.1rem 0.4rem;
+  border-radius: 8px;
+  background: var(--gl-veil);
+  font-size: 0.9em;
+  color: var(--ink);
+}
+
+.note {
+  margin: 1.5rem 0;
+  padding: 1.05rem 1.25rem;
+  border-radius: 24px;
+  border-left: 3px solid var(--line-strong);
+  background: var(--gl-veil);
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------------- lists */
+
+.list {
+  margin: 0 0 1.05rem;
+  padding-left: 1.5rem;
+}
+
+.list li {
+  margin-bottom: 0.7rem;
+  padding-left: 0.2rem;
+}
+
+.list li::marker {
+  color: var(--faint);
+  font-weight: 500;
+}
+
+/* --------------------------------------------------------------------- footer */
+
+.foot {
+  margin-top: 4rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--line);
+}
+
+.foot__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  font-size: 0.9rem;
+}
+
+.foot__note {
+  margin: 1.2rem 0 0;
+  font-size: 0.88rem;
+  color: var(--faint);
+}
+
+/* ---------------------------------------------------------------------- phone */
+
+@media (max-width: 40rem) {
+  :root {
+    --gutter: 1.1rem;
+  }
+
+  body {
+    font-size: 15px;
+  }
+
+  section {
+    margin-top: 2.6rem;
+  }
+}
+
+/* ------------------------------------------------------------- print it out */
+
+/*
+ * Here, printing gives you the page - which is the obvious behaviour, and is
+ * only worth a comment because the rules page next door deliberately does the
+ * opposite. Ink and background come off, the navigation goes, and every link
+ * is followed by its address in brackets, because a printed policy that cites
+ * a page without saying where it is cites nothing.
+ */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+    background-image: none;
+    color: #000;
+  }
+
+  .masthead,
+  .skip,
+  .foot__links {
+    display: none !important;
+  }
+
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  strong,
+  .lede {
+    color: #000;
+  }
+
+  a {
+    color: #000;
+  }
+
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    word-break: break-all;
+  }
+
+  section {
+    break-inside: avoid;
+  }
+}

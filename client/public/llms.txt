@@ -20,12 +20,17 @@ page below, and a second copy of it would be a second copy to keep true.
 - [How to play Cambio](https://onlinecambio.com/how-to-play): the full rules -
   scoring, the card powers, slapping, calling Cambio, teams and the lobby
   settings. Plain HTML, readable without JavaScript.
+- [Privacy](https://onlinecambio.com/privacy): what the game stores, which is a
+  display name, a light setting and a seat token in the browser, and a table
+  held in memory until about ten minutes after everybody has left. No accounts, no cookies, no analytics.
+- [Terms of use](https://onlinecambio.com/terms): free, for players 13
+  and over, provided as is.
 
 ## Notes
 
 - There is no public API, no login and nothing to buy.
 - A table lives at a four-letter code for as long as it is being played and
   then stops existing, so no URL under the site root is a page worth linking
-  to - the two above are the whole site.
+  to - the four above are the whole site.
 - The game talks to its server over a WebSocket at
   `wss://socket.onlinecambio.com/ws`. That host serves no pages.
