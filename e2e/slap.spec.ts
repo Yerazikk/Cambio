@@ -111,6 +111,29 @@ test.describe("slapping", () => {
     for (const player of players) await player.close();
   });
 
+  test("logs who slapped, and how long after the first, on every screen", async ({ browser }) => {
+    const { players } = await seatTable(browser, ["Ana", "Bo", "Cy"]);
+    const [ana, bo, cy] = players;
+    await startRound(players);
+
+    await ana!.page.getByTestId("slap-button").click();
+    await expect(bo!.page.getByTestId("table")).toHaveAttribute("data-stopped", "");
+    await bo!.page.getByTestId("slap-button").click();
+    await cy!.page.getByTestId("slap-button").click();
+
+    const after = "slapped (\\d+ms|\\d+\\.\\ds) after";
+    for (const player of players) {
+      const name = (who: Player): string => (who === player ? "You" : who.name);
+      const log = player.page.getByTestId("table-log");
+      await expect(log.getByText(new RegExp(`^${name(ana!)} slapped$`))).toBeVisible();
+      await expect(log.getByText(new RegExp(`^${name(bo!)} ${after}$`))).toBeVisible();
+      await expect(log.getByText(new RegExp(`^${name(cy!)} ${after}$`))).toBeVisible();
+    }
+    if (process.env.SHOT) await ana!.page.screenshot({ path: process.env.SHOT });
+
+    for (const player of players) await player.close();
+  });
+
   test("is a commitment: Escape does not take it back", async ({ browser }) => {
     const { players } = await seatTable(browser, ["Ana", "Bo"]);
     const [ana] = players;

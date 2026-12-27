@@ -110,6 +110,8 @@ export type GameStore = {
    * the authority on who is picking.
    */
   slapArmed: boolean;
+  /** Somebody else's slap just landed: pressing now only logs how late I was. */
+  lateSlap: boolean;
   /** Set the instant a slap is sent, for feedback that does not wait for the server. */
   slapPending: boolean;
   /** True while the table is still flashing red from a slap that landed. */
@@ -190,7 +192,9 @@ const FLASH_MS = 2_600;
  */
 const SLAP_REVEAL_MS = 2_600;
 /** How many past moves the table log keeps on screen. */
-const LOG_LINES = 5;
+const LOG_LINES = 8;
+/** How long a beaten slap can still be pressed, just to be timed in the log. */
+const LATE_PRESS_MS = 1_000;
 /**
  * How long the deal takes to reach every seat. Long enough to cover the last
  * card of a six-handed table, which goes out last.
@@ -228,6 +232,7 @@ export function useGame(): GameStore {
   const [slapPending, setSlapPending] = useState(false);
   /** When the red the table flashes on a landed slap finishes fading. */
   const [slapPulse, setSlapPulse] = useState(0);
+  const [lateSlap, setLateSlap] = useState(false);
   const [pick, setPick] = useState<PickOne>(null);
 
   const connection = useRef<Connection | null>(null);
@@ -438,6 +443,14 @@ export function useGame(): GameStore {
           return;
         }
 
+        case "slap.logged": {
+          const mine = event.playerId === meRef.current;
+          if (mine) setLateSlap(false);
+          else if (event.behindMs === null) setLateSlap(true);
+          pushLog(describeSlapTime(event.playerId, event.behindMs, namesRef.current, meRef.current));
+          return;
+        }
+
         case "slap.resolved": {
           // A contested race arrives as several of these, one per slap the
           // queue reached. Only the one about my own slap settles my pending
@@ -640,11 +653,21 @@ export function useGame(): GameStore {
    * until you flip a card over, so there is nothing to cancel and nothing to
    * time out locally - the server is holding the queue.
    */
+  const slapOpen = view?.slapOpen === true;
   const claimSlap = useCallback(() => {
-    setSlapArmed(true);
-    setPick(null);
+    // Too late to be played: it is only sent to be timed, so nothing is armed.
+    if (slapOpen) {
+      setSlapArmed(true);
+      setPick(null);
+    }
     send({ t: "act", action: { a: "slapClaim" } });
-  }, [send]);
+  }, [send, slapOpen]);
+
+  useEffect(() => {
+    if (!lateSlap) return;
+    const timer = setTimeout(() => setLateSlap(false), LATE_PRESS_MS);
+    return () => clearTimeout(timer);
+  }, [lateSlap]);
 
   const revealFor = useCallback(
     (ownerId: PlayerId, slot: number): Card | null =>
@@ -687,6 +710,7 @@ export function useGame(): GameStore {
       held,
       landed,
       slapArmed,
+      lateSlap,
       slapPending,
       slapPulse: slapPulse > Date.now(),
       pick,
@@ -736,6 +760,7 @@ export function useGame(): GameStore {
       held,
       landed,
       slapArmed,
+      lateSlap,
       slapPending,
       slapPulse,
       pick,
@@ -891,6 +916,19 @@ function describeTableEvent(
     default:
       return "";
   }
+}
+
+/** One slap in the log: who, and how far behind the first one it was. */
+function describeSlapTime(
+  playerId: PlayerId,
+  behindMs: number | null,
+  names: Map<PlayerId, string>,
+  me: PlayerId | null,
+): string {
+  const who = playerId === me ? "You" : (names.get(playerId) ?? "Someone");
+  if (behindMs === null) return `${who} slapped`;
+  const ms = Math.round(behindMs);
+  return `${who} slapped ${ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`} after`;
 }
 
 function describeSlap(

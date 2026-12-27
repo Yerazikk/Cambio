@@ -211,6 +211,74 @@ describe("racing a slap over real sockets", () => {
     expect(resolved.marginMs!).toBeGreaterThan(0);
   });
 
+  it.each([
+    ["right", 0],
+    ["wrong", 1],
+  ])("logs every slap to the whole table, stragglers too, when the first was %s", async (_name, match) => {
+    h = await harness({ pingIntervalMs: 15 });
+    const { clients, code } = await h.table(["Ana", "Bo", "Cy"]);
+    const [ana, bo, cy] = clients;
+    await startGame(clients);
+    await settled(clients);
+    rigMatch(h, code, clients[match]!.playerId);
+
+    ana!.act({ a: "slap", targetId: ana!.playerId, slot: 0 });
+    await sleep(40);
+    // With Ana wrong, Bo's right slap is what settles the race either way.
+    bo!.act({ a: "slap", targetId: bo!.playerId, slot: 0 });
+    await sleep(360); // the window has shut and the queue has been played
+    cy!.act({ a: "slapClaim" });
+    cy!.act({ a: "slapClaim" });
+    await sleep(100);
+
+    for (const client of clients) {
+      const logged = client.eventsOfType("slap.logged");
+      expect(logged.map((e) => e.playerId)).toEqual([ana!.playerId, bo!.playerId, cy!.playerId]);
+      expect(logged[0]!.behindMs).toBeNull();
+      expect(logged[1]!.behindMs!).toBeGreaterThan(15);
+      expect(logged[1]!.behindMs!).toBeLessThan(200);
+      expect(logged[2]!.behindMs!).toBeGreaterThan(300);
+    }
+    // The straggler is only timed: it costs nothing and stops nothing.
+    expect(h.server.manager.getRoom(code)!.state.slapLock).toBeNull();
+    expect(cy!.eventsOfType("error")).toEqual([]);
+  });
+
+  it("logs a slap that joins behind a player who is still picking", async () => {
+    h = await harness({ pingIntervalMs: 15 });
+    const { clients } = await h.table(["Ana", "Bo"]);
+    const [ana, bo] = clients;
+    await startGame(clients);
+    await settled(clients);
+
+    ana!.act({ a: "slapClaim" });
+    await sleep(320);
+    bo!.act({ a: "slapClaim" });
+    await sleep(80);
+
+    const logged = ana!.eventsOfType("slap.logged");
+    expect(logged.map((e) => e.playerId)).toEqual([ana!.playerId, bo!.playerId]);
+    expect(logged[1]!.behindMs!).toBeGreaterThan(250);
+  });
+
+  it("times a straggler behind a wrong slap from that slap", async () => {
+    h = await harness({ pingIntervalMs: 15 });
+    const { clients, code } = await h.table(["Ana", "Bo"]);
+    const [ana, bo] = clients;
+    await startGame(clients);
+    await settled(clients);
+    rigMatch(h, code, bo!.playerId);
+
+    ana!.act({ a: "slap", targetId: ana!.playerId, slot: 0 });
+    await sleep(320);
+    bo!.act({ a: "slap", targetId: bo!.playerId, slot: 0 });
+    await sleep(350);
+
+    const logged = ana!.eventsOfType("slap.logged");
+    expect(logged.map((e) => e.playerId)).toEqual([ana!.playerId, bo!.playerId]);
+    expect(logged[1]!.behindMs!).toBeGreaterThan(250);
+  });
+
   it("resolves an uncontested slap with no margin", async () => {
     h = await harness({ pingIntervalMs: 15 });
     const { clients } = await h.table(["Ana", "Bo"]);

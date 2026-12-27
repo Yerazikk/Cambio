@@ -11,6 +11,7 @@ import {
   MAX_PLAYERS,
   MIN_DECKS,
   initialPeekSlots,
+  LATE_SLAP_MS,
   MIN_PLAYERS,
   RECONNECT_GRACE_LOBBY_MS,
   ROOM_CODE_ALPHABET,
@@ -36,6 +37,8 @@ import {
   lockHolder,
   seatOf,
   slapOpen,
+  topIsSealed,
+  discardTopId,
   viewFor,
   type GameState,
   type SlapQueueEntry,
@@ -762,6 +765,7 @@ export class RoomManager {
     this.clearLockClock(room);
     this.clearEndClock(room);
     this.margins.delete(room.code);
+    this.slapTimes.delete(room.code);
     room.state = returnToLobby(room.state);
     // A seat held open through the round is only held for that round. Back in
     // the lobby it is an ordinary empty chair, on the ordinary lobby clock.
@@ -812,7 +816,15 @@ export class RoomManager {
     slot: number | null,
   ): Result<{ out: Outbound[] }> {
     if (!seatOf(room.state, playerId)) return err("sessionInvalid", "you are not seated at this table");
-    if (!slapOpen(room.state)) return err("illegalAction", "you cannot slap right now");
+    const claim = { playerId, effectiveMs: this.opts.now() - room.rtt.oneWayFor(playerId) };
+    if (!slapOpen(room.state)) {
+      // Beaten by a slap that has already landed. There is nothing left to
+      // play, but the table still gets to see how late it was.
+      if ((topIsSealed(room.state) || room.state.slapGiveFor !== null) && this.isLateSlap(room, claim.effectiveMs)) {
+        return { ok: true, out: this.slapTimes.get(room.code)?.seen.has(playerId) ? [] : this.logSlaps(room, [claim]) };
+      }
+      return err("illegalAction", "you cannot slap right now");
+    }
 
     room.lastActivityAt = this.opts.now();
 
@@ -831,7 +843,7 @@ export class RoomManager {
       }
       lock.queue.push({ playerId, targetId, slot });
       room.state.version += 1;
-      return { ok: true, out: [] };
+      return { ok: true, out: this.logSlaps(room, [claim]) };
     }
 
     room.arbiter.submit({ playerId, targetId, slot, oneWayMs: room.rtt.oneWayFor(playerId) });
@@ -875,9 +887,9 @@ export class RoomManager {
     }));
     if (queue.length === 0) return;
 
+    const out = this.logRace(room, [...race.order, ...race.late]);
     this.engageLock(room, queue, race);
 
-    const out: Outbound[] = [];
     this.pumpLock(room, out);
     this.emitAsync(code, out);
   }
@@ -898,6 +910,51 @@ export class RoomManager {
     room.state.version += 1;
     this.armClocks(room);
     this.margins.set(room.code, race);
+  }
+
+  /**
+   * When the first slap at the current card was made, and who has slapped at
+   * it since. Kept after the queue empties, so a straggler can still be timed.
+   */
+  private readonly slapTimes = new Map<
+    RoomCode,
+    { firstMs: number; topId: string | undefined; seen: Set<PlayerId> }
+  >();
+
+  private isLateSlap(room: Room, effectiveMs: number): boolean {
+    const times = this.slapTimes.get(room.code);
+    return times !== undefined && effectiveMs - times.firstMs <= LATE_SLAP_MS;
+  }
+
+  /**
+   * Log a race that has just closed. It starts the timing afresh, unless it is
+   * only a straggler behind a wrong slap at the card still on top of the pile.
+   */
+  private logRace(room: Room, race: readonly { playerId: PlayerId; effectiveMs: number }[]): Outbound[] {
+    const first = race[0];
+    if (first === undefined) return [];
+
+    const times = this.slapTimes.get(room.code);
+    const topId = discardTopId(room.state);
+    const straggling =
+      times !== undefined &&
+      times.topId === topId &&
+      !times.seen.has(first.playerId) &&
+      this.isLateSlap(room, first.effectiveMs);
+    if (!straggling) this.slapTimes.set(room.code, { firstMs: first.effectiveMs, topId, seen: new Set() });
+
+    return this.logSlaps(room, race);
+  }
+
+  /** Tell the whole table who slapped, and how far behind the first they were. */
+  private logSlaps(room: Room, slaps: readonly { playerId: PlayerId; effectiveMs: number }[]): Outbound[] {
+    const times = this.slapTimes.get(room.code);
+    if (times === undefined) return [];
+    return slaps.map(({ playerId, effectiveMs }) => {
+      const behindMs = times.seen.size === 0 ? null : Math.max(0, effectiveMs - times.firstMs);
+      times.seen.add(playerId);
+      return { to: "all", event: { t: "slap.logged", playerId, behindMs } };
+    });
   }
 
   /** How far apart the slaps in each room's open queue landed, for the report. */
@@ -984,7 +1041,7 @@ export class RoomManager {
    *
    * Everyone still queued is told, privately, that their slap was never played:
    * the one ahead of them was right, so it cost them nothing. The rest of the
-   * table has no business knowing they tried.
+   * table has already seen in the log that they slapped, and how late.
    */
   private releaseLock(room: Room, out: Outbound[], endedById: PlayerId | null): void {
     const lock = room.state.slapLock;
@@ -1242,6 +1299,7 @@ export class RoomManager {
     if (!room) return;
 
     room.arbiter.cancel();
+    this.slapTimes.delete(code);
     if (room.turnHandle !== null) this.scheduler.clearTimeout(room.turnHandle);
     if (room.lockHandle !== null) this.scheduler.clearTimeout(room.lockHandle);
     if (room.endHandle !== null) this.scheduler.clearTimeout(room.endHandle);

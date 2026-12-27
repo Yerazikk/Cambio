@@ -184,6 +184,13 @@ export function isCardBack(id: string): boolean {
 export const SLAP_WINDOW_MS = 200;
 
 /**
+ * How long after the first slap another one still counts as an answer to the
+ * same card, for the table log. Once a slap has landed the pile is sealed and
+ * a later press cannot be played, but the table is still told how late it was.
+ */
+export const LATE_SLAP_MS = 1_500;
+
+/**
  * How long the holder of the slap lock has to name a card, or 0 for no clock
  * at all - which is what this table plays with.
  *

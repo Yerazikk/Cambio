@@ -94,7 +94,10 @@ right slap, which *does* change the top, has to end the queue.
 
 The client flashes the slap locally the instant you click, then reconciles to
 the authoritative result — including a toast for each slap that was played out,
-and a private one telling you when yours never had to be.
+and a private one telling you when yours never had to be. Every slap also goes
+to the whole table as `slap.logged`, so the log reads "Ana slapped", "Bo slapped
+20ms after", "Cy slapped 300ms after", including one pressed just too late to
+join the queue.
 
 ## Configuration
 

@@ -496,6 +496,16 @@ export type ServerEvent =
       marginMs: number | null;
     }
   /**
+   * Somebody slapped, played out or not. Broadcast to everyone, in the order
+   * the slaps were made, so the log can say how far apart they were.
+   */
+  | {
+      t: "slap.logged";
+      playerId: PlayerId;
+      /** Compensated ms behind the first slap, or null for the first itself. */
+      behindMs: number | null;
+    }
+  /**
    * A move, as the whole table saw it. Broadcast to everyone, including the
    * player who made it, so every screen animates the same gesture at the same
    * moment and nobody has to be told what just happened.

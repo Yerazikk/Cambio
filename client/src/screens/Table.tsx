@@ -22,6 +22,7 @@ export type TableProps = {
   view: GameView;
   me: PlayerId;
   slapArmed: boolean;
+  lateSlap: boolean;
   slapPending: boolean;
   /** True while the table is still flashing red from a slap that landed. */
   slapPulse: boolean;
@@ -58,7 +59,7 @@ export type TableProps = {
 type SlotState = "idle" | "targetable" | "selected" | "slap";
 
 export function Table(props: TableProps): React.JSX.Element {
-  const { view, me, slapArmed, slapPending, slapPulse, keysHeld, dealing, pick, log, act, slap, claimSlap, setPick } = props;
+  const { view, me, slapArmed, lateSlap, slapPending, slapPulse, keysHeld, dealing, pick, log, act, slap, claimSlap, setPick } = props;
   const { revealFor, flashFor, pileFlash, flights, landed, held, onLeave, endGame } = props;
 
   /*
@@ -68,6 +69,8 @@ export function Table(props: TableProps): React.JSX.Element {
    */
   const lastCall = view.phase === "lastCall";
   const showdown = view.phase === "showdown";
+  /** Beaten to it: a press cannot be played, but the log still says how late it was. */
+  const canLogSlap = lateSlap && !showdown;
   const amHost = view.players.find((p) => p.id === me)?.isHost === true;
 
   const myTurn = view.turnPlayerId === me;
@@ -129,17 +132,18 @@ export function Table(props: TableProps): React.JSX.Element {
        */
       if (event.key === "s" || event.key === "S" || event.key === " ") {
         if (event.key === " ") event.preventDefault();
-        if (view.slapOpen && !slapping && !iAmQueued) claimSlap();
+        if ((view.slapOpen || canLogSlap) && !slapping && !iAmQueued) claimSlap();
         return;
       }
       const digit = Number.parseInt(event.key, 10);
-      if (!Number.isNaN(digit) && digit >= 1 && digit <= ownSlots && view.slapOpen && !iAmQueued) {
-        slap(me, digit - 1);
+      if (!Number.isNaN(digit) && digit >= 1 && digit <= ownSlots && !iAmQueued) {
+        if (view.slapOpen) slap(me, digit - 1);
+        else if (canLogSlap) claimSlap();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [view.slapOpen, slapping, iAmQueued, keysHeld, ownSlots, me, claimSlap, setPick, slap]);
+  }, [view.slapOpen, canLogSlap, slapping, iAmQueued, keysHeld, ownSlots, me, claimSlap, setPick, slap]);
 
   /** What clicking a given slot would mean right now. */
   const slotState = (ownerId: PlayerId, slot: number): SlotState => {
@@ -366,7 +370,7 @@ export function Table(props: TableProps): React.JSX.Element {
 
       <footer className="table__controls">
         <SlapBar
-          open={view.slapOpen}
+          open={view.slapOpen || canLogSlap}
           picking={slapping}
           queued={iAmQueued}
           pending={slapPending}

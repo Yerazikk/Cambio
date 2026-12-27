@@ -85,6 +85,7 @@ export function Game({ game }: { game: GameStore }): React.JSX.Element {
             view={view}
             me={me}
             slapArmed={game.slapArmed}
+            lateSlap={game.lateSlap}
             slapPending={game.slapPending}
             slapPulse={game.slapPulse}
             keysHeld={helpOpen}
